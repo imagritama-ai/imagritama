@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2531"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2532"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -7529,7 +7529,7 @@ T(()=>{const add=()=>T(()=>{if(typeof ROLE_PAGES==='undefined')return;let ch=fal
 /* ====== KASIR: pilihan jenis pelanggan (Umum / Terdaftar / Grosir) di kanan atas keranjang; harga mengikuti potongan di pengaturan harga ====== */
 ;(function(){
 const T=(f)=>{try{return f()}catch(e){console.error('modul-jenis-pelanggan',e)}};
-const TL=[['umum','Pelanggan Umum'],['langganan','Terdaftar (Langganan)'],['grosir','Grosir']];
+const TL=[['umum','Pelanggan Umum'],['langganan','Pelanggan Terdaftar'],['grosir','Grosir']];
 const tierOf=()=>{const p=P();if(p.tier)return p.tier;const m=mitraOf(p.mitra);return (m&&m.tingkat)||'umum'};
 const pcOf=tk=>{const c=lpCfg();return tk==='langganan'?+c.tierL||0:tk==='grosir'?+c.tierG||0:0};
 function reprice(){
@@ -7543,9 +7543,10 @@ cartHTML=function(){
   let h=_ch();
   return T(()=>{
     const tk=tierOf(),pc=pcOf(tk);
-    const sel='<div id="pos-tierbox" style="margin-top:6px"><label class="small muted" for="pos-tier" style="display:block">Jenis pelanggan</label><select class="in" id="pos-tier" data-chg="pos-tier" aria-label="Jenis pelanggan" style="min-width:190px;padding:5px 8px;font-weight:700">'+TL.map(o=>'<option value="'+o[0]+'"'+(tk===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select><div class="small muted" style="margin-top:2px">'+(pc>0?'Harga: potongan '+pc+'% dari harga jual':'Harga jual normal')+'</div></div>';
-    const r=/(No\. Transaksi<br><b[^>]*>[\s\S]*?<\/b>)(<\/span>)/;
-    return r.test(h)?h.replace(r,'$1'+sel.replace(/\$/g,'$$$$')+'$2'):h;
+    const lb=o=>o[1]+(pcOf(o[0])>0?' (−'+pcOf(o[0])+'%)':'');
+    const sel='<select class="in" id="pos-tier" data-chg="pos-tier" aria-label="Jenis pelanggan" title="Jenis pelanggan'+(pc>0?' · potongan '+pc+'% dari harga jual':' · harga jual normal')+'" style="width:auto;min-width:150px;padding:3px 8px;font-size:13px;font-weight:700">'+TL.map(o=>'<option value="'+o[0]+'"'+(tk===o[0]?' selected':'')+'>'+lb(o)+'</option>').join('')+'</select>';
+    const r=/<span class="small muted" style="margin-left:auto;text-align:right">No\. Transaksi<br>(<b[^>]*>[\s\S]*?<\/b>)<\/span>/;
+    return r.test(h)?h.replace(r,(m,nb)=>'<span class="small muted" id="pos-tierbox" style="margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap"><span>No. Transaksi '+nb+'</span>'+sel+'</span>'):h;
   })||h;
 };
 /* ganti jenis pelanggan: harga di keranjang ikut berubah (harga yang diketik kasir sendiri tidak ditimpa) */
