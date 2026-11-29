@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2536"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2537"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -4520,7 +4520,7 @@ function posCnt(){
         foto=foto.replace(/class="btn sm sp"/,'class="btn sm fotobtn"').replace(/Foto Produk/,'<span class="fl">Foto</span>');
         const q=P().q||'';
         const inp2=inp.replace('placeholder="Cari produk (nama, SKU, barcode)… Enter untuk tambah cepat"','placeholder="Cari: nama, merek, SKU, barcode… (Enter = tambah)" autocomplete="off"');
-        const top='<section class="card catsec" aria-label="Katalog produk"><div class="catfix"><div class="cathead"><h3 class="ch">'+ic('cart')+'Katalog <span class="small muted" id="pos-cnt"></span></h3><div class="qwrap">'+inp2+'<button class="qclr" id="pos-qclr" data-act="pos-qclr" aria-label="Hapus pencarian" style="visibility:'+(q?'visible':'hidden')+'">×</button></div>'+foto+'</div><div class="catbar">'+chips.replace('<div class="chips"','<div id="pos-chips" class="chips chips1"').replace(/ style="[^"]*"/,'')+'</div></div>';
+        const top='<section class="card catsec" aria-label="Katalog produk"><div class="catfix"><div class="cathead"><h3 class="ch">'+ic('cart')+'Katalog Produk <span class="small muted" id="pos-cnt"></span></h3><div class="qwrap">'+inp2+'<button class="qclr" id="pos-qclr" data-act="pos-qclr" aria-label="Hapus pencarian" style="visibility:'+(q?'visible':'hidden')+'">×</button></div>'+foto+'</div><div class="catbar">'+chips.replace('<div class="chips"','<div id="pos-chips" class="chips chips1"').replace(/ style="[^"]*"/,'')+'</div></div>';
         h=h.replace(/<section class="card catsec" aria-label="Katalog produk">[\s\S]*?(<div class="pgrid" id="pgrid">)/,top+'$1');
       }
       h=h.replace(/<div class="posbantu">[\s\S]*?<\/div>/,'');
@@ -7590,6 +7590,12 @@ button.tab[data-act="pos-tab"] svg{width:16px;height:16px;margin:0}
 .cathead h3.ch{cursor:pointer}
 .cathead h3.ch::after{content:"i";display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1.5px solid #8a97b2;color:#8a97b2;font-size:10px;font-style:italic;font-weight:700}
 .cathead:not(.cnt-on) #pos-cnt{display:none}
+.cathead{flex-wrap:wrap}
+body #posroot .cathead .ch,.cathead .ch{order:-1!important;flex:1 1 100%!important;margin:0 0 2px!important}
+@media (min-width:901px){
+ #cartcol.flat>.scroll{display:contents}
+ #cartcol.flat .cart thead th{position:sticky;top:var(--crh,60px);z-index:3}
+}
 @media (min-width:901px){
  #cartcol>.cartrow{flex-wrap:wrap;align-items:center;gap:6px 14px}
  #cartcol>.cartrow>.cs{order:1!important;flex:0 1 auto!important}
@@ -7612,6 +7618,8 @@ button.tab[data-act="pos-tab"] svg{width:16px;height:16px;margin:0}
  #cartcol>.cartrow{position:sticky;top:-12px;z-index:6;background:var(--card,#fff);margin-top:-12px;margin-left:-14px;margin-right:-14px;padding:12px 14px 6px;box-shadow:0 6px 8px -8px rgba(10,27,68,.35)}
 }
 `;document.head.appendChild(s)});
+/* kalau seluruh kartu keranjang yang bergulir (layar pendek), judul kolom tabel ikut menempel di bawah header */
+T(()=>{let raf=0;const fit=()=>{raf=0;T(()=>{const cc=document.getElementById('cartcol');if(!cc)return;const row=cc.querySelector(':scope>.cartrow');cc.classList.remove('flat');if(innerWidth>900&&cc.scrollHeight>cc.clientHeight+1){if(row)cc.style.setProperty('--crh',Math.max(0,row.offsetHeight-12)+'px');cc.classList.add('flat')}})};const q=()=>{if(!raf)raf=requestAnimationFrame(fit)};new MutationObserver(q).observe(document.body,{childList:true,subtree:true});addEventListener('resize',q);q()});
 /* klik judul Katalog: tampilkan atau sembunyikan jumlah produk */
 T(()=>{document.addEventListener('click',e=>{const h=e.target&&e.target.closest&&e.target.closest('.cathead h3.ch');if(h){const c=h.closest('.cathead');if(c)c.classList.toggle('cnt-on')}})});
 /* kolom nama pelanggan (di bawah metode pembayaran) hanya muncul bila perlu: jenis bukan Umum, sudah ada nama terpilih, atau pembayaran Tempo */
