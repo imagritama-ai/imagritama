@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2525"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2526"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -2282,7 +2282,7 @@ function stokTable(){
   const T=ui.stok,l=stokList(),per=15,pages=Math.max(1,Math.ceil(l.length/per));T.page=clamp(T.page,1,pages);
   const rows=l.slice((T.page-1)*per,T.page*per);
   const th=(k,t,c='')=>`<th class="sortable ${c}" data-act="stok-sort" data-k="${k}">${t} ${T.sort===k?(T.dir>0?'↑':'↓'):''}</th>`;
-  return `<div class="scroll"><table class="tbl"><thead><tr>${th('sku','SKU')}${th('nama','Produk')}<th>Kategori</th>${th('qty','Stok','r')}${th('min','Min.','r')}${finOK()?th('hpp','HPP rata-rata','r')+th('nilai','Nilai stok','r'):''}${th('harga','Harga jual','r')}${finOK()?th('margin','Margin','r'):''}<th>Status</th><th></th></tr></thead><tbody>${rows.map(s=>{const i=D.inv[s.sku],st=stockStatus(s),m=s.harga?(s.harga-i.avg)/s.harga:0;return `<tr><td class="small">${esc(s.sku)}</td><td><b>${esc(s.nama)}</b></td><td>${esc(s.kategori)}</td><td class="r bold">${num(i.qty)}</td><td class="r"><input class="in sm" style="width:58px;text-align:right" type="number" min="0" value="${minOf(s)}" data-chg="stok-min" data-sku="${esc(s.sku)}" aria-label="Stok minimum ${esc(s.nama)}"></td>${finOK()?`<td class="r">${rp(i.avg)}</td><td class="r">${rp(i.val)}</td>`:''}<td class="r">${rp(s.harga)}</td>${finOK()?`<td class="r ${m<0.08?'dn':''}">${pct(m)}</td>`:''}<td>${badge(st.c,st.t)}</td><td style="white-space:nowrap"><button class="btn sm" data-act="stok-opname" data-sku="${esc(s.sku)}">Opname</button> ${finOK()?`<button class="btn sm ghost" data-act="stok-kartu" data-sku="${esc(s.sku)}">Kartu</button> <button class="btn sm ghost" data-act="stok-edit" data-sku="${esc(s.sku)}">Ubah</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="11" class="empty">Tidak ada produk yang cocok.</td></tr>'}</tbody></table></div>${pager(l.length,per,T.page,'stok-page')}`;
+  return `<div class="scroll"><table class="tbl"><thead><tr>${th('sku','SKU')}${th('nama','Produk')}<th>Kategori</th>${th('qty','Stok','r')}${th('min','Min.','r')}${finOK()?th('hpp','HPP rata-rata','r')+th('nilai','Nilai stok','r'):''}${th('harga','Harga jual','r')}${finOK()?th('margin','Margin','r'):''}<th>Status</th><th></th></tr></thead><tbody>${rows.map(s=>{const i=D.inv[s.sku],st=stockStatus(s),m=s.harga?(s.harga-i.avg)/s.harga:0;return `<tr><td class="small">${esc(s.sku)}</td><td><b>${esc(s.nama)}</b></td><td>${esc(s.kategori)}</td><td class="r bold">${num(i.qty)}</td><td class="r"><input class="in sm" style="width:58px;text-align:right" type="number" min="0" value="${minOf(s)}" ${(typeof OL!=='undefined'&&OL.sess&&OL.role!=='admin')?'disabled title="Hanya akun Admin yang boleh mengubah stok minimum"':''} data-chg="stok-min" data-sku="${esc(s.sku)}" aria-label="Stok minimum ${esc(s.nama)}"></td>${finOK()?`<td class="r">${rp(i.avg)}</td><td class="r">${rp(i.val)}</td>`:''}<td class="r">${rp(s.harga)}</td>${finOK()?`<td class="r ${m<0.08?'dn':''}">${pct(m)}</td>`:''}<td>${badge(st.c,st.t)}</td><td style="white-space:nowrap"><button class="btn sm" data-act="stok-opname" data-sku="${esc(s.sku)}">Opname</button> ${finOK()?`<button class="btn sm ghost" data-act="stok-kartu" data-sku="${esc(s.sku)}">Kartu</button> <button class="btn sm ghost" data-act="stok-edit" data-sku="${esc(s.sku)}">Ubah</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="11" class="empty">Tidak ada produk yang cocok.</td></tr>'}</tbody></table></div>${pager(l.length,per,T.page,'stok-page')}`;
 }
 PAGES.stok=()=>{
   const T=ui.stok,cats=[...new Set(S.sku.map(s=>s.kategori))].sort();
@@ -2297,7 +2297,7 @@ ACT['stok-kat']=t=>{ui.stok.kat=t.value;ui.stok.page=1;rStok()};
 ACT['stok-status']=t=>{ui.stok.status=t.value;ui.stok.page=1;rStok()};
 ACT['stok-page']=t=>{ui.stok.page=+t.dataset.p;rStok()};
 ACT['stok-sort']=t=>{const T=ui.stok;if(T.sort===t.dataset.k)T.dir*=-1;else{T.sort=t.dataset.k;T.dir=1}rStok()};
-ACT['stok-min']=t=>{const s=skuOf(t.dataset.sku);s.min=t.value===''?null:Math.max(0,+t.value);commit();refresh();toast('Stok minimum disimpan')};
+ACT['stok-min']=t=>{if(typeof OL!=='undefined'&&OL.sess&&OL.role!=='admin'){toast('Stok minimum hanya bisa diubah akun Admin');refresh();return}const s=skuOf(t.dataset.sku);s.min=t.value===''?null:Math.max(0,+t.value);commit();refresh();toast('Stok minimum disimpan')};
 ACT['stok-kartu']=t=>{
   const s=skuOf(t.dataset.sku),mv=D.mov[s.sku];
   openModal('Kartu Stok · '+s.nama,`<div class="small muted" style="margin-bottom:8px">${esc(s.sku)} · saldo ${num(D.inv[s.sku].qty)} · nilai ${rp(D.inv[s.sku].val)}</div><div class="scroll" style="max-height:60vh"><table class="tbl"><thead><tr><th>Tanggal</th><th>Dokumen</th><th>Jenis</th><th class="r">Masuk</th><th class="r">Keluar</th><th class="r">Saldo qty</th><th class="r">Saldo nilai</th></tr></thead><tbody>${mv.map(m=>`<tr><td>${fmtTgl(m.tgl)}</td><td>${esc(m.no)}</td><td>${m.jenis}</td><td class="r">${m.qty>0?num(m.qty):''}</td><td class="r">${m.qty<0?num(-m.qty):''}</td><td class="r">${num(m.sq)}</td><td class="r">${rp(m.sv)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Belum ada mutasi.</td></tr>'}</tbody></table></div>`,'<button class="btn pri" data-act="close">Tutup</button>');
@@ -7241,6 +7241,16 @@ body .plnm b{display:block!important;-webkit-line-clamp:unset!important;overflow
  body #posroot .pl .plst{grid-area:st;justify-self:end}
  body #posroot .pl .add{grid-area:add}
 }
+/* Stok & Persediaan: ringkasan dan filter tetap di atas; hanya baris tabel yang bergulir, judul tabel menempel */
+@media (min-width:901px) and (min-height:560px){
+ #view:has(>.card>#stoktable){display:flex;flex-direction:column;overflow:auto}
+ #view:has(>.card>#stoktable)>*{flex:none}
+ #view:has(>.card>#stoktable)>.card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+ #view>.card>#stoktable{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ #stoktable>.scroll{flex:1 1 auto;min-height:230px;overflow:auto}
+ #stoktable .tbl thead th{position:sticky;top:0;z-index:2;background:#e3ebf8}
+ #view.stfocus:has(>.card>#stoktable)>*:not(:has(>#stoktable)){display:none!important}
+}
 `;document.head.appendChild(s)});
 
 /* ---------- 2. pilihan tampilan katalog jadi satu ikon ---------- */
@@ -7283,6 +7293,15 @@ T(()=>{
   };
 });
 T(()=>setTimeout(()=>T(letak),0));
+/* Stok: saat tabel mulai digulir, ringkasan di atas menyingkir supaya baris lebih banyak terlihat; gulir ke atas lagi untuk memunculkannya */
+T(()=>{
+  const v=()=>document.getElementById('view');
+  document.addEventListener('scroll',e=>{const t=e.target;if(!t||!t.matches||!t.matches('#stoktable>.scroll'))return;const x=v();if(!x)return;if(t.scrollTop>40)x.classList.add('stfocus');else if(t.scrollTop<=0)x.classList.remove('stfocus')},true);
+  document.addEventListener('wheel',e=>{const t=e.target&&e.target.closest&&e.target.closest('#stoktable>.scroll');const x=v();if(t&&x&&e.deltaY<0&&t.scrollTop<=0)x.classList.remove('stfocus')},{passive:true,capture:true});
+  window.addEventListener('hashchange',()=>{const x=v();if(x)x.classList.remove('stfocus')});
+});
+/* Akun Kasir: halaman Hak Akses & Batas dan Peta Bisnis tidak ditampilkan */
+T(()=>{const cut=()=>T(()=>{if(typeof ROLE_PAGES==='undefined'||!Array.isArray(ROLE_PAGES.kasir))return;const n=ROLE_PAGES.kasir.length;ROLE_PAGES.kasir=ROLE_PAGES.kasir.filter(p=>p!=='akses'&&p!=='peta');if(ROLE_PAGES.kasir.length!==n&&typeof olMenu==='function')olMenu()});setTimeout(cut,0);setTimeout(cut,400);setTimeout(cut,1500)});
 window.TLT={letak,draw};
 })();
 
