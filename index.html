@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2537"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2538"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -7529,7 +7529,7 @@ T(()=>{const add=()=>T(()=>{if(typeof ROLE_PAGES==='undefined')return;let ch=fal
 /* ====== KASIR: pilihan jenis pelanggan (Umum / Terdaftar / Grosir) di kanan atas keranjang; harga mengikuti potongan di pengaturan harga ====== */
 ;(function(){
 const T=(f)=>{try{return f()}catch(e){console.error('modul-jenis-pelanggan',e)}};
-const TL=[['umum','Pelanggan Umum'],['langganan','Terdaftar'],['grosir','Grosir']];
+const TL=[['umum','Pelanggan Umum'],['langganan','Terdaftar'],['grosir','Retailer (Grosir)']];
 const tierOf=()=>{const p=P();if(p.tier)return p.tier;const m=mitraOf(p.mitra);return (m&&m.tingkat)||'umum'};
 const pcOf=tk=>{const c=lpCfg();return tk==='langganan'?+c.tierL||0:tk==='grosir'?+c.tierG||0:0};
 function reprice(){
@@ -7632,6 +7632,73 @@ cartHTML=function(){
     return perlu?h:h.replace(/<div class="field"><label class="lbl" for="pos-mitra">[\s\S]*?<\/select><\/div>/,'');
   })||h;
 };
+})();
+
+/* ====== PEMBELIAN & PENJUALAN: pengaturan harga jual per jenis pelanggan (hanya pemilik/admin, tampil di mode Penjualan) ====== */
+;(function(){
+const TR=(f)=>{try{return f()}catch(e){console.error('modul-harga-tier',e)}};
+TR(()=>{
+  const _t=PAGES.transaksi;
+  PAGES.transaksi=function(){
+    const r=_t.apply(this,arguments);
+    return TR(()=>{
+      if(!lpOwner()||!r||typeof r.html!=='string'||(ui.trx||{}).mode!=='Jual')return r;
+      const c=lpCfg();
+      const card='<div class="card" id="hargatier" style="margin-bottom:12px"><div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap">'
+        +'<div class="field" style="min-width:210px"><span class="lbl">Pengaturan Harga Jual: Pelanggan Umum, Pelanggan Terdaftar, Retailer (Grosir)</span><div class="small muted">Harga Umum = harga normal produk. Potongan di sini berlaku untuk semua produk dan langsung dipakai di Smart POS.</div></div>'
+        +'<div class="field"><span class="lbl">Pelanggan Umum</span><div class="in" style="background:#f4f7fc;width:150px">Harga normal (0%)</div></div>'
+        +'<div class="field"><label class="lbl" for="ht-l">Pelanggan Terdaftar: potongan (%)</label><input class="in" id="ht-l" type="number" min="0" max="99" style="width:110px" value="'+c.tierL+'" data-chg="ls-set" data-k="tierL"></div>'
+        +'<div class="field"><label class="lbl" for="ht-g">Retailer (Grosir): potongan (%)</label><input class="in" id="ht-g" type="number" min="0" max="99" style="width:110px" value="'+c.tierG+'" data-chg="ls-set" data-k="tierG"></div>'
+        +'<div class="field"><span class="lbl">Harga per produk</span><button class="btn" data-act="ht-buka">Atur harga per produk</button></div>'
+        +'<div class="field" style="min-width:100%"><div class="small muted">Persen di atas berlaku untuk semua produk. Lewat tombol Atur harga per produk, Anda bisa mengisi harga Pelanggan Umum, Pelanggan Terdaftar, dan Retailer (Grosir) sendiri untuk tiap produk. Harga yang diisi sendiri dipakai menggantikan persen.</div></div>'
+        +'</div></div>';
+      r.html=card+r.html;return r;
+    })||r;
+  };
+});
+
+/* jendela atur harga per produk */
+TR(()=>{
+  const pp=()=>((S.settings&&S.settings.posCfg)||{}).pp||{};
+  const mgTxt=(pr,hp)=>{if(!(pr>0)||!(hp>0))return '<span class=\"muted\">Margin –</span>';const m=(pr-hp)/pr*100,col=TR(()=>LP_ST[lpLevel(m)][2])||'#64748b';return '<span style=\"color:'+col+';font-weight:700\">Margin '+(Math.round(m*10)/10).toString().replace('.',',')+'%</span>'};
+  const rows=q=>{
+    q=String(q||'').trim().toLowerCase();const c=lpCfg(),P=pp(),map=hjLastMap();
+    let L=S.sku.filter(s=>+s.harga>0&&(!q||String(s.nama||'').toLowerCase().includes(q)||String(s.sku||'').toLowerCase().includes(q)||String(s.merek||'').toLowerCase().includes(q)));
+    const tot=L.length;L=L.slice(0,60);
+    const inp=(s,k,pc,lim)=>{const o=k==='u'?+s.harga:(P[s.sku]||{})[k],auto=k==='u'?'':Math.round((+s.harga)*(1-pc/100)),eff=k==='u'?+s.harga:(o>0?o:auto),low=lim>0&&eff<lim-0.5;return '<input class="in" type="number" min="0" step="1" inputmode="numeric" style="width:105px;text-align:right'+(low?';border-color:#d6453d;color:#b3261e':'')+'" aria-label="'+(k==='u'?'Harga Umum ':k==='l'?'Harga Terdaftar ':'Harga Retailer (Grosir) ')+esc(s.nama||s.sku)+'" data-chg="ht-set" data-sku="'+esc(s.sku)+'" data-k="'+k+'" value="'+(o>0?o:'')+'" placeholder="'+auto+'">'};
+    return (L.length?L.map(s=>{const b=hjBatas(s.sku,map),lim=Math.round(b.lim||0),hp=Math.round(lpHpp(s.sku,c.basis,map)||b.avg||b.last||0),ov=P[s.sku]||{},pl=Math.round(ov.l>0?ov.l:s.harga*(1-(+c.tierL||0)/100)),pg=Math.round(ov.g>0?ov.g:s.harga*(1-(+c.tierG||0)/100));return '<tr><td><b>'+esc(s.nama||s.sku)+'</b><div class="small muted">'+esc(s.sku)+'</div></td><td class="r">'+inp(s,'u',0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-u">'+mgTxt(+s.harga,hp)+'</div></td><td class="r">'+inp(s,'l',+c.tierL||0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-l" data-hp="'+hp+'">'+mgTxt(pl,hp)+'</div></td><td class="r">'+inp(s,'g',+c.tierG||0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-g" data-hp="'+hp+'">'+mgTxt(pg,hp)+'</div></td><td class="r">'+(lim>0?rp(lim):'–')+'<div class="small">'+mgTxt(lim,hp)+'</div></td><td class="r">'+(hp>0?rp(hp):'–')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="muted">Tidak ada produk yang cocok.</td></tr>')
+      +(tot>60?'<tr><td colspan="6" class="small muted">Menampilkan 60 dari '+tot+' produk. Ketik nama atau SKU untuk mempersempit.</td></tr>':'');
+  };
+  ACT['ht-buka']=()=>{
+    if(!lpOwner())return;
+    openModal('Harga jual per produk: Umum, Terdaftar, Retailer (Grosir)','<div class="small muted" style="margin-bottom:8px">Isi harga jual tiap produk (dalam Rupiah). Kolom: Umum = Pelanggan Umum, Pelanggan = Pelanggan Terdaftar. Kolom Terdaftar atau Retailer yang kosong memakai potongan persen umum (angkanya tampil samar). Hapus isinya untuk kembali ke persen umum. Harga Umum tidak boleh kosong. Harga Minimum dan HPP hanya untuk acuan (diubah di menu Harga dan HPP). Perubahan harga Umum tercatat di Riwayat Data Barang. Kotak merah berarti harga di bawah batas minimum.</div>'
+      +'<div class="field" style="margin-bottom:8px"><label class="lbl" for="ht-q">Cari produk</label><input class="in" id="ht-q" data-inp="ht-q" placeholder="Nama, merek, atau SKU" autocomplete="off"></div>'
+      +'<div class="scroll" style="max-height:58vh"><table class="tbl"><thead><tr><th style="min-width:170px">Produk</th><th class="r">Harga Jual Umum</th><th class="r">Harga Jual Pelanggan</th><th class="r">Harga Jual Retailer (Grosir)</th><th class="r">Harga Jual Minimum</th><th class="r">HPP</th></tr></thead><tbody id="htbody">'+rows('')+'</tbody></table></div>','','lg');
+  };
+  ACT['ht-q']=el=>{const b=document.getElementById('htbody');if(b)b.innerHTML=rows(el.value)};
+  ACT['ht-set']=el=>{
+    if(!lpOwner())return;
+    const sku=el.dataset.sku,k=el.dataset.k;if(!skuOf(sku)||(k!=='l'&&k!=='g'&&k!=='u'))return;
+    if(k==='u'){
+      const sk=skuOf(sku),v=Math.round(+String(el.value||'').trim());
+      if(!(v>0)||!isFinite(v)){el.value=sk.harga;return toast('Harga Umum harus angka Rupiah lebih dari 0',true)}
+      if(v===+sk.harga)return;if(typeof hbBolehUbah==='function'&&!hbBolehUbah())return;
+      const lama=sk.harga,bak=JSON.stringify(S);
+      try{if(typeof MHS!=='undefined')MHS.via='Harga jual per produk';sk.harga=v;AUD('Harga jual Umum diubah',sku+' '+lama+' menjadi '+v,'');const ok=commit();if(typeof MHS!=='undefined')MHS.via='';
+        if(ok===false){sk.harga=lama;el.value=lama;return toast('Ditolak oleh sistem. Harga tidak berubah.',true)}
+      }catch(e){try{if(typeof MHS!=='undefined')MHS.via='';S=JSON.parse(bak);derive()}catch(_){}return toast('Gagal: '+e.message+'. Data dikembalikan.',true)}
+      const b=document.getElementById('htbody');if(b){const qv=(document.getElementById('ht-q')||{}).value;b.innerHTML=rows(qv)}
+      return toast('Harga Umum tersimpan');
+    }
+    const raw=String(el.value||'').trim();let v=0;
+    if(raw!==''){v=Math.round(+raw);if(!(v>0)||!isFinite(v)){el.value='';return toast('Isi angka Rupiah lebih dari 0, atau kosongkan',true)}}
+    const c=(S.settings.posCfg=S.settings.posCfg||{});c.pp=Object.assign({},c.pp||{});
+    const o=Object.assign({},c.pp[sku]||{});if(v>0)o[k]=v;else delete o[k];
+    if(o.l>0||o.g>0)c.pp[sku]=o;else delete c.pp[sku];
+    AUD('Harga per produk',sku+' '+(k==='l'?'Terdaftar':'Grosir')+' '+(v>0?v:'ikut persen umum'));
+    if(!commit())return;TR(()=>{const m=document.getElementById('htm-'+sku+'-'+k);if(m){const sk=skuOf(sku),c2=lpCfg(),pc=k==='l'?+c2.tierL||0:+c2.tierG||0,pr=Math.round(v>0?v:(+sk.harga)*(1-pc/100));m.innerHTML=mgTxt(pr,+m.dataset.hp)}});const lim=Math.round(hjBatas(sku,hjLastMap()).lim||0);if(v>0&&lim>0&&v<lim){el.style.borderColor='#d6453d';toast('Tersimpan, tapi di bawah harga minimum '+rp(lim),true)}else{el.style.borderColor='';toast('Tersimpan')}
+  };
+});
 })();
 
 /* ====== PILIHAN TEMA: Terang (bawaan) atau Navy ====== */
@@ -11533,7 +11600,7 @@ function lpStatusHtml(E,ov){
   }
   return h+'</div>';
 }
-const lpTier=(s,tk)=>{const c=lpCfg(),n=+s.harga||0,pc=tk==='langganan'?+c.tierL:tk==='grosir'?+c.tierG:0;return Math.round(n*(1-pc/100))};
+const lpTier=(s,tk)=>{const c=lpCfg(),n=+s.harga||0,pc=tk==='langganan'?+c.tierL:tk==='grosir'?+c.tierG:0,o=(c.pp||{})[s.sku]||{},v=tk==='langganan'?+o.l:tk==='grosir'?+o.g:0;if(v>0)return Math.round(v);return Math.round(n*(1-pc/100))};
 function lpNegoHtml(E){
   if(!E.L.length)return '';
   const m=mitraOf(P().mitra)||{},tk=m.tingkat||'umum',ed=lpOwner();
@@ -11649,8 +11716,8 @@ ACT['ls-pin-del']=()=>{if(!lpOwner())return;delete S.settings.posPinHash;AUD('PI
      +'<div class="field"><label class="lbl" for="lps-i1">Status Not Good</label><select class="in" id="lps-i1" data-chg="ls-set" data-k="izin1">'+opt(c.izin1,iz)+'</select></div></div>'
      +'<div class="row" style="gap:10px;margin-top:8px"><div class="field" style="min-width:100%"><span class="lbl">Ambang status margin (%): batas Warning, Not Good, Fair, Good, Very Good</span><div style="display:flex;gap:6px;flex-wrap:wrap">'+c.amb.map((v,i)=>'<input class="in" type="number" step="0.5" style="width:80px" value="'+v+'" data-chg="ls-set" data-k="amb" data-i="'+i+'" aria-label="Ambang '+(i+1)+'">').join('')+'</div></div>'
      +'<div class="field"><label class="lbl" for="lps-t">Target margin harga (%)</label><input class="in" id="lps-t" type="number" min="0" max="99" style="width:100px" value="'+c.target+'" data-chg="ls-set" data-k="target"></div>'
-     +'<div class="field"><label class="lbl" for="lps-tl">Potongan harga Langganan (%)</label><input class="in" id="lps-tl" type="number" min="0" max="99" style="width:100px" value="'+c.tierL+'" data-chg="ls-set" data-k="tierL"></div>'
-     +'<div class="field"><label class="lbl" for="lps-tg">Potongan harga Grosir (%)</label><input class="in" id="lps-tg" type="number" min="0" max="99" style="width:100px" value="'+c.tierG+'" data-chg="ls-set" data-k="tierG"></div>'
+     +'<div class="field"><label class="lbl" for="lps-tl">Potongan harga Pelanggan Terdaftar (%)</label><input class="in" id="lps-tl" type="number" min="0" max="99" style="width:100px" value="'+c.tierL+'" data-chg="ls-set" data-k="tierL"></div>'
+     +'<div class="field"><label class="lbl" for="lps-tg">Potongan harga Retailer (Grosir) (%)</label><input class="in" id="lps-tg" type="number" min="0" max="99" style="width:100px" value="'+c.tierG+'" data-chg="ls-set" data-k="tierG"></div>'
      +'<div class="field"><label class="lbl">PIN pemilik</label><button class="btn" data-act="ls-pin">'+(S.settings.posPinHash?'Ubah / hapus PIN':'Atur PIN')+'</button></div></div>'
      +'<div class="note" style="margin-top:8px">Kasir hanya melihat warna status dan izin, tidak melihat HPP, laba, atau rentang persen. Rentang dan angka hanya tampil di tampilan Owner. Margin dihitung dari harga jual setelah diskon.</div></div>'+r.html;
     return r;
