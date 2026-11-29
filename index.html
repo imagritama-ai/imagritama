@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2521"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2522"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -7082,6 +7082,105 @@ setTimeout(()=>T(()=>{
 }),0);
 
 window.TDP={grnBilled,grnSisa,grniSaldo,dpSisa,dpPakai,dpKembali,tiga,putusDP,GN,DPS};
+})();
+
+/* ====== MODUL SATUAN, STATUS DRAF & MULAI OPERASIONAL (tahap 3 kajian PDF) ====== */
+;(function(){
+const T=(f)=>{try{return f()}catch(e){console.error('modul-satuan-mulai',e)}};
+const rolNow=()=>{try{return OL.sess?OL.role:'admin'}catch(e){return 'admin'}};
+const can=(...r)=>r.includes(rolNow());
+
+/* ---------- 1. konversi satuan per SKU (isi per dus) ---------- */
+const isiOf=s=>{const v=+(s&&s.isiDus);return v>0?v:0};
+const satNama=s=>(s&&s.satBesar)||'dus';
+PAGES.satuan=()=>{
+  const q=(ui.sat&&ui.sat.q||'').toLowerCase(),all=S.sku.filter(s=>!q||(s.sku+' '+s.nama).toLowerCase().includes(q));
+  const set=S.sku.filter(s=>isiOf(s)).length,rows=all.slice(0,80);
+  return {title:'Satuan & Konversi',sub:'Atur isi per dus (atau karton) tiap barang agar terima 2 dus otomatis jadi stok satuan kecil',right:'',
+  html:`<div class="grid g4" style="margin-bottom:12px">${kpi('blue','box','Barang sudah diatur',String(set))}${kpi('amber','box','Belum diatur',String(S.sku.length-set))}</div>
+  <div class="row srow" style="margin-bottom:10px"><input class="in" id="sat-q" style="max-width:320px" placeholder="Cari kode atau nama barang" value="${esc(ui.sat&&ui.sat.q||'')}" data-chg="sat-q" aria-label="Cari barang"></div>
+  <div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Barang</th><th>Satuan kecil</th><th>Satuan besar</th><th class="r">Isi per satuan besar</th></tr></thead><tbody>${rows.map(s=>`<tr><td>${esc(s.nama)}<br><span class="muted small">${esc(s.sku)}</span></td><td>${esc(satuan(s))}</td><td><input class="in" style="width:90px" value="${esc(satNama(s))}" data-chg="sat-nama" data-sku="${esc(s.sku)}" aria-label="Satuan besar ${esc(s.sku)}"></td><td class="r"><input class="in" style="width:90px" type="number" min="0" step="any" value="${isiOf(s)||''}" data-chg="sat-isi" data-sku="${esc(s.sku)}" aria-label="Isi per dus ${esc(s.sku)}"></td></tr>`).join('')}</tbody></table></div>${all.length>rows.length?`<p class="small muted" style="margin:8px 0 0">Menampilkan 80 dari ${all.length} barang. Ketik di kolom cari untuk mempersempit.</p>`:''}</div>
+  <div class="note" style="margin-top:10px">Stok dan harga selalu dihitung per satuan kecil. Contoh: 1 dus = 40 botol, terima 2 dus berarti stok bertambah 80 botol; jual atau retur 1 botol tetap per botol. Isi per dus hanya membantu mengisi jumlah saat Terima Barang.</div>`};
+};
+ui.sat=ui.sat||{q:''};
+ACT['sat-q']=t=>{ui.sat.q=t.value;refresh();const e=$('#sat-q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}};
+ACT['sat-isi']=t=>{
+  if(!can('admin','manager','gudang','keuangan'))return toast('Peran ini tidak boleh mengubah satuan',true);
+  const s=S.sku.find(x=>x.sku===t.dataset.sku);if(!s)return;const v=+t.value;
+  if(t.value!==''&&!(v>0))return toast('Isi per dus harus lebih dari nol',true);
+  if(t.value==='')delete s.isiDus;else s.isiDus=v;
+  AUD('Satuan diatur',s.sku+' isi '+(v||'-'),s.sku);commit();toast('Tersimpan: 1 '+satNama(s)+' = '+(v||0)+' '+satuan(s));
+};
+ACT['sat-nama']=t=>{const s=S.sku.find(x=>x.sku===t.dataset.sku);if(!s)return;s.satBesar=(t.value||'dus').trim()||'dus';commit()};
+/* kolom dus di formulir Terima Barang */
+ACT['gq-dus']=t=>{const i=t.dataset.i,q=document.querySelector('.gq-q[data-i="'+i+'"]');if(q){q.value=Math.round((+t.value||0)*(+t.dataset.isi)*1e6)/1e6}};
+T(()=>setTimeout(()=>T(()=>{
+  const _g=ACT['grn-new'];if(typeof _g!=='function')return;
+  ACT['grn-new']=function(t){
+    const r=_g.apply(this,arguments);
+    T(()=>{const o=(S.po||[]).find(x=>x.no===t.dataset.no);if(!o||!document.querySelector('.gq-q'))return;
+      o.items.forEach((it,k)=>{const s=S.sku.find(x=>x.sku===it.sku),isi=isiOf(s),el=document.querySelector('.gq-q[data-i="'+k+'"]');
+        if(!isi||!el)return;
+        const w=document.createElement('div');w.className='small muted';w.style.marginTop='4px';
+        w.innerHTML='atau '+esc(satNama(s))+' (isi '+isi+'): <input class="in" type="number" min="0" step="any" style="width:70px" data-chg="gq-dus" data-i="'+k+'" data-isi="'+isi+'" aria-label="Diterima dalam '+esc(satNama(s))+'">';
+        el.parentNode.appendChild(w)})});
+    return r;
+  };
+}),0));
+
+/* ---------- 2. status sinkron draf kasir ---------- */
+T(()=>setTimeout(()=>T(()=>{
+  const _d=ACT['pos-drafts'];if(typeof _d!=='function')return;
+  ACT['pos-drafts']=function(){
+    const r=_d.apply(this,arguments);
+    T(()=>{const b=document.getElementById('mbody');if(!b)return;
+      let st,c;
+      if(typeof OL==='undefined'||!OL.sess){st='Draf tersimpan di perangkat ini.';c='info'}
+      else if(OL.offline){st='Offline: draf aman di perangkat ini dan dikirim ke server otomatis saat sinyal kembali.';c='warn'}
+      else if(OL.dirty){st='Sedang mengirim ke server…';c='warn'}
+      else{st='Draf sudah tersinkron ke server dan bisa dibuka dari kasir lain.';c='ok'}
+      const d=document.createElement('div');d.id='draf-sync';d.className='note';d.style.marginBottom='8px';d.innerHTML=badge(c,c==='ok'?'Tersinkron':c==='warn'?'Menunggu':'Lokal')+' '+esc(st);
+      b.insertBefore(d,b.firstChild)});
+    return r;
+  };
+}),0));
+
+/* ---------- 3. Mulai Operasional ---------- */
+function langkah(){
+  const st=S.settings,nonWalk=S.mitra.filter(m=>m.jenis==='Pelanggan'&&m.id!=='CUS-0001').length;
+  const ber=S.sku.filter(s=>+s.harga>0).length,sat=S.sku.filter(s=>isiOf(s)).length;
+  let hijau=true;try{hijau=checks().every(c=>c[1])}catch(e){}
+  return [
+    ['Profil toko diisi (nama, alamat, telepon)',!!(st.usaha&&st.alamat&&st.telp),'Pengaturan','pengaturan',true],
+    ['Produk dan harga jual terisi',S.sku.length>0&&ber===S.sku.length,ber+' dari '+S.sku.length+' barang punya harga','stok',true],
+    ['Stok awal tercatat',D.invTotal>0,rp(D.invTotal),'stok',true],
+    ['Pemasok terdaftar',S.mitra.some(m=>m.jenis==='Pemasok'),S.mitra.filter(m=>m.jenis==='Pemasok').length+' pemasok','mitra',true],
+    ['Pelanggan tetap terdaftar',nonWalk>0,nonWalk+' pelanggan','mitra',false],
+    ['Gudang atau outlet diatur',S.gudang&&S.gudang.length>0,(S.gudang||[]).length+' lokasi','gudang',true],
+    ['Modal atau saldo kas awal dicatat',S.kas.some(k=>k.tipe==='modal'),S.kas.filter(k=>k.tipe==='modal').length+' catatan modal','keuangan',true],
+    ['Batas izin kasir ditetapkan pemilik',!!st.batasAkses,st.batasAkses?'Sudah diatur':'Memakai batas bawaan','akses',true],
+    ['Kasir wajib buka shift',!!st.shiftWajib,st.shiftWajib?'Aktif':'Belum diaktifkan','akses',false],
+    ['Isi per dus barang diatur',sat>0,sat+' barang','satuan',false],
+    ['Pemeriksaan sistem hijau semua',hijau,hijau?'Semua OK':'Ada yang perlu dicek','pengaturan',true]
+  ];
+}
+PAGES.mulai=()=>{
+  const L=langkah(),wajib=L.filter(x=>x[4]),sel=wajib.filter(x=>x[1]).length,pct=Math.round(sel/wajib.length*100);
+  return {title:'Mulai Operasional',sub:'Daftar periksa sebelum toko dipakai berjualan setiap hari',right:'',
+  html:`<div class="card" style="margin-bottom:12px"><div class="row" style="align-items:center;gap:12px"><div style="flex:1"><div style="font-weight:700;font-size:18px">${pct}% siap</div><div class="small muted">${sel} dari ${wajib.length} langkah wajib selesai</div></div></div><div style="height:10px;border-radius:6px;background:var(--line,#e2e8f0);margin-top:10px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--ok,#16a34a)"></div></div></div>
+  <div class="card"><table class="tbl"><thead><tr><th>Langkah</th><th>Keterangan</th><th>Status</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x[0])}${x[4]?'':' <span class="muted small">(opsional)</span>'}</td><td class="small muted">${esc(String(x[2]))}</td><td>${x[1]?badge('ok','Selesai'):badge(x[4]?'warn':'mute',x[4]?'Belum':'Nanti')}</td><td class="r">${x[1]?'':`<button class="btn sm" data-act="goto" data-p="${x[3]}">Buka</button>`}</td></tr>`).join('')}</tbody></table></div>
+  <div class="note" style="margin-top:10px">Daftar ini dihitung otomatis dari data toko, jadi langkah yang sudah dikerjakan akan tercentang sendiri.</div>`};
+};
+T(()=>setTimeout(()=>T(()=>{
+  const add=(k,l,i)=>{if(!NAV.some(n=>n[0]===k)){const j=NAV.findIndex(n=>n[0]==='peta'),at=j<0?NAV.findIndex(n=>n[0]==='laporan'):j;NAV.splice(at<0?NAV.length:at,0,[k,l,i])}};
+  add('mulai','Mulai Operasional','check');add('satuan','Satuan & Konversi','box');
+  if(typeof ROLE_PAGES!=='undefined'){
+    const give=(r,l)=>{if(!Array.isArray(ROLE_PAGES[r]))return;l.forEach(p=>{if(!ROLE_PAGES[r].includes(p))ROLE_PAGES[r].push(p)})};
+    give('manager',['mulai','satuan']);give('gudang',['satuan']);give('keuangan',['satuan']);
+    if(typeof olMenu==='function')T(()=>olMenu());
+  }
+}),0));
+window.TSM={langkah,isiOf};
 })();
 
 /* ====== PILIHAN TEMA: Terang (bawaan) atau Navy ====== */
