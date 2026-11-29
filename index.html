@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2532"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2533"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -7546,7 +7546,7 @@ cartHTML=function(){
     const lb=o=>o[1]+(pcOf(o[0])>0?' (−'+pcOf(o[0])+'%)':'');
     const sel='<select class="in" id="pos-tier" data-chg="pos-tier" aria-label="Jenis pelanggan" title="Jenis pelanggan'+(pc>0?' · potongan '+pc+'% dari harga jual':' · harga jual normal')+'" style="width:auto;min-width:150px;padding:3px 8px;font-size:13px;font-weight:700">'+TL.map(o=>'<option value="'+o[0]+'"'+(tk===o[0]?' selected':'')+'>'+lb(o)+'</option>').join('')+'</select>';
     const r=/<span class="small muted" style="margin-left:auto;text-align:right">No\. Transaksi<br>(<b[^>]*>[\s\S]*?<\/b>)<\/span>/;
-    return r.test(h)?h.replace(r,(m,nb)=>'<span class="small muted" id="pos-tierbox" style="margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap"><span>No. Transaksi '+nb+'</span>'+sel+'</span>'):h;
+    return r.test(h)?h.replace(r,(m,nb)=>'<div class="small muted" id="pos-tierbox"><span>No. Transaksi '+nb+'</span>'+sel+'</div>'):h;
   })||h;
 };
 /* ganti jenis pelanggan: harga di keranjang ikut berubah (harga yang diketik kasir sendiri tidak ditimpa) */
@@ -7575,6 +7575,27 @@ const _rc=resetCart;
 resetCart=function(){_rc();P().tier='umum'};
 T(()=>{const o=ACT['pos-draft-ok'];ACT['pos-draft-ok']=()=>{const tk=tierOf(),n=S.drafts.length;o();if(S.drafts.length>n){S.drafts[S.drafts.length-1].tier=tk;commit()}}});
 T(()=>{const o=ACT['pos-dload'];ACT['pos-dload']=t=>{const d=S.drafts.find(x=>x.id===t.dataset.id),tk=d&&d.tier;o(t);if(d){P().tier=tk||'umum';rCart()}}});
+})();
+
+/* ====== KASIR: tab jadi ikon, header keranjang ringkas (judul + ringkasan sejajar; No. Transaksi di atas Jenis pelanggan) ====== */
+;(function(){
+const T=(f)=>{try{return f()}catch(e){console.error('modul-header-kasir',e)}};
+T(()=>{const s=document.createElement('style');s.id='hdr-kasir-css';s.textContent=`
+button.tab[data-act="pos-tab"]{padding:6px 14px!important;min-width:46px;display:inline-flex;align-items:center;justify-content:center;gap:0}
+button.tab[data-act="pos-tab"] svg{width:20px;height:20px;margin:0}
+@media (pointer:fine){button.tab[data-act="pos-tab"]{min-height:36px!important}}
+@media (min-width:901px){
+ #cartcol>.cartrow{flex-wrap:wrap;align-items:center;gap:6px 14px}
+ #cartcol>.cartrow>.cs{order:1!important;flex:0 1 auto!important}
+ #cartcol>.cartrow>#pos-tierbox{order:2!important;margin-left:auto}
+}
+#pos-tierbox{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+#pos-tierbox>span{white-space:nowrap}
+`;document.head.appendChild(s)});
+/* tab Kasir, Konsultasi, Simulasi, Banding & Paket, Pelanggan CRM: ikon saja (nama muncul saat disentuh/diarahkan) */
+T(()=>{const _p=PAGES.pos;PAGES.pos=function(){const r=_p.apply(this,arguments);
+  T(()=>{if(r&&typeof r.html==='string')r.html=r.html.replace(/<button class="tab([^"]*)" role="tab"([^>]*?data-act="pos-tab"[^>]*)>([\s\S]*?<\/svg>)\s*([^<]*?)\s*<\/button>/g,(m,c,a,svg,lb)=>{const e=lb.replace(/&amp;/g,'&').replace(/&/g,'&amp;');return '<button class="tab'+c+'" role="tab"'+a+' title="'+e+'" aria-label="'+e+'">'+svg+'</button>'})});
+  return r}});
 })();
 
 /* ====== PILIHAN TEMA: Terang (bawaan) atau Navy ====== */
