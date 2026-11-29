@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2520"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2521"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -683,8 +683,8 @@ const GRP={'Insektisida':'Insektisida','Fungisida':'Fungisida','Herbisida Umum':
 const grpOf=k=>GRP[k]||'Lainnya';
 const GRPS=['Insektisida','Fungisida','Herbisida','Pupuk','Benih','Plant Health','Lainnya'];
 const satuan=s=>/box/i.test(s.kemasan)&&!/pcs/i.test(s.kemasan)?'box':/dus/i.test(s.kemasan)&&!/pcs/i.test(s.kemasan)?'dus':/unit/i.test(s.kemasan)?'unit':'pcs';
-const akunKas=m=>m==='Tunai'?'kasTunai':'bank';
-const BASE_AKUN=[['kasTunai','Kas tunai','Aset','1-1100',1],['bank','Bank','Aset','1-1200',1],['piutang','Piutang usaha','Aset','1-1300',1],['persediaan','Persediaan','Aset','1-1400',1],['aset','Aset tetap & peralatan','Aset','1-2100',1],['akumPeny','Akumulasi penyusutan','Aset','1-2900',-1],['utang','Utang usaha','Kewajiban','2-1100',-1],['ppnKeluar','PPN keluaran (utang pajak)','Kewajiban','2-1200',-1],['ppnMasuk','PPN masukan (dapat dikreditkan)','Aset','1-1500',1],['modal','Modal & saldo awal','Ekuitas','3-1100',-1],['prive','Prive','Ekuitas','3-1900',1],['penjualan','Penjualan neto','Pendapatan','4-1100',-1],['pendLain','Pendapatan lain','Pendapatan','4-9000',-1],['pendTani','Pendapatan penjualan hasil panen','Pendapatan','4-2100',-1],['simpananAnggota','Simpanan anggota kelompok','Kewajiban','2-3100',-1],['panjarTani','Panjar / kasbon petani & mitra','Aset','1-1350',1],['piutangJasa','Piutang jasa','Aset','1-1320',1],['asetCIP','Aset dalam pembangunan','Aset','1-2200',1],['utangAset','Utang pembelian aset','Kewajiban','2-2100',-1],['pendJasa','Pendapatan jasa','Pendapatan','4-2200',-1],['hpp','HPP','HPP','5-1100',1],['beban','Beban operasional lainnya','Beban','6-1100',1],['penyusutan','Beban penyusutan','Beban','6-2000',1],['selisih','Selisih persediaan','Beban','6-9000',1],['utangBank','Utang bank / pinjaman','Kewajiban','2-2100',-1],['bebanPiutang','Beban piutang tak tertagih','Beban','6-3000',1],['bebanBunga','Beban bunga pinjaman','Beban','6-3100',1],['bebanPajak','Pajak final dibayar','Beban','6-4000',1]];
+const akunKas=m=>m==='Tunai'?'kasTunai':m==='Uang muka'?'uangMukaPel':'bank';
+const BASE_AKUN=[['kasTunai','Kas tunai','Aset','1-1100',1],['bank','Bank','Aset','1-1200',1],['piutang','Piutang usaha','Aset','1-1300',1],['persediaan','Persediaan','Aset','1-1400',1],['aset','Aset tetap & peralatan','Aset','1-2100',1],['akumPeny','Akumulasi penyusutan','Aset','1-2900',-1],['utang','Utang usaha','Kewajiban','2-1100',-1],['grni','Barang diterima belum ditagih','Kewajiban','2-1150',-1],['uangMukaPel','Uang muka pelanggan','Kewajiban','2-1250',-1],['ppnKeluar','PPN keluaran (utang pajak)','Kewajiban','2-1200',-1],['ppnMasuk','PPN masukan (dapat dikreditkan)','Aset','1-1500',1],['modal','Modal & saldo awal','Ekuitas','3-1100',-1],['prive','Prive','Ekuitas','3-1900',1],['penjualan','Penjualan neto','Pendapatan','4-1100',-1],['pendLain','Pendapatan lain','Pendapatan','4-9000',-1],['pendTani','Pendapatan penjualan hasil panen','Pendapatan','4-2100',-1],['simpananAnggota','Simpanan anggota kelompok','Kewajiban','2-3100',-1],['panjarTani','Panjar / kasbon petani & mitra','Aset','1-1350',1],['piutangJasa','Piutang jasa','Aset','1-1320',1],['asetCIP','Aset dalam pembangunan','Aset','1-2200',1],['utangAset','Utang pembelian aset','Kewajiban','2-2100',-1],['pendJasa','Pendapatan jasa','Pendapatan','4-2200',-1],['hpp','HPP','HPP','5-1100',1],['beban','Beban operasional lainnya','Beban','6-1100',1],['penyusutan','Beban penyusutan','Beban','6-2000',1],['selisih','Selisih persediaan','Beban','6-9000',1],['utangBank','Utang bank / pinjaman','Kewajiban','2-2100',-1],['bebanPiutang','Beban piutang tak tertagih','Beban','6-3000',1],['bebanBunga','Beban bunga pinjaman','Beban','6-3100',1],['bebanPajak','Pajak final dibayar','Beban','6-4000',1]];
 /* kategori beban operasional: tiap kategori = akun sendiri di jurnal & laporan */
 const BEBAN_KAT=[['gaji','Gaji & upah karyawan','6-1110',/gaji|upah|honor|lembur|thr|bonus karyawan/i],['sewa','Sewa tempat usaha','6-1120',/sewa|kontrak(an)? (toko|gudang|tempat)/i],['listrik','Listrik, air & internet','6-1130',/listrik|pln|token|air |pdam|internet|wifi|wi-fi/i],['transport','Transport, BBM & ongkos kirim','6-1140',/bensin|bbm|solar|pertalite|transport|ongkir|ongkos|kirim|parkir|tol\b|kendaraan/i],['pemasaran','Pemasaran & promosi','6-1150',/iklan|promo|brosur|spanduk|demo plot|pemasaran|marketing|banner/i],['perlengkapan','Perlengkapan & ATK','6-1160',/atk|kertas|alat tulis|perlengkapan|plastik|kantong|label|nota|tinta|printer/i],['perbaikan','Perbaikan & pemeliharaan','6-1170',/perbaikan|servis|service|reparasi|pemeliharaan|renovasi|maintenance/i],['komunikasi','Pulsa, telepon & administrasi bank','6-1180',/pulsa|telepon|telpon|admin bank|biaya admin|materai|meterai|provisi|biaya transfer/i],['izin','Perizinan, retribusi & iuran','6-1190',/izin|perizinan|retribusi|iuran|keamanan|sampah|pbb|npwp|sertifikat/i],['asuransi','Asuransi','6-1195',/asuransi/i],['susut','Kerusakan, hilang & kedaluwarsa','6-1198',/rusak|hilang|kedaluwarsa|expired|kadaluarsa|susut/i],['taniSaprodi','Usahatani: benih, pupuk & obat','6-1210',/^\b\B$/],['taniTenaga','Usahatani: upah tenaga kerja','6-1220',/^\b\B$/],['taniLahan','Usahatani: sewa lahan, air & alat','6-1230',/^\b\B$/],['taniPanen','Usahatani: panen & pascapanen','6-1240',/^\b\B$/],['jasaluar','Jasa & sewa pihak ketiga','6-1250',/jasa|sewa alat|sewa traktor|ongkos giling|borongan/i]];
 BEBAN_KAT.forEach(([k,n,c])=>BASE_AKUN.push(['b_'+k,n,'Beban',c,1]));
@@ -712,6 +712,11 @@ function lokAktif(){ensureGd();let v=null;try{v=localStorage.getItem(LOKKEY)}cat
 function setLokAktif(id){try{localStorage.setItem(LOKKEY,id)}catch(e){}S.settings.gudangAktif=id}
 const stokLok=k=>S.gudang&&S.gudang.length>1?((D.gud[k]||{})[lokAktif()]||0):D.inv[k].qty;
 function stampGd(){ensureGd();const a=lokAktif();for(let i=S.gdN;i<S.docs.length;i++)if(!S.docs[i].gd)S.docs[i].gd=a;S.gdN=S.docs.length}
+/* penerimaan barang (GRN): helper nilai & penutupan oleh faktur */
+function covOf(d,k){let q=0,v=0;for(const c of d.cov||[])if(c.sku===k){q+=+c.qty||0;v+=(+c.qty||0)*(+c.hg||0)}return {q,v}}
+function covFix(d,it){if(!d.cov||!d.cov.length||(d.items||[]).find(x=>x.sku===it.sku)!==it)return {q:0,v:0};const c=covOf(d,it.sku),cq=Math.min(+it.qty||0,c.q);return {q:cq,v:c.q>0?c.v*cq/c.q:0}}
+function covTot(d){return (d.cov&&d.cov.length)?sum(d.items||[],it=>skuOf(it.sku)?covFix(d,it).v:0):0}
+function grnVal(g){return sum(g.items||[],i=>skuOf(i.sku)?(+i.qty||0)*(+i.harga||0):0)}
 function derive(){
   // Cloud loads and restored backups can predate these modules.
   for (const key of ['usahatani','panjarPetani','olah','kelompok','simpanan','cip','jasa','jasaTrx']) {
@@ -720,7 +725,7 @@ function derive(){
   ensureGd();const gud={};S.sku.forEach(s=>{gud[s.sku]={}});const gq=(k,g,q)=>{if(!gud[k])return;gud[k][g]=(gud[k][g]||0)+q};const gdOf=d=>d.gd||S.gudang[0].id;
   const inv={},mov={},last={},dd={},hppMap={};
   S.sku.forEach(s=>{inv[s.sku]={qty:0,val:0,avg:0};mov[s.sku]=[];last[s.sku]=s.hpp0||0});
-  const order=S.docs.map((d,i)=>[d,i]).concat((S.olah||[]).map((o,i)=>[Object.assign({},o,{jenis:'Olah',status:o.batal?'BATAL':'',items:o.items||[]}),S.docs.length+i])).sort((a,b)=>a[0].tgl<b[0].tgl?-1:a[0].tgl>b[0].tgl?1:a[1]-b[1]).map(x=>x[0]);
+  const order=S.docs.map((d,i)=>[d,i]).concat((S.olah||[]).map((o,i)=>[Object.assign({},o,{jenis:'Olah',status:o.batal?'BATAL':'',items:o.items||[]}),S.docs.length+i])).concat((S.grn||[]).map((g,i)=>[Object.assign({},g,{jenis:'Terima',no:g.id,status:g.batal?'BATAL':'',items:g.items||[]}),S.docs.length+(S.olah||[]).length+i])).sort((a,b)=>a[0].tgl<b[0].tgl?-1:a[0].tgl>b[0].tgl?1:a[1]-b[1]).map(x=>x[0]);
   const avgOf=k=>{const s=inv[k];return s.qty>0.000001?s.val/s.qty:last[k]};
   const post=(k,d,qty,val,jenis)=>{const s=inv[k];s.qty+=qty;s.val+=val;if(Math.abs(s.val)<0.01)s.val=0;if(s.qty>0.000001)last[k]=s.val/s.qty;mov[k].push({tgl:d.tgl,no:d.no,jenis,qty,nilai:val,sq:s.qty,sv:s.val})};
   for(const d of order){
@@ -734,6 +739,7 @@ function derive(){
     else r.total=t.sub;
     dd[d.no]=r;
     if(!act)continue;
+    if(d.jenis==='Terima'){for(const it of d.items||[]){if(!inv[it.sku])continue;const q=+it.qty;gq(it.sku,gdOf(d),q);post(it.sku,d,q,q*it.harga,'Terima')}continue}
     if(d.jenis==='Olah'){
       let C=0;for(const it of d.inputs||[]){if(!inv[it.sku])continue;const q=+it.qty,a=avgOf(it.sku);gq(it.sku,gdOf(d),-q);post(it.sku,d,-q,-q*a,'Olah (bahan)');C+=q*a}
       const tot=C+(+d.biaya||0),outs=(d.items||[]).filter(it=>inv[it.sku]),wsum=sum(outs,it=>it.porsi!=null&&it.porsi!==''?+it.porsi:0),qsum=sum(outs,it=>+it.qty);let rest=tot;
@@ -743,7 +749,7 @@ function derive(){
     for(const it of d.items||[]){
       if(!inv[it.sku])continue;
       const q=+it.qty,k=it.sku;
-      if(d.jenis==='Beli'){gq(k,gdOf(d),q);post(k,d,q,q*it.harga*ppnMasukF(d),'Beli');r.hppu.push(it.harga)}
+      if(d.jenis==='Beli'){const cf=covFix(d,it),pq=q-cf.q,pv=q*it.harga*ppnMasukF(d)-cf.v;if(pq>1e-9)gq(k,gdOf(d),pq);if(pq>1e-9||Math.abs(pv)>0.005)post(k,d,pq,pv,'Beli');r.hppu.push(it.harga)}
       else if(d.jenis==='Jual'){gq(k,gdOf(d),-q);const a=avgOf(k);post(k,d,-q,-q*a,'Jual');r.hppu.push(a);r.hpp+=q*a;hppMap[d.no+'|'+k]=a}
       else if(d.jenis==='RetBeli'){gq(k,gdOf(d),-q);post(k,d,-q,-q*it.harga*ppnMasukF(d),'Retur beli');r.hppu.push(it.harga)}
       else if(d.jenis==='RetJual'){const od=S.docs.find(x=>x.no===d.ref);gq(k,gdOf(od||d),q);const a=hppMap[d.ref+'|'+k]??avgOf(k);post(k,d,q,q*a,'Retur jual');r.hppu.push(a);r.hpp+=q*a}
@@ -805,7 +811,7 @@ function cashEvents(){
   for(const d of S.docs){
     if(d.status==='BATAL')continue;
     const dir=d.jenis==='Jual'?1:d.jenis==='Beli'?-1:0;if(!dir)continue;
-    for(const p of d.bayar||[]){if(p.metode==='Hapus piutang'||p.metode==='Potong panjar')continue;ev.push({tgl:p.tgl,akun:akunKas(p.metode),nilai:dir*p.nilai,kelas:'ops',ket:(dir>0?'Penerimaan ':'Pembayaran ')+d.no+(p.ket?' · '+p.ket:''),ref:d.no,metode:p.metode})}
+    for(const p of d.bayar||[]){if(p.metode==='Hapus piutang'||p.metode==='Potong panjar'||p.metode==='Uang muka')continue;ev.push({tgl:p.tgl,akun:akunKas(p.metode),nilai:dir*p.nilai,kelas:'ops',ket:(dir>0?'Penerimaan ':'Pembayaran ')+d.no+(p.ket?' · '+p.ket:''),ref:d.no,metode:p.metode})}
   }
   for(const o of S.olah||[]){if(o.batal||!(+o.biaya>0))continue;ev.push({tgl:o.tgl,akun:akunKas(o.metode),nilai:-(+o.biaya),kelas:'ops',ket:'Biaya pengolahan '+o.no+(o.ket?' · '+o.ket:''),ref:o.no,metode:o.metode})}
   for(const pe of pinjEntries()){ev.push({tgl:pe.tgl,akun:'bank',nilai:pe.kas,kelas:'fin',ket:pe.ket,ref:pe.ref,metode:'Transfer',tipe:'pinj'})}
@@ -847,7 +853,7 @@ function journal(){
   const add=(tgl,ref,ket,lines,src)=>{lines=lines.filter(l=>Math.abs(l.d)+Math.abs(l.k)>0.0001);if(lines.length)J.push({tgl,ref,ket,lines,src})};
   for(const d of S.docs){
     if(d.status==='BATAL')continue;const r=D.doc[d.no];
-    if(d.jenis==='Beli'){const f=ppnMasukF(d);add(d.tgl,d.no,'Pembelian '+mitraNama(d.mitra),[ln('persediaan',r.total*f,0),ln('ppnMasuk',r.total-r.total*f,0),ln('utang',0,r.total)])}
+    if(d.jenis==='Beli'){const f=ppnMasukF(d),cvT=covTot(d);add(d.tgl,d.no,'Pembelian '+mitraNama(d.mitra),[ln('persediaan',r.total*f-cvT,0),ln('grni',cvT,0),ln('ppnMasuk',r.total-r.total*f,0),ln('utang',0,r.total)])}
     else if(d.jenis==='Jual'){const pp=ppnPart(r.total);add(d.tgl,d.no,'Penjualan '+mitraNama(d.mitra),[ln('piutang',r.total,0),ln('penjualan',0,r.total-pp),ln('ppnKeluar',0,pp),ln('hpp',r.hpp,0),ln('persediaan',0,r.hpp)])}
     else if(d.jenis==='RetBeli'){const f=ppnMasukF(d);add(d.tgl,d.no,'Retur pembelian '+d.ref,[ln('utang',r.total,0),ln('persediaan',0,r.total*f),ln('ppnMasuk',0,r.total-r.total*f)])}
     else if(d.jenis==='RetJual'){const pp=ppnPart(r.total);add(d.tgl,d.no,'Retur penjualan '+d.ref,[ln('penjualan',r.total-pp,0),ln('ppnKeluar',pp,0),ln('piutang',0,r.total),ln('persediaan',r.hpp,0),ln('hpp',0,r.hpp)])}
@@ -858,6 +864,7 @@ function journal(){
     if(d.jenis==='Beli')for(const p of d.bayar||[])add(p.tgl,d.no,'Pembayaran utang '+d.no+(p.ket?' · '+p.ket:''),[ln('utang',+p.nilai,0),ln(p.metode==='Potong panjar'?'panjarTani':akunKas(p.metode),0,+p.nilai)]);
     if(d.jenis==='Jual')for(const p of d.bayar||[]){if(p.metode==='Hapus piutang')add(p.tgl,d.no,'Penghapusan piutang tak tertagih '+d.no+(p.ket?' · '+p.ket:''),[ln('bebanPiutang',+p.nilai,0),ln('piutang',0,+p.nilai)],'wo');else add(p.tgl,d.no,'Penerimaan piutang '+d.no+(p.ket?' · '+p.ket:''),[ln(akunKas(p.metode),+p.nilai,0),ln('piutang',0,+p.nilai)])}
   }
+  for(const g of S.grn||[]){if(g.batal)continue;const gv=grnVal(g);add(g.tgl,g.id,'Penerimaan barang '+mitraNama(g.mitra)+(g.po?' · '+g.po:''),[ln('persediaan',gv,0),ln('grni',0,gv)],'grn')}
   for(const k of S.kas){
     const a=akunKas(k.metode),v=+k.nilai;
     if(k.tipe==='beban')add(k.tgl,k.id,k.ket,[ln(katAkun(k),v,0),ln(a,0,v)]);
@@ -6775,6 +6782,306 @@ if(!document.getElementById('akses-css')){const st=document.createElement('style
 .spr{display:grid;grid-template-columns:96px 1fr 1fr auto auto;gap:6px;margin-bottom:6px;align-items:center}
 @media(max-width:560px){.spr{grid-template-columns:90px 1fr auto auto}.spr input[placeholder=Referensi]{grid-column:1/-1;order:5}}
 `;document.head.appendChild(st)}
+})();
+
+/* ====== MODUL PENERIMAAN BARANG (GRN) & UANG MUKA PELANGGAN (DP) ======
+   Tahap 2 kajian perbandingan fitur. Perubahan inti ada di derive/journal/akunKas/cashEvents:
+   - S.grn  : barang diterima (stok bertambah saat diterima, bukan saat faktur)
+   - faktur pembelian boleh menutup penerimaan (d.cov) tanpa menambah stok lagi
+   - S.dp   : uang muka pelanggan (kewajiban), dipakai ke satu/beberapa faktur penjualan (bayar metode 'Uang muka')
+   - pengembalian DP lewat antrean persetujuan pemilik */
+;(function(){
+const T=(f)=>{try{return f()}catch(e){console.error('modul-terima-dp',e)}};
+const EPS=1e-9;
+const rolNow=()=>{try{return OL.sess?OL.role:'admin'}catch(e){return 'admin'}};
+const can=(...r)=>r.includes(rolNow());
+const isOwner=()=>rolNow()==='admin';
+const GN=()=>S.grn||(S.grn=[]);
+const DPS=()=>S.dp||(S.dp=[]);
+const nowISO=()=>new Date().toISOString();
+const who=()=>{try{return window.AKS?AKS.who():(S.settings.kasir||'Kasir')}catch(e){return 'Kasir'}};
+const poGet2=no=>(S.po||[]).find(o=>o.no===no);
+const gdName=id=>{try{return gdNama(id)}catch(e){return id||''}};
+const fakAktif=d=>d.jenis==='Beli'&&d.status!=='BATAL';
+
+/* ---------- penerimaan barang ---------- */
+function grnBilled(g,sku){let q=0;for(const d of S.docs){if(!fakAktif(d))continue;for(const c of d.cov||[])if(c.g===g.id&&c.sku===sku)q+=+c.qty||0}return q}
+function grnSisa(g){return (g.items||[]).reduce((a,i)=>a+Math.max(0,(+i.qty||0)-grnBilled(g,i.sku)),0)}
+function grnStatus(g){
+  if(g.batal)return ['mute','Dibatalkan'];
+  const tot=(g.items||[]).reduce((a,i)=>a+(+i.qty||0),0),sisa=grnSisa(g);
+  if(sisa<=EPS)return ['ok','Sudah ditagih'];
+  if(sisa<tot-EPS)return ['warn','Sebagian ditagih'];
+  return ['info','Belum ditagih'];
+}
+function grniSaldo(){
+  let v=0;for(const g of GN()){if(!g.batal)v+=grnVal(g)}
+  for(const d of S.docs){if(fakAktif(d))v-=covTot(d)}
+  return v;
+}
+function grnNo(tgl){const pre='GRN-'+yymmdd(tgl)+'-';let n=GN().filter(g=>g.id.indexOf(pre)===0).length+1,id;do{id=pre+String(n++).padStart(2,'0')}while(GN().some(g=>g.id===id));return id}
+function poStatusBaru(o){
+  if(o.items.every(i=>poRem(i)<=EPS))return 'Selesai';
+  return o.items.some(i=>(+i.done||0)>EPS)?'Sebagian':'Dipesan';
+}
+/* ringkasan 3 arah per PO */
+function tiga(o){
+  const rows=o.items.map(i=>{
+    const diterima=GN().filter(g=>!g.batal&&g.po===o.no).reduce((a,g)=>a+(g.items||[]).filter(x=>x.sku===i.sku).reduce((b,x)=>b+(+x.qty||0),0),0);
+    let ditagih=0,nilai=0;
+    for(const d of S.docs){if(!fakAktif(d)||d.pso!==o.no)continue;for(const x of d.items||[])if(x.sku===i.sku){ditagih+=+x.qty||0;nilai+=(+x.qty||0)*(+x.harga||0)}}
+    const hargaF=ditagih>0?nilai/ditagih:null;
+    return {sku:i.sku,pesan:+i.qty||0,diterimaTot:+i.done||0,grn:diterima,ditagih,hargaPO:+i.harga||0,hargaF,
+      belumDatang:Math.max(0,(+i.qty||0)-(+i.done||0)),belumTagih:Math.max(0,diterima-ditagih)};
+  });
+  return rows;
+}
+
+/* ---------- halaman Penerimaan Barang ---------- */
+PAGES.penerimaan=()=>{
+  const gl=GN().slice().sort((a,b)=>a.tgl<b.tgl?1:a.tgl>b.tgl?-1:a.id<b.id?1:-1);
+  const pos=(S.po||[]).filter(o=>o.jenis==='PO');
+  const tunggu=pos.filter(o=>(o.status==='Dipesan'||o.status==='Sebagian')&&o.items.some(i=>poRem(i)>EPS));
+  const mo=todayISO().slice(0,7);
+  const terimaBln=gl.filter(g=>!g.batal&&g.tgl.slice(0,7)===mo).reduce((a,g)=>a+grnVal(g),0);
+  const dengan=pos.filter(o=>GN().some(g=>g.po===o.no&&!g.batal)||S.docs.some(d=>fakAktif(d)&&d.pso===o.no));
+  const beda=dengan.reduce((a,o)=>a+tiga(o).filter(r=>r.belumTagih>EPS||(r.hargaF!=null&&Math.abs(r.hargaF-r.hargaPO)>0.5)).length,0);
+  const okTerima=can('admin','gudang','manager'),okFak=can('admin','keuangan','manager');
+  const poRow=o=>`<tr><td><b>${esc(o.no)}</b></td><td>${esc(mitraNama(o.mitra))}</td><td>${fmtTgl(o.tgl)}</td><td>${o.eta?fmtTgl(o.eta):'–'}</td><td class="r">${rp(poSisa(o))}</td><td class="r">${okTerima?`<button class="btn sm pri" data-act="grn-new" data-no="${esc(o.no)}">Terima barang</button>`:''}</td></tr>`;
+  const gRow=g=>{const st=grnStatus(g);return `<tr><td><b>${esc(g.id)}</b><br><span class="muted small">${esc(g.oleh||'')}</span></td><td>${fmtTgl(g.tgl)}</td><td>${esc(g.po||'–')}</td><td>${esc(mitraNama(g.mitra))}</td><td>${esc(gdName(g.gd))}</td><td class="r">${rp(grnVal(g))}</td><td>${badge(st[0],st[1])}</td><td class="r">${!g.batal&&grnSisa(g)>=(g.items||[]).reduce((a,i)=>a+(+i.qty||0),0)-EPS&&can('admin','manager')?`<button class="btn sm danger" data-act="grn-batal" data-id="${esc(g.id)}">Batalkan</button>`:''}</td></tr>`};
+  const tigaBlk=o=>{const r=tiga(o),sisaT=r.reduce((a,x)=>a+x.belumTagih,0);return `<div class="card" style="margin-top:10px"><div class="row" style="align-items:center;gap:8px"><h3 class="ch" style="margin:0">${esc(o.no)} · ${esc(mitraNama(o.mitra))}</h3><span style="margin-left:auto">${okFak&&sisaT>EPS?`<button class="btn sm pri" data-act="grn-fk" data-no="${esc(o.no)}">Buat faktur dari penerimaan</button>`:''}</span></div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Barang</th><th class="r">Dipesan</th><th class="r">Diterima</th><th class="r">Ditagih</th><th class="r">Belum datang</th><th class="r">Belum ditagih</th><th class="r">Harga PO</th><th class="r">Harga faktur</th><th>Cocok?</th></tr></thead><tbody>${r.map(x=>{const sel=x.hargaF!=null&&Math.abs(x.hargaF-x.hargaPO)>0.5;const ok=!sel&&x.belumTagih<=EPS&&x.belumDatang<=EPS&&x.ditagih>0;const lbl=sel?badge('warn','Harga beda'):ok?badge('ok','Cocok'):x.belumTagih>EPS?badge('info','Menunggu faktur'):x.belumDatang>EPS?badge('mute','Menunggu barang'):badge('mute','–');
+    return `<tr><td>${esc((skuOf(x.sku)||{}).nama||x.sku)}<br><span class="muted small">${esc(x.sku)}</span></td><td class="r">${num(x.pesan)}</td><td class="r">${num(x.grn)}</td><td class="r">${num(x.ditagih)}</td><td class="r">${num(x.belumDatang)}</td><td class="r">${num(x.belumTagih)}</td><td class="r">${rp(x.hargaPO)}</td><td class="r">${x.hargaF!=null?rp(x.hargaF):'–'}</td><td>${lbl}</td></tr>`}).join('')}</tbody></table></div></div>`};
+  return {title:'Penerimaan Barang',sub:'Barang masuk dicatat saat diterima; faktur pemasok menyusul tanpa menambah stok dua kali',right:'',
+  html:`<div class="grid g4" style="margin-bottom:12px">${kpi('blue','cart','PO menunggu barang',String(tunggu.length))}${kpi('amber','doc','Diterima belum ditagih',rp(grniSaldo()))}${kpi('green','box','Diterima bulan ini',rp(terimaBln))}${kpi('amber','cal','Baris perlu dicek',String(beda))}</div>
+  <div class="card"><h3 class="ch">${ic('cart')}PO menunggu penerimaan</h3>${tunggu.length?`<div class="scroll"><table class="tbl"><thead><tr><th>PO</th><th>Pemasok</th><th>Tanggal</th><th>Estimasi</th><th class="r">Sisa (Rp)</th><th></th></tr></thead><tbody>${tunggu.map(poRow).join('')}</tbody></table></div>`:'<p class="small muted">Tidak ada PO yang menunggu barang. Buat dan konfirmasi PO di halaman Pesanan.</p>'}</div>
+  <div class="card" style="margin-top:12px"><h3 class="ch">${ic('box')}Riwayat penerimaan</h3>${gl.length?`<div class="scroll"><table class="tbl"><thead><tr><th>No</th><th>Tanggal</th><th>PO</th><th>Pemasok</th><th>Gudang</th><th class="r">Nilai</th><th>Status</th><th></th></tr></thead><tbody>${gl.map(gRow).join('')}</tbody></table></div>`:'<p class="small muted">Belum ada penerimaan barang.</p>'}</div>
+  <h3 class="ch" style="margin:14px 0 0">Cocokkan 3 arah: pesan, diterima, ditagih</h3>${dengan.length?dengan.map(tigaBlk).join(''):'<p class="small muted">Belum ada PO yang diterima atau ditagih.</p>'}
+  <div class="note" style="margin-top:10px">Saat barang diterima, stok langsung bertambah dan nilainya dicatat di akun <b>Barang diterima belum ditagih</b> (kewajiban sementara). Saat faktur pemasok dibuat dari penerimaan, akun itu ditutup dan utang usaha dicatat; stok <b>tidak</b> bertambah lagi. Jika harga di faktur beda dari PO, selisihnya masuk ke nilai persediaan. Pencatatan ini saran untuk diperiksa akuntan.</div>`};
+};
+
+ACT['grn-new']=t=>{
+  if(!can('admin','gudang','manager'))return toast('Hanya gudang, manager atau pemilik yang boleh mencatat penerimaan',true);
+  const o=poGet2(t.dataset.no);if(!o)return;
+  if(o.status!=='Dipesan'&&o.status!=='Sebagian')return toast('Konfirmasi PO dulu di halaman Pesanan',true);
+  ensureGd();
+  openModal('Terima Barang · '+o.no,`<p>${esc(mitraNama(o.mitra))} · sisa belum datang <b>${rp(poSisa(o))}</b></p>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Barang</th><th class="r">Pesan</th><th class="r">Sisa</th><th class="r">Diterima sekarang</th></tr></thead><tbody>${o.items.map((i,k)=>`<tr><td>${esc((skuOf(i.sku)||{}).nama||i.sku)}</td><td class="r">${num(i.qty)}</td><td class="r">${num(poRem(i))}</td><td class="r"><input class="in gq-q" style="width:90px" type="number" min="0" max="${poRem(i)}" step="any" value="${poRem(i)}" data-i="${k}" aria-label="Diterima ${esc(i.sku)}"></td></tr>`).join('')}</tbody></table></div>
+  <div class="row" style="margin-top:8px"><div class="field"><label class="lbl" for="gq-tgl">Tanggal diterima</label><input class="in" id="gq-tgl" type="date" value="${todayISO()}"></div><div class="field"><label class="lbl" for="gq-gd">Disimpan di</label><select class="in" id="gq-gd">${S.gudang.map(g=>`<option value="${esc(g.id)}"${g.id===lokAktif()?' selected':''}>${esc(g.nama)}</option>`).join('')}</select></div></div>
+  <div class="field"><label class="lbl" for="gq-ket">Catatan (no. surat jalan, kondisi barang)</label><input class="in" id="gq-ket" placeholder="Contoh: SJ-0457, dus penyok 1"></div>`,
+  `<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="grn-ok" data-no="${esc(o.no)}">Simpan penerimaan</button>`);
+};
+ACT['grn-ok']=t=>{
+  const o=poGet2(t.dataset.no);if(!o)return;
+  const tgl=$('#gq-tgl').value||todayISO(),gd=$('#gq-gd').value,ket=($('#gq-ket').value||'').trim();
+  const Q=o.items.map((i,k)=>{const el=document.querySelector('.gq-q[data-i="'+k+'"]');return el?Math.max(0,+el.value||0):0});
+  if(Q.some((q,k)=>q>poRem(o.items[k])+EPS))return toast('Jumlah diterima melebihi sisa pesanan',true);
+  if(!Q.some(q=>q>0))return toast('Isi jumlah diterima minimal pada satu barang',true);
+  if(tgl>todayISO())return toast('Tanggal penerimaan tidak boleh di masa depan',true);
+  const g={id:grnNo(tgl),tgl,po:o.no,mitra:o.mitra,gd,items:o.items.map((i,k)=>({sku:i.sku,qty:Q[k],harga:+i.harga})).filter(x=>x.qty>0),ket,oleh:who(),ts:nowISO()};
+  GN().push(g);o.items.forEach((i,k)=>{i.done=(+i.done||0)+Q[k]});o.status=poStatusBaru(o);
+  AUD('Barang diterima',g.id+' dari '+o.no+' '+rp(grnVal(g)),g.id);
+  if(!commit())return;closeModal();refresh();toast('Penerimaan '+g.id+' dicatat · stok bertambah');
+};
+ACT['grn-batal']=t=>{
+  if(!can('admin','manager'))return toast('Hanya manager atau pemilik yang boleh membatalkan penerimaan',true);
+  const g=GN().find(x=>x.id===t.dataset.id);if(!g||g.batal)return;
+  if(grnSisa(g)<(g.items||[]).reduce((a,i)=>a+(+i.qty||0),0)-EPS)return toast('Penerimaan ini sudah ditagih, tidak bisa dibatalkan',true);
+  const o=poGet2(g.po),snap=o?o.items.map(i=>i.done):null,st=o?o.status:null;
+  g.batal=true;
+  if(o){g.items.forEach(x=>{const i=o.items.find(z=>z.sku===x.sku);if(i)i.done=Math.max(0,(+i.done||0)-x.qty)});o.status=poStatusBaru(o)}
+  derive();
+  if(S.sku.some(s=>D.inv[s.sku].qty<-1e-6)){g.batal=false;if(o){o.items.forEach((i,k)=>{i.done=snap[k]});o.status=st}derive();return toast('Tidak bisa dibatalkan: stok sebagian sudah terjual sehingga akan negatif',true)}
+  AUD('Penerimaan dibatalkan',g.id,g.id);
+  if(!commit())return;refresh();toast('Penerimaan '+g.id+' dibatalkan');
+};
+
+/* faktur pemasok dari penerimaan */
+ACT['grn-fk']=t=>{
+  if(!can('admin','keuangan','manager'))return toast('Hanya keuangan, manager atau pemilik yang boleh membuat faktur',true);
+  const o=poGet2(t.dataset.no);if(!o)return;
+  const rows=tiga(o).filter(r=>r.belumTagih>EPS);
+  if(!rows.length)return toast('Tidak ada barang diterima yang belum ditagih',true);
+  openModal('Faktur Pembelian dari Penerimaan · '+o.no,`<p>${esc(mitraNama(o.mitra))} · isi sesuai faktur dari pemasok. Stok tidak bertambah lagi.</p>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Barang</th><th class="r">Belum ditagih</th><th class="r">Ditagih sekarang</th><th class="r">Harga di faktur</th></tr></thead><tbody>${rows.map((r,k)=>`<tr><td>${esc((skuOf(r.sku)||{}).nama||r.sku)}</td><td class="r">${num(r.belumTagih)}</td><td class="r"><input class="in fk-q" style="width:90px" type="number" min="0" max="${r.belumTagih}" step="any" value="${r.belumTagih}" data-k="${k}" data-sku="${esc(r.sku)}"></td><td class="r"><input class="in fk-h" style="width:110px" type="number" min="0" step="any" value="${r.hargaPO}" data-k="${k}" data-sku="${esc(r.sku)}"></td></tr>`).join('')}</tbody></table></div>
+  <div class="row" style="margin-top:8px"><div class="field"><label class="lbl" for="fk-tgl">Tanggal faktur</label><input class="in" id="fk-tgl" type="date" value="${todayISO()}"></div><div class="field"><label class="lbl" for="fk-met">Pembayaran</label><select class="in" id="fk-met"><option>Tempo</option><option>Tunai</option><option>Transfer</option></select></div><div class="field"><label class="lbl" for="fk-hari">Tempo (hari)</label><input class="in" id="fk-hari" type="number" min="1" value="30"></div></div>
+  <div class="row"><div class="field"><label class="lbl" for="fk-no">No. faktur pemasok</label><input class="in" id="fk-no" placeholder="Sesuai kertas faktur"></div><div class="field"><label class="lbl" for="fk-ref">Referensi transfer</label><input class="in" id="fk-ref" placeholder="Jika bayar transfer"></div></div>`,
+  `<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="grn-fk-ok" data-no="${esc(o.no)}">Buat faktur</button>`);
+};
+ACT['grn-fk-ok']=t=>{
+  const o=poGet2(t.dataset.no);if(!o)return;
+  const tgl=$('#fk-tgl').value||todayISO(),met=$('#fk-met').value,hari=Math.max(1,+$('#fk-hari').value||30),ref=($('#fk-ref').value||'').trim(),noSup=($('#fk-no').value||'').trim();
+  const rows=tiga(o).filter(r=>r.belumTagih>EPS),items=[],cov=[];
+  for(const [k,r] of rows.entries()){
+    const q=Math.max(0,+(document.querySelector('.fk-q[data-k="'+k+'"]')||{}).value||0),h=+(document.querySelector('.fk-h[data-k="'+k+'"]')||{}).value;
+    if(q>r.belumTagih+EPS)return toast('Jumlah ditagih melebihi barang yang diterima',true);
+    if(q<=0)continue;
+    if(!(h>=0)||isNaN(h))return toast('Harga di faktur tidak valid',true);
+    items.push({sku:r.sku,qty:q,harga:h});
+    let sisa=q;
+    const gs=GN().filter(g=>!g.batal&&g.po===o.no).sort((a,b)=>a.tgl<b.tgl?-1:a.tgl>b.tgl?1:a.id<b.id?-1:1);
+    for(const g of gs){
+      if(sisa<=EPS)break;
+      const it=g.items.find(x=>x.sku===r.sku);if(!it)continue;
+      const free=(+it.qty||0)-grnBilled(g,r.sku);if(free<=EPS)continue;
+      const take=Math.min(free,sisa);
+      if(tgl<g.tgl)return toast('Tanggal faktur tidak boleh sebelum tanggal penerimaan '+g.id+' ('+fmtTgl(g.tgl)+')',true);
+      cov.push({g:g.id,sku:r.sku,qty:take,hg:+it.harga});sisa-=take;
+    }
+    if(sisa>EPS)return toast('Barang diterima tidak cukup untuk '+r.sku,true);
+  }
+  if(!items.length)return toast('Isi jumlah ditagih minimal pada satu barang',true);
+  if(met==='Transfer'&&!ref)return toast('Isi referensi transfer',true);
+  const tot=items.reduce((a,i)=>a+i.qty*i.harga,0);
+  const d={no:noFor('Beli',tgl),jenis:'Beli',tgl,mitra:o.mitra,items,metode:met,jt:met==='Tempo'?addDays(tgl,hari):null,bayar:[],pso:o.no,cov,gd:(GN().find(g=>g.id===cov[0].g)||{}).gd,...(noSup?{noSup}:{})};
+  if(met!=='Tempo')d.bayar.push({tgl,ket:'Pembayaran '+met,nilai:tot,metode:met,ref:ref||undefined});
+  S.docs.push(d);(o.fakturs=o.fakturs||[]).push(d.no);o.faktur=d.no;
+  AUD('Faktur dari penerimaan',d.no+' ← '+o.no+' '+rp(tot),d.no);
+  if(!commit())return;closeModal();refresh();toast('Faktur '+d.no+' dibuat · stok tidak bertambah lagi');
+};
+
+/* ---------- uang muka pelanggan ---------- */
+function dpPakai(dp){let v=0;for(const d of S.docs){if(d.jenis!=='Jual'||d.status==='BATAL')continue;for(const p of d.bayar||[])if(p.metode==='Uang muka'&&p.dp===dp.id)v+=+p.nilai||0}return v}
+function dpKembali(dp){return (dp.refunds||[]).reduce((a,r)=>a+(+r.nilai||0),0)}
+function dpSisa(dp){return dp.batal?0:Math.max(0,(+dp.nilai||0)-dpPakai(dp)-dpKembali(dp))}
+function dpMenunggu(dp){return window.AKS?AKS.AP().filter(a=>a.jenis==='Refund DP'&&a.status==='Menunggu'&&a.data&&a.data.dp===dp.id).reduce((a,x)=>a+(+x.nilai||0),0):0}
+function dpNo(tgl){const pre='DP-'+yymmdd(tgl)+'-';let n=DPS().filter(x=>x.id.indexOf(pre)===0).length+1,id;do{id=pre+String(n++).padStart(2,'0')}while(DPS().some(x=>x.id===id));return id}
+function dpSaldoTotal(){return DPS().reduce((a,dp)=>a+dpSisa(dp),0)}
+const MDP=['Tunai','Transfer','QRIS','Debit'];
+const pelangganList=()=>S.mitra.filter(m=>m.jenis==='Pelanggan'&&m.id!=='CUS-0001');
+
+PAGES.uangmuka=()=>{
+  const l=DPS().slice().sort((a,b)=>a.tgl<b.tgl?1:a.tgl>b.tgl?-1:a.id<b.id?1:-1);
+  const aktif=l.filter(x=>dpSisa(x)>0.5),mo=todayISO().slice(0,7);
+  const pakaiBln=sum(S.docs.filter(d=>d.jenis==='Jual'&&d.status!=='BATAL'),d=>sum((d.bayar||[]).filter(p=>p.metode==='Uang muka'&&String(p.tgl).slice(0,7)===mo),p=>+p.nilai));
+  const tunggu=window.AKS?AKS.AP().filter(a=>a.jenis==='Refund DP'&&a.status==='Menunggu').length:0;
+  const okDP=can('admin','kasir','keuangan','manager');
+  const alok=dp=>{const x=[];for(const d of S.docs){if(d.jenis!=='Jual'||d.status==='BATAL')continue;for(const p of d.bayar||[])if(p.metode==='Uang muka'&&p.dp===dp.id)x.push(d.no+' '+rp(p.nilai))}return x};
+  const row=dp=>{const s=dpSisa(dp),mt=dpMenunggu(dp),a=alok(dp);return `<tr><td><b>${esc(dp.id)}</b><br><span class="muted small">${esc(dp.metode)}${dp.ref?' · '+esc(dp.ref):''}</span></td><td>${fmtTgl(dp.tgl)}</td><td>${esc(mitraNama(dp.mitra))}${dp.ket?`<br><span class="muted small">${esc(dp.ket)}</span>`:''}</td><td class="r">${rp(dp.nilai)}</td><td class="r">${rp(dpPakai(dp))}${a.length?`<br><span class="muted small">${a.map(esc).join('<br>')}</span>`:''}</td><td class="r">${rp(dpKembali(dp))}</td><td class="r"><b>${rp(s)}</b></td><td>${s<=0.5?badge('mute','Habis'):mt>0?badge('warn','Refund menunggu izin'):badge('ok','Aktif')}</td><td class="r" style="white-space:nowrap">${okDP&&s>0.5?`<button class="btn sm pri" data-act="dp-pakai" data-id="${esc(dp.id)}">Pakai ke faktur</button> <button class="btn sm" data-act="dp-kembali" data-id="${esc(dp.id)}">Kembalikan</button>`:''}</td></tr>`};
+  return {title:'Uang Muka Pelanggan',sub:'DP diterima lebih dulu, lalu dipakai ke satu atau beberapa faktur penjualan',right:'',
+  html:`<div class="grid g4" style="margin-bottom:12px">${kpi('amber','wallet','DP belum terpakai',rp(dpSaldoTotal()))}${kpi('blue','people','DP aktif',String(aktif.length))}${kpi('green','doc','Dipakai bulan ini',rp(pakaiBln))}${kpi('amber','check','Refund menunggu izin',String(tunggu))}</div>
+  <div class="row srow" style="margin-bottom:10px"><span style="margin-left:auto">${okDP?`<button class="btn pri" data-act="dp-new">${ic('plus')}Terima DP baru</button>`:''}</span></div>
+  <div class="card">${l.length?`<div class="scroll"><table class="tbl"><thead><tr><th>No</th><th>Tanggal</th><th>Pelanggan</th><th class="r">Nilai DP</th><th class="r">Dipakai</th><th class="r">Dikembalikan</th><th class="r">Sisa</th><th>Status</th><th></th></tr></thead><tbody>${l.map(row).join('')}</tbody></table></div>`:'<p class="small muted">Belum ada uang muka pelanggan. Tekan "Terima DP baru" saat pelanggan membayar di muka.</p>'}</div>
+  <div class="note" style="margin-top:10px">DP bukan penjualan: dicatat sebagai kewajiban <b>Uang muka pelanggan</b> sampai dipakai ke faktur. Saat dipakai, piutang faktur berkurang tanpa ada uang masuk lagi. Pengembalian DP harus disetujui pemilik di halaman Persetujuan. DP tunai belum ikut dihitung di kas laci shift kasir. Perlakuan akuntansi ini saran untuk diperiksa akuntan.</div>`};
+};
+ACT['dp-new']=()=>{
+  if(!can('admin','kasir','keuangan','manager'))return toast('Peran ini tidak boleh menerima DP',true);
+  const ps=pelangganList();
+  if(!ps.length)return toast('Belum ada pelanggan terdaftar. Tambah dulu di Pelanggan & Pemasok',true);
+  openModal('Terima Uang Muka',`<div class="row"><div class="field" style="flex:2"><label class="lbl" for="dp-mitra">Pelanggan</label><select class="in" id="dp-mitra">${ps.map(m=>`<option value="${esc(m.id)}">${esc(m.nama)}</option>`).join('')}</select></div><div class="field"><label class="lbl" for="dp-nilai">Nilai DP (Rp)</label><input class="in" id="dp-nilai" type="number" min="0" step="1" inputmode="numeric"></div></div>
+  <div class="row"><div class="field"><label class="lbl" for="dp-met">Dibayar lewat</label><select class="in" id="dp-met">${MDP.map(m=>`<option>${m}</option>`).join('')}</select></div><div class="field"><label class="lbl" for="dp-ref">Referensi (transfer/QRIS/kartu)</label><input class="in" id="dp-ref"></div></div>
+  <div class="field"><label class="lbl" for="dp-ket">Untuk apa (pesanan, pengiriman)</label><input class="in" id="dp-ket" placeholder="Contoh: DP pesanan pupuk 2 ton"></div>`,
+  `<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="dp-ok">Simpan DP</button>`);
+};
+ACT['dp-ok']=()=>{
+  if(!can('admin','kasir','keuangan','manager'))return toast('Peran ini tidak boleh menerima DP',true);
+  const mitra=$('#dp-mitra').value,n=Math.round(+$('#dp-nilai').value||0),met=$('#dp-met').value,ref=($('#dp-ref').value||'').trim(),ket=($('#dp-ket').value||'').trim(),tgl=todayISO();
+  if(!mitra)return toast('Pilih pelanggan',true);
+  if(n<=0)return toast('Isi nilai DP lebih dari nol',true);
+  if(!MDP.includes(met))return toast('Metode pembayaran tidak valid',true);
+  if(met!=='Tunai'&&!ref)return toast('Isi referensi untuk pembayaran non tunai',true);
+  const id=dpNo(tgl),jid=nextNo('JM-'+yymmdd(tgl)+'-');
+  const jm={id:jid,tgl,tipe:'dp',dp:id,ket:'Uang muka pelanggan '+mitraNama(mitra)+' '+id,lines:[{a:akunKas(met),d:n,k:0},{a:'uangMukaPel',d:0,k:n}]};
+  S.jm.push(jm);
+  DPS().push({id,tgl,mitra,nilai:n,metode:met,ref,ket,jm:jid,oleh:who(),ts:nowISO(),refunds:[]});
+  AUD('DP diterima',id+' '+mitraNama(mitra)+' '+rp(n),id);
+  if(!commit())return;closeModal();refresh();toast('DP '+id+' '+rp(n)+' dicatat');
+};
+ACT['dp-pakai']=t=>{
+  if(!can('admin','kasir','keuangan','manager'))return toast('Peran ini tidak boleh memakai DP',true);
+  const dp=DPS().find(x=>x.id===t.dataset.id);if(!dp)return;
+  const sisa=dpSisa(dp),fk=S.docs.filter(d=>d.jenis==='Jual'&&d.status!=='BATAL'&&d.mitra===dp.mitra&&D.doc[d.no].sisa>0.5).sort((a,b)=>a.tgl<b.tgl?-1:a.tgl>b.tgl?1:a.no<b.no?-1:1);
+  if(!fk.length)return toast('Pelanggan ini tidak punya faktur penjualan yang masih terbuka',true);
+  let rem=sisa;const def=fk.map(d=>{const v=Math.min(rem,D.doc[d.no].sisa);rem-=v;return Math.round(v)});
+  openModal('Pakai DP '+dp.id,`<p>${esc(mitraNama(dp.mitra))} · sisa DP <b>${rp(sisa)}</b></p><div class="scroll"><table class="tbl"><thead><tr><th>Faktur</th><th>Tanggal</th><th class="r">Sisa tagihan</th><th class="r">Pakai DP (Rp)</th></tr></thead><tbody>${fk.map((d,k)=>`<tr><td>${esc(d.no)}</td><td>${fmtTgl(d.tgl)}</td><td class="r">${rp(D.doc[d.no].sisa)}</td><td class="r"><input class="in dpa" style="width:120px" type="number" min="0" step="1" value="${def[k]}" data-no="${esc(d.no)}"></td></tr>`).join('')}</tbody></table></div><div class="note" style="margin-top:8px">Isi nominal untuk tiap faktur. Total tidak boleh melebihi sisa DP.</div>`,
+  `<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="dp-pakai-ok" data-id="${esc(dp.id)}">Terapkan</button>`);
+};
+ACT['dp-pakai-ok']=t=>{
+  if(!can('admin','kasir','keuangan','manager'))return toast('Peran ini tidak boleh memakai DP',true);
+  const dp=DPS().find(x=>x.id===t.dataset.id);if(!dp)return;
+  const tgl=todayISO(),L=[];
+  for(const el of document.querySelectorAll('.dpa')){const v=Math.round(+el.value||0);if(v<=0)continue;const d=S.docs.find(x=>x.no===el.dataset.no);if(!d||d.jenis!=='Jual'||d.status==='BATAL'||d.mitra!==dp.mitra)return toast('Faktur tidak valid',true);if(v>D.doc[d.no].sisa+0.5)return toast('Pemakaian untuk '+d.no+' melebihi sisa tagihan',true);L.push([d,v])}
+  if(!L.length)return toast('Isi nominal minimal pada satu faktur',true);
+  const tot=L.reduce((a,x)=>a+x[1],0);
+  if(tot>dpSisa(dp)+0.5)return toast('Total melebihi sisa DP ('+rp(dpSisa(dp))+')',true);
+  if(tgl<dp.tgl)return toast('Tanggal tidak valid',true);
+  for(const [d,v] of L){(d.bayar=d.bayar||[]).push({tgl:tgl<d.tgl?d.tgl:tgl,ket:'Pakai DP '+dp.id,nilai:v,metode:'Uang muka',dp:dp.id})}
+  AUD('DP dipakai',dp.id+' → '+L.map(x=>x[0].no+' '+rp(x[1])).join(', '),dp.id);
+  if(!commit())return;closeModal();refresh();toast('DP '+rp(tot)+' dipakai ke '+L.length+' faktur · sisa DP '+rp(dpSisa(dp)));
+};
+ACT['dp-kembali']=t=>{
+  if(!can('admin','kasir','keuangan','manager'))return toast('Peran ini tidak boleh mengajukan pengembalian DP',true);
+  const dp=DPS().find(x=>x.id===t.dataset.id);if(!dp)return;
+  const bisa=dpSisa(dp)-dpMenunggu(dp);
+  if(bisa<=0.5)return toast('Tidak ada sisa DP yang bisa diajukan (ada pengajuan yang masih menunggu)',true);
+  openModal('Kembalikan DP '+dp.id,`<p>${esc(mitraNama(dp.mitra))} · bisa dikembalikan <b>${rp(bisa)}</b>. Pengajuan ini menunggu persetujuan pemilik.</p><div class="row"><div class="field"><label class="lbl" for="rf-n">Nilai (Rp)</label><input class="in" id="rf-n" type="number" min="0" step="1" value="${Math.round(bisa)}"></div><div class="field"><label class="lbl" for="rf-m">Dikembalikan lewat</label><select class="in" id="rf-m"><option>Tunai</option><option>Transfer</option></select></div></div><div class="field"><label class="lbl" for="rf-a">Alasan (wajib)</label><input class="in" id="rf-a" placeholder="Contoh: pesanan dibatalkan pelanggan"></div>`,
+  `<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="dp-kembali-ok" data-id="${esc(dp.id)}">Ajukan</button>`);
+};
+ACT['dp-kembali-ok']=t=>{
+  if(!window.AKS)return toast('Modul persetujuan belum aktif',true);
+  const dp=DPS().find(x=>x.id===t.dataset.id);if(!dp)return;
+  const n=Math.round(+$('#rf-n').value||0),met=$('#rf-m').value,al=($('#rf-a').value||'').trim();
+  if(n<=0)return toast('Isi nilai pengembalian',true);
+  if(n>dpSisa(dp)-dpMenunggu(dp)+0.5)return toast('Nilai melebihi sisa DP',true);
+  if(!al)return toast('Isi alasan pengembalian',true);
+  AKS.ajukan2('Refund DP',dp.id,n,al,{dp:dp.id,nilai:n,metode:met});
+  closeModal();refresh();toast('Pengajuan pengembalian DP dikirim ke pemilik');
+};
+function putusDP(a,id){
+  const dp=DPS().find(x=>x.id===a.data.dp);
+  if(!isOwner()){toast('Pengembalian DP hanya disetujui pemilik',true);return false}
+  if(a.status!=='Menunggu')return false;
+  const n=Math.round(a.data.nilai||a.nilai),met=a.data.metode||'Tunai';
+  if(!dp||n>dpSisa(dp)+0.5){toast('Sisa DP sudah berubah, pengajuan tidak bisa disetujui',true);return false}
+  const b=cashBalance(),acc=akunKas(met);
+  if(n>(acc==='kasTunai'?b.tunai:b.bank)+0.5){toast('Saldo '+(acc==='kasTunai'?'kas tunai':'bank')+' tidak cukup untuk pengembalian',true);return false}
+  const tgl=todayISO(),jid=nextNo('JM-'+yymmdd(tgl)+'-');
+  S.jm.push({id:jid,tgl,tipe:'dp',dp:dp.id,ket:'Pengembalian uang muka '+dp.id+' '+mitraNama(dp.mitra),lines:[{a:'uangMukaPel',d:n,k:0},{a:acc,d:0,k:n}]});
+  (dp.refunds=dp.refunds||[]).push({id:'RF-'+uid().toUpperCase(),tgl,nilai:n,metode:met,jm:jid,apr:a.id});
+  a.status='Disetujui';a.putus=who();a.putusTs=nowISO();a.cat='';
+  AUD('Keputusan izin','Refund DP '+a.id+' → Disetujui',a.id);commit();return true;
+}
+
+/* ---------- pemeriksaan sistem, menu, hak akses ---------- */
+setTimeout(()=>T(()=>{
+  const _ck=checks;
+  checks=function(){
+    const c=_ck.apply(this,arguments);
+    T(()=>{
+      const t=trial(null,null);
+      const dpS=dpSaldoTotal(),gS=grniSaldo();
+      c.push(['Uang muka pelanggan: jurnal = sisa DP',Math.abs(-t.uangMukaPel.saldo-dpS)<1,rp(-t.uangMukaPel.saldo-dpS)]);
+      c.push(['Barang diterima belum ditagih: jurnal = penerimaan − faktur',Math.abs(-t.grni.saldo-gS)<1,rp(-t.grni.saldo-gS)]);
+      let lebih=0;for(const g of GN())if(!g.batal)for(const i of g.items||[])if(grnBilled(g,i.sku)>(+i.qty||0)+1e-6)lebih++;
+      c.push(['Faktur tidak menagih lebih dari barang diterima',lebih===0,lebih+' baris']);
+      let minus=0;for(const dp of DPS())if(dpPakai(dp)+dpKembali(dp)>(+dp.nilai||0)+0.5)minus++;
+      c.push(['DP tidak dipakai melebihi nilainya',minus===0,minus+' DP']);
+    });
+    return c;
+  };
+  const _apv=ACT['apv-ok'];
+  ACT['apv-ok']=function(t){
+    const a=window.AKS?AKS.AP().find(x=>x.id===t.dataset.id):null;
+    if(a&&a.jenis==='Refund DP'){if(putusDP(a))refresh();return}
+    return _apv.apply(this,arguments);
+  };
+  const _po=PAGES.pesanan;
+  PAGES.pesanan=function(){
+    const r=_po.apply(this,arguments);
+    try{if(r&&typeof r.html==='string')r.html+=`<div class="note" style="margin-top:8px">Barang datang bertahap dan fakturnya menyusul? Pakai <a href="#penerimaan" class="lnk"><b>Penerimaan Barang</b></a>: stok bertambah saat barang diterima, faktur dicocokkan kemudian.</div>`}catch(e){}
+    return r;
+  };
+  const add=(k,l,i)=>{if(!NAV.some(n=>n[0]===k)){const j=NAV.findIndex(n=>n[0]==='peta'),at=j<0?NAV.findIndex(n=>n[0]==='laporan'):j;NAV.splice(at<0?NAV.length:at,0,[k,l,i])}};
+  add('penerimaan','Penerimaan Barang','box');add('uangmuka','Uang Muka Pelanggan','wallet');
+  if(typeof ROLE_PAGES!=='undefined'){
+    const give=(r,l)=>{if(!Array.isArray(ROLE_PAGES[r]))return;l.forEach(p=>{if(!ROLE_PAGES[r].includes(p))ROLE_PAGES[r].push(p)})};
+    give('gudang',['penerimaan']);give('keuangan',['penerimaan','uangmuka']);give('kasir',['uangmuka']);give('manager',['penerimaan','uangmuka']);
+    if(typeof olMenu==='function')T(()=>olMenu());
+  }
+  try{ensureGd()}catch(e){}
+}),0);
+
+window.TDP={grnBilled,grnSisa,grniSaldo,dpSisa,dpPakai,dpKembali,tiga,putusDP,GN,DPS};
 })();
 
 /* ====== PILIHAN TEMA: Terang (bawaan) atau Navy ====== */
