@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2529"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2530"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -7524,6 +7524,56 @@ ACT['lg-copy']=()=>T(()=>{
 
 /* kasir dan manager boleh membuka menu Laporan (tanpa data laba/HPP) */
 T(()=>{const add=()=>T(()=>{if(typeof ROLE_PAGES==='undefined')return;let ch=false;['kasir','manager'].forEach(r=>{if(Array.isArray(ROLE_PAGES[r])&&!ROLE_PAGES[r].includes('laporan')){ROLE_PAGES[r].push('laporan');ch=true}});if(ch&&typeof olMenu==='function')olMenu()});setTimeout(add,0);setTimeout(add,500);setTimeout(add,1600)});
+})();
+
+/* ====== KASIR: pilihan jenis pelanggan (Umum / Terdaftar / Grosir) di kanan atas keranjang; harga mengikuti potongan di pengaturan harga ====== */
+;(function(){
+const T=(f)=>{try{return f()}catch(e){console.error('modul-jenis-pelanggan',e)}};
+const TL=[['umum','Pelanggan Umum'],['langganan','Terdaftar (Langganan)'],['grosir','Grosir']];
+const tierOf=()=>{const p=P();if(p.tier)return p.tier;const m=mitraOf(p.mitra);return (m&&m.tingkat)||'umum'};
+const pcOf=tk=>{const c=lpCfg();return tk==='langganan'?+c.tierL||0:tk==='grosir'?+c.tierG||0:0};
+function reprice(){
+  const tk=tierOf();let skip=0;
+  P().cart.forEach(c=>{const s=skuOf(c.sku);if(!s||!(+s.harga>0))return;if(c.hm){skip++;return}c.harga=lpTier(s,tk)});
+  return skip;
+}
+/* pilihan di pojok kanan atas keranjang */
+const _ch=cartHTML;
+cartHTML=function(){
+  let h=_ch();
+  return T(()=>{
+    const tk=tierOf(),pc=pcOf(tk);
+    const sel='<div id="pos-tierbox" style="margin-top:6px"><label class="small muted" for="pos-tier" style="display:block">Jenis pelanggan</label><select class="in" id="pos-tier" data-chg="pos-tier" aria-label="Jenis pelanggan" style="min-width:190px;padding:5px 8px;font-weight:700">'+TL.map(o=>'<option value="'+o[0]+'"'+(tk===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select><div class="small muted" style="margin-top:2px">'+(pc>0?'Harga: potongan '+pc+'% dari harga jual':'Harga jual normal')+'</div></div>';
+    const r=/(No\. Transaksi<br><b[^>]*>[\s\S]*?<\/b>)(<\/span>)/;
+    return r.test(h)?h.replace(r,'$1'+sel.replace(/\$/g,'$$$$')+'$2'):h;
+  })||h;
+};
+/* ganti jenis pelanggan: harga di keranjang ikut berubah (harga yang diketik kasir sendiri tidak ditimpa) */
+ACT['pos-tier']=el=>{
+  const p=P();p.tier=el.value;const skip=reprice();rCart();
+  const nm=(TL.find(o=>o[0]===p.tier)||[,''])[1],pc=pcOf(p.tier);
+  toast('Jenis pelanggan: '+nm+(pc>0?' (potongan '+pc+'%)':' (harga normal)')+(skip?'. '+skip+' harga yang Anda ubah sendiri tidak diganti':''));
+};
+/* produk yang ditambah belakangan langsung memakai harga jenis pelanggan yang dipilih */
+const _add=addToCart;
+addToCart=function(sku,qty){
+  const had=P().cart.some(c=>c.sku===sku);const ok=_add(sku,qty);
+  if(ok&&!had)T(()=>{const c=P().cart.find(x=>x.sku===sku),s=skuOf(sku),tk=tierOf();if(c&&s&&tk!=='umum'&&+s.harga>0)c.harga=lpTier(s,tk)});
+  return ok;
+};
+/* harga yang diubah kasir sendiri ditandai supaya tidak ditimpa saat jenis pelanggan diganti */
+T(()=>{const o=ACT['pos-price'];ACT['pos-price']=t=>{const c=P().cart[+t.dataset.i];o(t);if(c)c.hm=1};
+ const o2=ACT['ls-pos-set'];if(o2)ACT['ls-pos-set']=t=>{const c=P().cart[+t.dataset.i];o2(t);if(c)c.hm=1}});
+/* memilih nama pelanggan yang sudah punya tingkat harga: jenis pelanggan ikut berubah */
+T(()=>{const o=ACT['pos-mitra'];ACT['pos-mitra']=t=>{o(t);const m=mitraOf(P().mitra);if(m&&m.tingkat&&m.tingkat!==tierOf()){P().tier=m.tingkat;reprice();rCart()}else if(ui.page==='pos')rCart()}});
+T(()=>{const o=ACT['ls-tier-set'];if(o)ACT['ls-tier-set']=el=>{o(el);const m=mitraOf(P().mitra);if(m&&(m.tingkat||'umum')===el.value){P().tier=el.value;rCart()}}});
+/* catat jenis pelanggan di transaksi, draft, dan kosongkan setelah selesai */
+const _pd=posDocDraft;
+posDocDraft=function(){const d=_pd();T(()=>{const tk=tierOf();if(tk!=='umum')d.tingkat=tk});return d};
+const _rc=resetCart;
+resetCart=function(){_rc();P().tier='umum'};
+T(()=>{const o=ACT['pos-draft-ok'];ACT['pos-draft-ok']=()=>{const tk=tierOf(),n=S.drafts.length;o();if(S.drafts.length>n){S.drafts[S.drafts.length-1].tier=tk;commit()}}});
+T(()=>{const o=ACT['pos-dload'];ACT['pos-dload']=t=>{const d=S.drafts.find(x=>x.id===t.dataset.id),tk=d&&d.tier;o(t);if(d){P().tier=tk||'umum';rCart()}}});
 })();
 
 /* ====== PILIHAN TEMA: Terang (bawaan) atau Navy ====== */
