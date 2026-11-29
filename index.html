@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2530"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2531"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -8234,7 +8234,7 @@ ACT['upd-go']=async()=>{
   if(OL.sim)return m.textContent='Keluar dari Mode Simulasi dulu.';
   if(OL.dirty&&OL.offline)return m.textContent='Perangkat offline dan ada data belum terkirim. Sambungkan internet dulu agar data terkirim sebelum memperbarui.';
   b.disabled=true;m.style.color='';m.textContent='Mengirim data terakhir…';
-  for(let i=0;i<25&&OL.dirty;i++){if(!OL.busy&&OL.timer===null){}await _slp(400)}
+  OL.fail=0;for(let i=0;i<25&&OL.dirty;i++){if(!OL.busy)olPush();await _slp(400)}
   if(OL.dirty){b.disabled=false;m.style.color='#c0392b';return m.textContent='Data belum selesai terkirim. Coba lagi beberapa detik lagi.'}
   m.textContent='Memuat versi baru…';
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
