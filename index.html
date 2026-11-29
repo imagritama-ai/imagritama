@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2524"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2525"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -7232,6 +7232,15 @@ body .plimg{width:44px!important;height:44px!important}
 body .plimg img{object-fit:contain!important}
 body .plnm{min-width:0}
 body .plnm b{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;white-space:normal!important;text-overflow:clip!important;word-break:break-word}
+/* daftar list di katalog sempit: nama produk di baris atas selebar kolom, harga dan stok di baris bawah */
+@media (min-width:901px){
+ body #posroot .pl{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto auto;grid-template-areas:"img nm nm nm" "img pr st add";align-items:center;gap:4px 10px}
+ body #posroot .pl .plimg{grid-area:img;align-self:start}
+ body #posroot .pl .plnm{grid-area:nm}
+ body #posroot .pl .plpr{grid-area:pr;justify-self:start;text-align:left}
+ body #posroot .pl .plst{grid-area:st;justify-self:end}
+ body #posroot .pl .add{grid-area:add}
+}
 `;document.head.appendChild(s)});
 
 /* ---------- 2. pilihan tampilan katalog jadi satu ikon ---------- */
