@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2527"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2528"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -6578,7 +6578,22 @@ ACT['sh-biaya-ok']=()=>{
 };
 ACT['sh-tutup']=()=>{
   const s=shiftAktif();if(!s)return toast('Tidak ada shift terbuka',true);
-  openModal('Tutup Shift '+s.id,`<p class="small muted" style="margin-top:0">Hitung uang fisik di laci dan isi angkanya. Selisih baru ditampilkan setelah Anda mengisi.</p><div class="field"><label class="lbl" for="st-f">Uang fisik di laci (Rp)</label><input class="in" id="st-f" inputmode="numeric" autocomplete="off"></div><div id="st-hasil"></div>`,'<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="sh-hitung">Lihat Selisih</button>');
+  const x=shiftSum(s);
+  const non=Object.entries(x.non).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${rp(v)}</td></tr>`).join('');
+  openModal('Tutup Shift '+s.id,`<div class="totbox"><div class="line"><span>Modal laci</span><b>${rp(s.modal)}</b></div><div class="line"><span>+ Penjualan tunai (${x.n} struk)</span><b>${rp(x.tunai)}</b></div><div class="line"><span>− Biaya dari laci</span><b>${rp(x.biaya)}</b></div><div class="line grand"><span>Uang cash yang harus dilaporkan</span><b>${rp(x.exp)}</b></div></div>${non?`<div class="small muted" style="margin-top:8px">Penerimaan non-tunai (bukan di laci, tidak dihitung):</div><table class="tbl"><tbody>${non}</tbody></table>`:''}<div class="field" style="margin-top:12px"><label class="lbl" for="st-f">Uang cash fisik yang Anda hitung di laci (Rp)</label><input class="in" id="st-f" inputmode="numeric" autocomplete="off" data-inp="sh-live"></div><div id="st-hasil" class="small muted">Isi jumlah uang cash di laci. Status Pas atau Kurang langsung muncul di sini.</div><div class="field" id="st-awrap" style="margin-top:10px;display:none"><label class="lbl" for="st-a">Alasan selisih (wajib)</label><input class="in" id="st-a" autocomplete="off" placeholder="mis. salah kembalian, belum dicatat"></div>`,'<button class="btn" data-act="close">Batal, hitung ulang</button><button class="btn pri" id="st-ok" data-act="sh-tutup-ok" data-f="" disabled>Tutup Shift dan Laporkan</button>');
+};
+ACT['sh-live']=t=>{
+  const s=shiftAktif();if(!s)return;
+  const raw=digits(t.value);t.value=raw===''?'':num(+raw);
+  const ok=$('#st-ok'),h=$('#st-hasil'),aw=$('#st-awrap');if(!ok||!h||!aw)return;
+  if(raw===''){h.className='small muted';h.textContent='Isi jumlah uang cash di laci. Status Pas atau Kurang langsung muncul di sini.';aw.style.display='none';ok.disabled=true;ok.dataset.f='';return}
+  const f=+raw,x=shiftSum(s),sel=f-x.exp,bat=BT().selisih;
+  ok.disabled=false;ok.dataset.f=String(f);aw.style.display=sel!==0?'':'none';h.className='';
+  h.innerHTML=sel===0
+    ?`<div class="totbox" style="margin-top:8px"><div class="line grand"><span>Hasil</span><span style="color:var(--green)">Pas</span></div></div>`
+    :`<div class="totbox" style="margin-top:8px"><div class="line"><span>Uang cash fisik</span><b>${rp(f)}</b></div><div class="line grand"><span>Hasil</span><span style="color:var(--red)">${sel>0?'Lebih ':'Kurang '}${rp(Math.abs(sel))}</span></div></div>`
+     +(sel<0?`<div class="note" style="margin-top:8px">Cari tahu dulu penyebabnya: cek uang kembalian, biaya yang belum dicatat lewat "Biaya dari laci", dan struk yang belum diproses. Kalau tombol di bawah ditekan, hasil akhir dilaporkan seperti angka di atas. Kalau masih mau mencari, tekan "Batal, hitung ulang" (shift tetap terbuka).</div>`:`<div class="note" style="margin-top:8px">Uang di laci lebih dari seharusnya. Periksa dulu kembalian dan struk sebelum melaporkan.</div>`)
+     +(Math.abs(sel)>bat?`<div class="note" style="margin-top:8px">Selisih melewati batas ${rp(bat)}. Shift akan menunggu pemeriksaan manager atau pemilik.</div>`:'');
 };
 ACT['sh-hitung']=()=>{
   const s=shiftAktif();if(!s)return;const raw=$('#st-f').value;if(raw==='')return toast('Isi uang fisik di laci',true);
