@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2539"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2540"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -7699,6 +7699,29 @@ TR(()=>{
     if(!commit())return;TR(()=>{const m=document.getElementById('htm-'+sku+'-'+k);if(m){const sk=skuOf(sku),c2=lpCfg(),pc=k==='l'?+c2.tierL||0:+c2.tierG||0,pr=Math.round(v>0?v:(+sk.harga)*(1-pc/100));m.innerHTML=mgTxt(pr,+m.dataset.hp)}});const lim=Math.round(hjBatas(sku,hjLastMap()).lim||0);if(v>0&&lim>0&&v<lim){el.style.borderColor='#d6453d';toast('Tersimpan, tapi di bawah harga minimum '+rp(lim),true)}else{el.style.borderColor='';toast('Tersimpan')}
   };
 });
+})();
+
+/* ====== HEADER UTAMA MINIMALIS: bilah atas lebih tipis, periode satu baris, tombol dan lonceng lebih kecil ====== */
+;(function(){
+try{
+const s=document.createElement('style');s.id='hdr-min-css';s.textContent=`
+body header.top{min-height:42px!important;padding:3px 14px!important;gap:10px!important}
+body header.top .brand{gap:8px!important}
+body header.top .brand svg{width:26px;height:26px}
+body header.top .ttl h1{font-size:16px!important;line-height:1.2!important}
+body header.top .ttl p{display:none!important}
+body header.top .hr{gap:6px!important}
+body header.top .hr .btn{min-height:28px!important;padding:2px 9px!important;font-size:12px!important}
+body .perbtn{padding:2px 9px!important;gap:6px!important;border-radius:9px!important;box-shadow:none!important;min-height:30px!important}
+body .perbtn .pl{flex-direction:row!important;align-items:center!important;gap:5px!important}
+body .perbtn .pl{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;min-height:0!important}
+body .perbtn small{display:none!important}
+body .perbtn b{font-size:12.5px!important}
+body .perbtn svg{width:15px;height:15px}
+body .uxbell{width:38px!important;height:38px!important;margin-left:4px!important;border-radius:9px!important}
+body .uxbell svg{width:17px;height:17px}
+body .olbar .olout{min-height:28px!important;padding:2px 9px!important;font-size:12px!important}
+`;document.head.appendChild(s)}catch(e){console.error('modul-header-min',e)}
 })();
 
 /* ====== PILIHAN TEMA: Terang (bawaan) atau Navy ====== */
