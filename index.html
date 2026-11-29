@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2541"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2542"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -2793,7 +2793,7 @@ function crmHTML(){
   <section class="card"><h3 class="ch">${ic('doc')}${esc(m.nama)} <span class="small muted">${esc(m.id)}</span></h3>
   <div class="g4">${kpi('blue','wallet','Total pembelian',rp(st.tot),st.n+' faktur')}${kpi('green','cal','Terakhir beli',st.last?fmtTgl(st.last):'–',st.hari!=null?st.hari+' hari lalu':'belum ada')}${kpi(st.piu?'amber':'green','warn','Piutang terbuka',rp(st.piu),st.od.length?st.od.length+' lewat tempo':'lancar')}${kpi('blue','people','Segmen',st.seg,'aturan sederhana')}</div>
   <div class="row" style="margin:12px 0"><button class="btn pri" data-act="crm-jual" data-id="${esc(m.id)}">${ic('cart')}Jual ke pelanggan ini</button><button class="btn" data-act="crm-kons" data-id="${esc(m.id)}">${ic('leaf')}Konsultasi</button></div>
-  <h4 style="margin:10px 0 6px">Profil &amp; kebutuhan</h4><div class="row"><div class="field"><label class="lbl" for="cp-telp">Telepon / WhatsApp</label><input class="in" id="cp-telp" value="${esc(m.telp||'')}"></div><div class="field"><label class="lbl" for="cp-lok">Lokasi (desa, kec., kab.)</label><input class="in" id="cp-lok" value="${esc(m.lokasi||'')}"></div><div class="field"><label class="lbl" for="cp-kom">Komoditas</label><input class="in" id="cp-kom" value="${esc(m.komoditas||'')}" placeholder="mis. cabai, jagung"></div><div class="field"><label class="lbl" for="cp-luas">Luas lahan (ha)</label><input class="in" id="cp-luas" value="${esc(m.luas||'')}"></div><div class="field"><label class="lbl" for="cp-keb">Kebutuhan utama</label><input class="in" id="cp-keb" value="${esc(m.kebutuhan||'')}"></div><div class="field" style="min-width:100%"><label class="lbl" for="cp-cat">Catatan</label><input class="in" id="cp-cat" value="${esc(m.catatan||'')}"></div></div>
+  <h4 style="margin:10px 0 6px">Profil &amp; kebutuhan</h4><div class="row"><div class="field"><label class="lbl" for="cp-telp">Telepon / WhatsApp</label><input class="in" id="cp-telp" value="${esc(m.telp||'')}"></div><div class="field"><label class="lbl" for="cp-lok">Lokasi (desa, kec., kab.)</label><input class="in" id="cp-lok" value="${esc(m.lokasi||'')}"></div><div class="field"><label class="lbl" for="cp-kom">Komoditas</label><input class="in" id="cp-kom" value="${esc(m.komoditas||'')}" placeholder="mis. cabai, jagung"></div><div class="field"><label class="lbl" for="cp-luas">Luas lahan (ha)</label><input class="in" id="cp-luas" value="${esc(m.luas||'')}"></div><div class="field"><label class="lbl" for="cp-keb">Kebutuhan utama</label><input class="in" id="cp-keb" value="${esc(m.kebutuhan||'')}"></div><div class="field" style="min-width:100%"><label class="lbl" for="cp-cat">Catatan</label><input class="in" id="cp-cat" value="${esc(m.catatan||'')}"></div>${typeof crmTierField==='function'?crmTierField(m):''}</div>
   <button class="btn" style="margin-top:8px" data-act="crm-save" data-id="${esc(m.id)}">${ic('save')}Simpan profil</button>
   <h4 style="margin:14px 0 6px">${ic('brain')} Saran Agen (aturan lokal, perlu persetujuan)</h4>${sg.length?sg.map((x,i)=>`<div class="lnk" style="display:block;margin:6px 0"><span class="b b-info">${x.ag}</span> <b class="small">${esc(x.jdl)}</b><div class="small muted">${esc(x.ket)}</div><button class="btn sm" style="margin-top:4px" data-act="crm-ajukan" data-id="${esc(m.id)}" data-i="${i}">Ajukan ke Persetujuan</button></div>`).join(''):'<div class="small muted">Tidak ada saran saat ini.</div>'}
   <h4 style="margin:14px 0 6px">Tugas tindak lanjut</h4>${tg.map(x=>`<label class="lnk" style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-chg="crm-done" data-id="${esc(x.id)}"><span class="small" style="flex:1">${esc(x.judul)} <span class="muted">· ${fmtTgl(x.tgl)}</span></span></label>`).join('')||'<div class="small muted">Tidak ada tugas terbuka.</div>'}
@@ -7566,7 +7566,7 @@ addToCart=function(sku,qty){
 T(()=>{const o=ACT['pos-price'];ACT['pos-price']=t=>{const c=P().cart[+t.dataset.i];o(t);if(c)c.hm=1};
  const o2=ACT['ls-pos-set'];if(o2)ACT['ls-pos-set']=t=>{const c=P().cart[+t.dataset.i];o2(t);if(c)c.hm=1}});
 /* memilih nama pelanggan yang sudah punya tingkat harga: jenis pelanggan ikut berubah */
-T(()=>{const o=ACT['pos-mitra'];ACT['pos-mitra']=t=>{o(t);const m=mitraOf(P().mitra);if(m&&m.tingkat&&m.tingkat!==tierOf()){P().tier=m.tingkat;reprice();rCart()}else if(ui.page==='pos')rCart()}});
+T(()=>{const o=ACT['pos-mitra'];ACT['pos-mitra']=t=>{o(t);const m=mitraOf(P().mitra),tm=m&&m.id!=='CUS-0001'?(m.tingkat||'langganan'):'umum';if(m&&tm!==tierOf()){P().tier=tm;reprice();rCart()}else if(ui.page==='pos')rCart()}});
 T(()=>{const o=ACT['ls-tier-set'];if(o)ACT['ls-tier-set']=el=>{o(el);const m=mitraOf(P().mitra);if(m&&(m.tingkat||'umum')===el.value){P().tier=el.value;rCart()}}});
 /* catat jenis pelanggan di transaksi, draft, dan kosongkan setelah selesai */
 const _pd=posDocDraft;
@@ -7763,6 +7763,28 @@ T(()=>{const o=ACT['pos-tier'];ACT['pos-tier']=el=>{
   o(el);
   T(()=>{if(!lpOwner())return;const p=P(),m=p.mitra&&p.mitra!=='CUS-0001'?mitraOf(p.mitra):null;if(!m||m.tingkat===el.value)return;
     m.tingkat=el.value;AUD('Kategori harga pelanggan',m.nama+' → '+el.value,m.id);if(commit())toast('Kategori '+m.nama+' disimpan: '+(TLB[el.value]||''))})
+}});
+})();
+
+/* ====== PELANGGAN: kolom "Kategori harga" (Umum / Terdaftar / Retailer) di formulir tambah dan profil CRM (hanya pemilik/admin) ====== */
+;(function(){
+const T=(f)=>{try{return f()}catch(e){console.error('modul-kategori-harga',e)}};
+const KT=[['umum','Pelanggan Umum'],['langganan','Pelanggan Terdaftar'],['grosir','Retailer (Grosir)']];
+const sel=(id,cur)=>'<select class="in" id="'+id+'">'+KT.map(o=>'<option value="'+o[0]+'"'+(cur===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+const fld=(id,cur)=>'<div class="field" style="min-width:100%"><label class="lbl" for="'+id+'">Kategori harga (menentukan harga jual di kasir)</label>'+sel(id,cur)+'</div>';
+window.crmTierField=m=>T(()=>{if(!lpOwner()||!m||m.id==='CUS-0001'||m.jenis!=='Pelanggan')return '';return fld('cp-tier',m.tingkat||'langganan')})||'';
+/* formulir tambah pelanggan */
+T(()=>{const _f=mitraForm;mitraForm=function(m){const h=_f(m);return T(()=>{if(!lpOwner()||ui.mitra.tab!=='Pelanggan'||(m&&m.id))return h;return h.replace(/<\/div>$/,fld('mt-tier','langganan')+'</div>')})||h}});
+T(()=>{const o=ACT['mitra-add'];ACT['mitra-add']=()=>{
+  const e=document.getElementById('mt-tier'),tk=e?e.value:null,n=S.mitra.length,nama=(document.getElementById('mt-nama')||{}).value;
+  o();
+  T(()=>{if(!tk||S.mitra.length<=n)return;const m=S.mitra[S.mitra.length-1];if(m&&m.jenis==='Pelanggan'&&m.nama===String(nama||'').trim()){m.tingkat=tk;AUD('Kategori harga pelanggan',m.nama+' → '+tk,m.id);commit()}})
+}});
+/* profil CRM */
+T(()=>{const o=ACT['crm-save'];ACT['crm-save']=t=>{
+  const e=document.getElementById('cp-tier'),tk=e?e.value:null,m=mitraOf(t.dataset.id),lama=m&&m.tingkat;
+  o(t);
+  T(()=>{if(!tk||!m||!lpOwner()||(lama||'langganan')===tk)return;m.tingkat=tk;AUD('Kategori harga pelanggan',m.nama+' → '+tk,m.id);commit()})
 }});
 })();
 
