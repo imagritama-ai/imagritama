@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2528"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2529"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -6481,7 +6481,7 @@ function ajukan2(jenis,ref,nilai,alasan,data){
 }
 function pasangBiayaLaci(d,sid,izin){
   const tgl=d.tgl||todayISO();
-  S.kas.push({id:noFor('Kas',tgl),tgl,tipe:'beban',arah:'keluar',nilai:d.nilai,metode:'Tunai',ket:'Beban operasional: '+d.ket+(d.bukti?' (bukti '+d.bukti+')':'')+' [laci]',...(d.kat?{kat:d.kat}:{}),shift:sid||'',laci:true,...(izin?{izin}:{})});
+  S.kas.push({id:noFor('Kas',tgl),tgl,tipe:'beban',arah:'keluar',nilai:d.nilai,metode:'Tunai',ket:'Beban operasional: '+d.ket+(d.bukti?' (bukti '+d.bukti+')':'')+' [laci]',...(d.kat?{kat:d.kat}:{}),shift:sid||'',laci:true,...(d.saatTutup?{saatTutup:true}:{}),...(izin?{izin}:{})});
 }
 function putus(id,ok,cat){
   const a=AP().find(x=>x.id===id);if(!a||a.status!=='Menunggu')return false;
@@ -6562,8 +6562,9 @@ ACT['sh-buka-ok']=()=>{
   const s={id:'SFT-'+tgl.replace(/-/g,'').slice(2)+'-'+String(n).padStart(2,'0'),tgl,kasir:who(),buka:nowISO(),modal:m,status:'Buka',gd:(typeof lokAktif==='function'?lokAktif():'')};
   SH().push(s);AUD('Buka shift',s.id+' modal '+rp(m),s.id);commit();closeModal();shiftDraw();toast('Shift '+s.id+' dibuka');
 };
+ACT['sh-biaya-tutup']=()=>{ACT['sh-biaya']();window.__bt=1};
 ACT['sh-biaya']=()=>{
-  const s=shiftAktif();if(!s)return toast('Buka shift dulu',true);
+  window.__bt=0;const s=shiftAktif();if(!s)return toast('Buka shift dulu',true);
   openModal('Biaya dari Laci',`<div class="row"><div class="field"><label class="lbl" for="bl-n">Nominal (Rp)</label><input class="in" id="bl-n" inputmode="numeric" autocomplete="off"></div><div class="field"><label class="lbl" for="bl-k">Kategori</label><select class="in" id="bl-k"><option value="">Otomatis (dari tujuan)</option>${BEBAN_KAT.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}<option value="lain">Lainnya</option></select></div></div>
   <div class="field"><label class="lbl" for="bl-t">Tujuan</label><input class="in" id="bl-t" placeholder="mis. Ongkir lokal, beli plastik" autocomplete="off"></div>
   <div class="field"><label class="lbl" for="bl-b">Bukti (no. nota, opsional)</label><input class="in" id="bl-b" autocomplete="off"></div>
@@ -6572,15 +6573,17 @@ ACT['sh-biaya']=()=>{
 ACT['sh-biaya-ok']=()=>{
   const s=shiftAktif();if(!s)return;const n=+digits($('#bl-n').value),ket=$('#bl-t').value.trim();
   if(!(n>0))return toast('Nominal harus lebih dari 0',true);if(!ket)return toast('Isi tujuan biaya',true);
-  const d={nilai:n,ket,kat:$('#bl-k').value,bukti:$('#bl-b').value.trim(),shift:s.id,tgl:todayISO()};
-  if(isKasir()&&n>BT().biayaLaci){const a=ajukan2('Biaya laci',s.id,n,ket,d);closeModal();toast('Biaya melewati batas kasir. Izin '+a.id+' diminta ke manager/pemilik.');return}
-  pasangBiayaLaci(d,s.id);AUD('Biaya laci',s.id+' '+rp(n)+' · '+ket,s.id);commit();closeModal();shiftDraw();toast('Biaya laci '+rp(n)+' dicatat');
+  const d={nilai:n,ket,kat:$('#bl-k').value,bukti:$('#bl-b').value.trim(),shift:s.id,tgl:todayISO(),...(window.__bt?{saatTutup:true}:{})};
+  if(isKasir()&&n>BT().biayaLaci){const a=ajukan2('Biaya laci',s.id,n,ket,d);closeModal();toast('Biaya melewati batas kasir. Izin '+a.id+' diminta ke manager/pemilik.');if(window.__bt){window.__bt=0;setTimeout(()=>ACT['sh-tutup'](),60)}return}
+  pasangBiayaLaci(d,s.id);AUD('Biaya laci',s.id+' '+rp(n)+' · '+ket+(d.saatTutup?' (dicatat saat tutup shift)':''),s.id);commit();closeModal();shiftDraw();toast('Biaya laci '+rp(n)+' dicatat');if(window.__bt){window.__bt=0;setTimeout(()=>ACT['sh-tutup'](),60)}
 };
 ACT['sh-tutup']=()=>{
   const s=shiftAktif();if(!s)return toast('Tidak ada shift terbuka',true);
-  const x=shiftSum(s);
+  window.__bt=0;const x=shiftSum(s);
+  const bs=S.kas.filter(k=>k.shift===s.id&&k.laci&&k.arah==='keluar'),pend=AP().filter(a=>a.jenis==='Biaya laci'&&a.status==='Menunggu'&&a.data&&a.data.shift===s.id);
+  const bl=bs.map(k=>`<tr><td>${esc(String(k.ket||'').replace(/^Beban operasional:\s*/i,'').replace(/\s*\[laci\]\s*$/,''))}${k.saatTutup?' <span class="small muted">(saat tutup shift)</span>':''}</td><td class="r">${rp(k.nilai)}</td></tr>`).join('')+pend.map(a=>`<tr><td>${esc((a.data&&a.data.ket)||a.alasan||'')} <span class="small" style="color:#b45309">(menunggu izin, belum mengurangi cash)</span></td><td class="r">${rp(a.nilai)}</td></tr>`).join('');
   const non=Object.entries(x.non).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${rp(v)}</td></tr>`).join('');
-  openModal('Tutup Shift '+s.id,`<div class="totbox"><div class="line"><span>Modal laci</span><b>${rp(s.modal)}</b></div><div class="line"><span>+ Penjualan tunai (${x.n} struk)</span><b>${rp(x.tunai)}</b></div><div class="line"><span>− Biaya dari laci</span><b>${rp(x.biaya)}</b></div><div class="line grand"><span>Uang cash yang harus dilaporkan</span><b>${rp(x.exp)}</b></div></div>${non?`<div class="small muted" style="margin-top:8px">Penerimaan non-tunai (bukan di laci, tidak dihitung):</div><table class="tbl"><tbody>${non}</tbody></table>`:''}<div class="field" style="margin-top:12px"><label class="lbl" for="st-f">Uang cash fisik yang Anda hitung di laci (Rp)</label><input class="in" id="st-f" inputmode="numeric" autocomplete="off" data-inp="sh-live"></div><div id="st-hasil" class="small muted">Isi jumlah uang cash di laci. Status Pas atau Kurang langsung muncul di sini.</div><div class="field" id="st-awrap" style="margin-top:10px;display:none"><label class="lbl" for="st-a">Alasan selisih (wajib)</label><input class="in" id="st-a" autocomplete="off" placeholder="mis. salah kembalian, belum dicatat"></div>`,'<button class="btn" data-act="close">Batal, hitung ulang</button><button class="btn pri" id="st-ok" data-act="sh-tutup-ok" data-f="" disabled>Tutup Shift dan Laporkan</button>');
+  openModal('Tutup Shift '+s.id,`<div class="totbox"><div class="line"><span>Modal laci</span><b>${rp(s.modal)}</b></div><div class="line"><span>+ Penjualan tunai (${x.n} struk)</span><b>${rp(x.tunai)}</b></div><div class="line"><span>− Biaya dari laci</span><b>${rp(x.biaya)}</b></div><div class="line grand"><span>Uang cash yang harus dilaporkan</span><b>${rp(x.exp)}</b></div></div><div class="small muted" style="margin-top:10px">Biaya yang sudah dicatat pada shift ini:</div>${bl?`<table class="tbl"><tbody>${bl}</tbody></table>`:'<div class="small muted">Belum ada biaya dicatat.</div>'}<button class="btn sm" data-act="sh-biaya-tutup" style="margin-top:6px">+ Catat biaya yang terlewat</button><div class="small muted" style="margin-top:4px">Ada biaya yang belum dicatat? Catat di sini supaya cash yang harus dilaporkan ikut berkurang. Biaya di atas ${rp(BT().biayaLaci)} perlu izin manager atau pemilik dan baru mengurangi cash setelah disetujui. Biaya yang dicatat di sini ditandai "saat tutup shift".</div>${non?`<div class="small muted" style="margin-top:8px">Penerimaan non-tunai (bukan di laci, tidak dihitung):</div><table class="tbl"><tbody>${non}</tbody></table>`:''}<div class="field" style="margin-top:12px"><label class="lbl" for="st-f">Uang cash fisik yang Anda hitung di laci (Rp)</label><input class="in" id="st-f" inputmode="numeric" autocomplete="off" data-inp="sh-live"></div><div id="st-hasil" class="small muted">Isi jumlah uang cash di laci. Status Pas atau Kurang langsung muncul di sini.</div><div class="field" id="st-awrap" style="margin-top:10px;display:none"><label class="lbl" for="st-a">Alasan selisih (wajib)</label><input class="in" id="st-a" autocomplete="off" placeholder="mis. salah kembalian, belum dicatat"></div>`,'<button class="btn" data-act="close">Batal, hitung ulang</button><button class="btn pri" id="st-ok" data-act="sh-tutup-ok" data-f="" disabled>Tutup Shift dan Laporkan</button>');
 };
 ACT['sh-live']=t=>{
   const s=shiftAktif();if(!s)return;
@@ -7428,12 +7431,12 @@ function biayaSections(byEmp){
   const S1={t:byEmp?'Biaya per jenis (karyawan terpilih)':'Biaya per jenis',note:'Biaya diambil dari catatan beban (termasuk biaya dari laci kasir). Pilih kategori yang tepat saat mencatat biaya supaya masuk jenis yang benar; tanpa kategori, sistem menebak dari keterangan.',h:['Jenis biaya','Jumlah catatan','Total'],r:rows,f:['Total',num(A.length),rp(tot)],n:[1,2]};
   let S2;
   if(byEmp){
-    const E={};A.forEach(k=>{const e=kasEmp(k)||'Kantor / tanpa shift',x=E[e]||(E[e]={n:0,v:0});x.n++;x.v+=+k.nilai||0});
+    const E={};A.forEach(k=>{const e=kasEmp(k)||'Kantor / tanpa shift',x=E[e]||(E[e]={n:0,v:0,t:0});x.n++;x.v+=+k.nilai||0;if(k.saatTutup)x.t++});
     const ek=Object.keys(E).sort((a,b)=>E[b].v-E[a].v);
-    S2={t:'Biaya per karyawan',note:'Biaya dari laci kasir dicatat atas nama karyawan yang memegang shift. Biaya yang dicatat kantor tanpa shift masuk "Kantor / tanpa shift".',h:['Karyawan','Jumlah catatan','Total biaya'],r:ek.map(e=>[e,num(E[e].n),rp(E[e].v)]),f:ek.length?['Total',num(A.length),rp(tot)]:null,n:[1,2]};
+    S2={t:'Biaya per karyawan',note:'Biaya dari laci kasir dicatat atas nama karyawan yang memegang shift. Biaya yang dicatat kantor tanpa shift masuk "Kantor / tanpa shift".',h:['Karyawan','Jumlah catatan','Total biaya','Dicatat saat tutup shift'],r:ek.map(e=>[e,num(E[e].n),rp(E[e].v),num(E[e].t)]),f:ek.length?['Total',num(A.length),rp(tot),num(sum2(ek,e=>E[e].t))]:null,n:[1,2,3]};
   }
   const R=A.slice().sort((a,b)=>String(a.tgl)<String(b.tgl)?-1:1);
-  const S3={t:'Rincian biaya',h:['Tanggal','Jenis biaya','Keterangan','Dicatat oleh','Outlet','Nilai'],r:R.map(k=>[fmtTgl(k.tgl),grNama(biayaGrup(k)),bersihKet(k),kasEmp(k)||'Kantor',kasOut(k)?gdNama(kasOut(k)):'—',rp(k.nilai)]),f:R.length?['Total','','','','',rp(tot)]:null,n:[5]};
+  const S3={t:'Rincian biaya',h:['Tanggal','Jenis biaya','Keterangan','Dicatat oleh','Outlet','Nilai','Catatan'],r:R.map(k=>[fmtTgl(k.tgl),grNama(biayaGrup(k)),bersihKet(k),kasEmp(k)||'Kantor',kasOut(k)?gdNama(kasOut(k)):'—',rp(k.nilai),k.saatTutup?'Dicatat saat tutup shift':'']),f:R.length?['Total','','','','',rp(tot),'']:null,n:[5]};
   return byEmp?[S2,S1,S3]:[S1,S3];
 }
 function returRows(filt){
