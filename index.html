@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261127-2516"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2520"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -6433,6 +6433,348 @@ img,svg,video,canvas{max-width:100%}
       return wCard('Prakiraan Kas 13 Minggu (AI)','wallet',`<div class="wlegend"><span><i style="background:#0a1b44"></i>Perkiraan</span><span><i style="background:#1763e0;opacity:.3"></i>Rentang kemungkinan</span></div>${s}${msg}<div class="small muted" style="margin-top:6px">Memakai rata-rata arus kas operasional ${p.weeks} minggu terakhir (${p.avg<0?'turun ':'naik '}${rpS(Math.abs(p.avg))}/minggu) dan jadwal angsuran pinjaman. Perkiraan tren sederhana, bukan jaminan.</div>`);
     };
   }
+})();
+
+/* ====== MODUL AKSES & POS (kajian perbandingan fitur & hak akses) ======
+   Peran Manager Umum, batas & izin, antrean persetujuan, shift kasir, biaya laci,
+   bayar gabungan (split), draf bernama, dan 2 tampilan katalog POS (Kartu F&B / Daftar List). */
+;(function(){
+const T=(f)=>{try{return f()}catch(e){console.error('modul-akses',e)}};
+const BDEF={diskon:5,biayaLaci:50000,selisih:10000,poBesar:5000000,retur:100000,opname:250000};
+const BT=()=>Object.assign({},BDEF,S.settings.batasAkses||{});
+const SH=()=>S.shift||(S.shift=[]);
+const AP=()=>S.apr2||(S.apr2=[]);
+const rolNow=()=>{try{return OL.sess?OL.role:'admin'}catch(e){return 'admin'}};
+const isKasir=()=>rolNow()==='kasir';
+const isOwner=()=>rolNow()==='admin';
+const canDecide=()=>['admin','manager'].includes(rolNow());
+const who=()=>{try{return typeof mhUser==='function'?mhUser():(S.settings.kasir||'Kasir')}catch(e){return 'Kasir'}};
+const digits=v=>String(v==null?'':v).replace(/[^\d]/g,'');
+const nowISO=()=>new Date().toISOString();
+const jam=iso=>{try{return new Date(iso).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+const ROLE_NAMA={admin:'Pusat Admin / Pemilik',manager:'Manager Umum',kasir:'POS Kasir',gudang:'Karyawan Gudang',keuangan:'Keuangan',viewer:'Hanya lihat',principal:'Principal'};
+
+/* ---------- 1. peran Manager Umum ---------- */
+T(()=>{
+  const _fin=finOK;
+  finOK=function(){try{if(typeof OL!=='undefined'&&OL.sess&&OL.role==='manager')return false}catch(e){}return _fin.apply(this,arguments)};
+  setTimeout(()=>T(()=>{
+    if(typeof ROLE_PAGES==='undefined')return;
+    const add=(r,l)=>{if(!Array.isArray(ROLE_PAGES[r]))return;l.forEach(p=>{if(!ROLE_PAGES[r].includes(p))ROLE_PAGES[r].push(p)})};
+    if(!ROLE_PAGES.manager)ROLE_PAGES.manager=['dashboard','pos','stok','gudang','velocity','transaksi','pesanan','mitra','agronomi','persetujuan','peta'];
+    ['kasir','gudang','keuangan'].forEach(r=>add(r,['persetujuan']));
+    if(typeof olMenu==='function')olMenu();
+  }),0);
+});
+
+/* ---------- 2. antrean izin / persetujuan ---------- */
+function ajukan2(jenis,ref,nilai,alasan,data){
+  const a={id:'IZN-'+uid().toUpperCase(),ts:nowISO(),jenis,ref:ref||'',nilai:Math.round(nilai||0),alasan:alasan||'',oleh:who(),status:'Menunggu',data:data||null};
+  AP().unshift(a);AUD('Pengajuan izin',jenis+' '+(ref||'')+' '+rp(a.nilai)+(alasan?' · '+alasan:''),a.id);commit();return a;
+}
+function pasangBiayaLaci(d,sid,izin){
+  const tgl=d.tgl||todayISO();
+  S.kas.push({id:noFor('Kas',tgl),tgl,tipe:'beban',arah:'keluar',nilai:d.nilai,metode:'Tunai',ket:'Beban operasional: '+d.ket+(d.bukti?' (bukti '+d.bukti+')':'')+' [laci]',...(d.kat?{kat:d.kat}:{}),shift:sid||'',laci:true,...(izin?{izin}:{})});
+}
+function putus(id,ok,cat){
+  const a=AP().find(x=>x.id===id);if(!a||a.status!=='Menunggu')return false;
+  if(a.jenis==='Koreksi opname'?!isOwner():!canDecide()){toast(a.jenis==='Koreksi opname'?'Koreksi opname material hanya disetujui pemilik':'Hanya manager atau pemilik yang boleh memutuskan',true);return false}
+  if(ok&&a.jenis==='Koreksi opname'&&a.data&&a.data.doc&&!a.data.dipasang){const dc=a.data.doc;dc.no=noFor('Opname',dc.tgl);S.docs.push(dc);a.data.dipasang=true}
+  if(ok&&a.jenis==='Retur'&&a.data&&!a.data.dipasang){if(postRetur(a.data))a.data.dipasang=true;else{a.status='Ditolak';a.putus=who();a.putusTs=nowISO();a.cat='Retur tidak valid lagi (jumlah sudah berubah)';AUD('Keputusan izin','Retur '+a.id+' ditolak otomatis',a.id);commit();toast('Retur tidak bisa dipasang: jumlah sudah berubah. Pengajuan ditolak otomatis.',true);return false}}
+  a.status=ok?'Disetujui':'Ditolak';a.putus=who();a.putusTs=nowISO();a.cat=cat||'';
+  if(a.jenis==='Selisih shift'&&a.data){const s=SH().find(x=>x.id===a.data.shift);if(s){s.status=ok?'Disetujui':'Ditolak';s.review=a.putus}}
+  if(a.jenis==='Biaya laci'&&ok&&a.data&&!a.data.dipasang){pasangBiayaLaci(a.data,a.data.shift,a.id);a.data.dipasang=true}
+  AUD('Keputusan izin',a.jenis+' '+a.id+' → '+a.status,a.id);commit();return true;
+}
+ACT['apv-ok']=t=>{if(putus(t.dataset.id,true))refresh()};
+ACT['apv-no']=t=>{if(putus(t.dataset.id,false,'Ditolak'))refresh()};
+const terpakai=a=>S.docs.some(d=>d.izin===a.id);
+const menungguN=()=>AP().filter(a=>a.status==='Menunggu').length;
+
+function postRetur(x){
+  const d=S.docs.find(y=>y.no===x.no);if(!d)return false;const done=returnedQty(d.no);
+  for(const i of x.items){const it=d.items.find(z=>z.sku===i.sku);if(!it||i.qty>it.qty-(done[i.sku]||0))return false}
+  const jj=d.jenis==='Jual'?'RetJual':'RetBeli',rd={no:noFor(jj,x.tgl),jenis:jj,tgl:x.tgl,ref:d.no,mitra:d.mitra,items:x.items.map(i=>Object.assign({},i))};
+  S.docs.push(rd);derive();const r=D.doc[d.no],eff=r.total-r.retur;
+  if(r.paid>eff+0.5)d.bayar.push({tgl:x.tgl,ket:'Pengembalian dana retur '+rd.no,nilai:-(r.paid-Math.max(0,eff)),metode:(d.bayar[0]&&d.bayar[0].metode)||'Tunai'});
+  return true;
+}
+const TERBATAS=()=>['kasir','gudang','manager'].includes(rolNow());
+const nilaiOp=items=>items.reduce((a,i)=>a+Math.abs(i.sel)*(D.inv[i.sku]?D.inv[i.sku].avg:0),0);
+setTimeout(()=>T(()=>{
+  ['op-ok','opl-ok'].forEach(key=>{
+    const orig=ACT[key];if(!orig)return;
+    ACT[key]=function(){
+      if(!TERBATAS())return orig.apply(this,arguments);
+      const real=S.docs.push;let cap=null;
+      S.docs.push=function(d){if(d&&d.jenis==='Opname'){cap=d;return this.length}return real.apply(this,arguments)};
+      try{orig.apply(this,arguments)}finally{delete S.docs.push}
+      if(!cap)return;
+      const nilai=nilaiOp(cap.items);
+      if(nilai>BT().opname){ajukan2('Koreksi opname',cap.no,nilai,cap.cat||'Koreksi stok',{doc:cap});toast('Koreksi opname bernilai '+rp(nilai)+' menunggu persetujuan pemilik',true);return}
+      cap.no=noFor('Opname',cap.tgl);S.docs.push(cap);AUD('Opname',cap.no+' · '+rp(nilai),cap.no);if(commit()){refresh();toast('Opname '+cap.no+' disimpan')}
+    };
+  });
+  const ro=ACT['trx-retur-ok'];
+  if(ro)ACT['trx-retur-ok']=function(t){
+    if(!isKasir())return ro.apply(this,arguments);
+    const d=S.docs.find(x=>x.no===t.dataset.no);if(!d)return ro.apply(this,arguments);
+    const tgl=$('#rt-tgl').value,done=returnedQty(d.no),items=[];
+    if(!tgl||tgl<d.tgl)return toast('Tanggal retur tidak valid',true);
+    for(const inp of $$('[data-rq]')){const i=+inp.dataset.rq,q=+inp.value||0,it=d.items[i];if(q<=0)continue;if(q>it.qty-(done[it.sku]||0))return toast('Qty retur melebihi sisa yang bisa diretur',true);items.push({sku:it.sku,qty:q,harga:it.harga})}
+    if(!items.length)return toast('Isi qty retur minimal satu barang',true);
+    const nilai=items.reduce((a,i)=>a+i.qty*i.harga,0);
+    if(nilai<=BT().retur)return ro.apply(this,arguments);
+    ajukan2('Retur',d.no,nilai,'Retur dari struk '+d.no,{no:d.no,tgl,items});closeModal();toast('Retur '+rp(nilai)+' melebihi batas kasir. Izin diminta ke manager/pemilik.',true);
+  };
+}),0);
+ACT['req-new']=()=>openModal('Ajukan Permintaan Barang',`<datalist id="rq-dl">${S.sku.map(s=>`<option value="${esc(s.sku)} · ${esc(s.nama)}"></option>`).join('')}</datalist><div class="field"><label class="lbl" for="rq-s">Barang</label><input class="in" id="rq-s" list="rq-dl" placeholder="Ketik SKU atau nama" autocomplete="off"></div><div class="row"><div class="field"><label class="lbl" for="rq-q">Jumlah dibutuhkan</label><input class="in" id="rq-q" inputmode="numeric" autocomplete="off"></div><div class="field" style="flex:2"><label class="lbl" for="rq-c">Catatan</label><input class="in" id="rq-c" placeholder="mis. barang habis, pelanggan menunggu" autocomplete="off"></div></div>`,'<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="req-ok">Ajukan</button>');
+ACT['req-ok']=()=>{const k=($('#rq-s').value.split(' · ')[0]||'').trim(),s=skuOf(k),q=+digits($('#rq-q').value);if(!s)return toast('Pilih barang dari daftar',true);if(!(q>0))return toast('Isi jumlah',true);const a=ajukan2('Permintaan barang',s.sku,0,s.nama+' × '+q+($('#rq-c').value.trim()?' · '+$('#rq-c').value.trim():''),{sku:s.sku,qty:q});closeModal();toast('Permintaan '+a.id+' diajukan ke manager');if(ui.page==='persetujuan')refresh()};
+
+/* ---------- 3. shift kasir ---------- */
+const shiftAktif=()=>{const u=who();return SH().find(s=>s.status==='Buka'&&s.kasir===u)||null};
+function shiftSum(s){
+  let tunai=0,n=0;const non={};
+  for(const d of S.docs){if(d.shift!==s.id||d.status==='BATAL'||d.jenis!=='Jual')continue;n++;for(const b of d.bayar||[]){if(b.metode==='Tunai')tunai+=b.nilai;else non[b.metode]=(non[b.metode]||0)+b.nilai}}
+  let biaya=0;for(const k of S.kas)if(k.shift===s.id&&k.laci&&k.arah==='keluar'&&k.metode==='Tunai')biaya+=k.nilai;
+  return {n,tunai,biaya,non,exp:(+s.modal||0)+tunai-biaya};
+}
+function shiftDraw(){
+  const b=$('#shiftbar');if(!b)return;const s=shiftAktif(),w=S.settings.shiftWajib;
+  if(!s){b.innerHTML=`<div class="sbr"><span class="sbt">${ic('wallet')}<b>Shift kasir belum dibuka</b><small>${w?'Buka shift dulu sebelum berjualan.':'Buka shift untuk mencatat modal laci dan selisih akhir hari.'}</small></span><button class="btn pri sm" data-act="sh-buka">Buka Shift</button></div>`;b.classList.toggle('need',!!w);return}
+  const x=shiftSum(s);b.classList.remove('need');
+  b.innerHTML=`<div class="sbr"><span class="sbt">${ic('wallet')}<b>Shift ${esc(s.id)}</b><small>Sejak ${jam(s.buka)} · ${esc(s.kasir)} · ${x.n} struk</small></span><span class="sbk"><span>Modal <b>${rp(s.modal)}</b></span><span>Tunai masuk <b>${rp(x.tunai)}</b></span><span>Biaya laci <b>${rp(x.biaya)}</b></span></span><span class="sbb"><button class="btn sm" data-act="sh-biaya">Biaya dari laci</button><button class="btn sm pri" data-act="sh-tutup">Tutup Shift</button></span></div>`;
+}
+ACT['sh-buka']=()=>{
+  if(shiftAktif())return toast('Shift Anda masih terbuka',true);
+  openModal('Buka Shift Kasir',`<div class="field"><label class="lbl" for="sh-modal">Modal kembalian di laci (Rp)</label><input class="in" id="sh-modal" inputmode="numeric" placeholder="mis. 300000" autocomplete="off"></div><p class="small muted">Hitung uang di laci saat mulai bertugas. Angka ini dipakai untuk menghitung selisih saat shift ditutup.</p>`,'<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="sh-buka-ok">Buka Shift</button>');
+};
+ACT['sh-buka-ok']=()=>{
+  const m=+digits($('#sh-modal').value);if(!(m>=0)||$('#sh-modal').value==='')return toast('Isi modal laci (boleh 0)',true);
+  const tgl=todayISO(),n=SH().filter(x=>x.tgl===tgl).length+1;
+  const s={id:'SFT-'+tgl.replace(/-/g,'').slice(2)+'-'+String(n).padStart(2,'0'),tgl,kasir:who(),buka:nowISO(),modal:m,status:'Buka',gd:(typeof lokAktif==='function'?lokAktif():'')};
+  SH().push(s);AUD('Buka shift',s.id+' modal '+rp(m),s.id);commit();closeModal();shiftDraw();toast('Shift '+s.id+' dibuka');
+};
+ACT['sh-biaya']=()=>{
+  const s=shiftAktif();if(!s)return toast('Buka shift dulu',true);
+  openModal('Biaya dari Laci',`<div class="row"><div class="field"><label class="lbl" for="bl-n">Nominal (Rp)</label><input class="in" id="bl-n" inputmode="numeric" autocomplete="off"></div><div class="field"><label class="lbl" for="bl-k">Kategori</label><select class="in" id="bl-k"><option value="">Otomatis (dari tujuan)</option>${BEBAN_KAT.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}<option value="lain">Lainnya</option></select></div></div>
+  <div class="field"><label class="lbl" for="bl-t">Tujuan</label><input class="in" id="bl-t" placeholder="mis. Ongkir lokal, beli plastik" autocomplete="off"></div>
+  <div class="field"><label class="lbl" for="bl-b">Bukti (no. nota, opsional)</label><input class="in" id="bl-b" autocomplete="off"></div>
+  <p class="small muted">Biaya di atas ${rp(BT().biayaLaci)} perlu izin manager atau pemilik. Biaya yang disetujui mengurangi uang di laci dan masuk pembukuan sebagai beban.</p>`,'<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="sh-biaya-ok">Simpan</button>');
+};
+ACT['sh-biaya-ok']=()=>{
+  const s=shiftAktif();if(!s)return;const n=+digits($('#bl-n').value),ket=$('#bl-t').value.trim();
+  if(!(n>0))return toast('Nominal harus lebih dari 0',true);if(!ket)return toast('Isi tujuan biaya',true);
+  const d={nilai:n,ket,kat:$('#bl-k').value,bukti:$('#bl-b').value.trim(),shift:s.id,tgl:todayISO()};
+  if(isKasir()&&n>BT().biayaLaci){const a=ajukan2('Biaya laci',s.id,n,ket,d);closeModal();toast('Biaya melewati batas kasir. Izin '+a.id+' diminta ke manager/pemilik.');return}
+  pasangBiayaLaci(d,s.id);AUD('Biaya laci',s.id+' '+rp(n)+' · '+ket,s.id);commit();closeModal();shiftDraw();toast('Biaya laci '+rp(n)+' dicatat');
+};
+ACT['sh-tutup']=()=>{
+  const s=shiftAktif();if(!s)return toast('Tidak ada shift terbuka',true);
+  openModal('Tutup Shift '+s.id,`<p class="small muted" style="margin-top:0">Hitung uang fisik di laci dan isi angkanya. Selisih baru ditampilkan setelah Anda mengisi.</p><div class="field"><label class="lbl" for="st-f">Uang fisik di laci (Rp)</label><input class="in" id="st-f" inputmode="numeric" autocomplete="off"></div><div id="st-hasil"></div>`,'<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="sh-hitung">Lihat Selisih</button>');
+};
+ACT['sh-hitung']=()=>{
+  const s=shiftAktif();if(!s)return;const raw=$('#st-f').value;if(raw==='')return toast('Isi uang fisik di laci',true);
+  const f=+digits(raw),x=shiftSum(s),sel=f-x.exp,bat=BT().selisih;
+  const non=Object.entries(x.non).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${rp(v)}</td></tr>`).join('');
+  $('#st-hasil').innerHTML=`<div class="totbox" style="margin-top:10px"><div class="line"><span>Modal laci</span><b>${rp(s.modal)}</b></div><div class="line"><span>+ Penjualan tunai</span><b>${rp(x.tunai)}</b></div><div class="line"><span>− Biaya dari laci</span><b>${rp(x.biaya)}</b></div><div class="line"><span>Seharusnya di laci</span><b>${rp(x.exp)}</b></div><div class="line"><span>Uang fisik</span><b>${rp(f)}</b></div><div class="line grand"><span>Selisih</span><span style="color:${sel===0?'var(--green)':'var(--red)'}">${sel===0?'Pas':(sel>0?'Lebih ':'Kurang ')+rp(Math.abs(sel))}</span></div></div>
+  ${non?`<div class="small muted" style="margin-top:8px">Penerimaan non-tunai (bukan di laci):</div><table class="tbl"><tbody>${non}</tbody></table>`:''}
+  ${sel!==0?`<div class="field" style="margin-top:10px"><label class="lbl" for="st-a">Alasan selisih (wajib)</label><input class="in" id="st-a" autocomplete="off" placeholder="mis. salah kembalian, belum dicatat"></div>${Math.abs(sel)>bat?`<div class="note">Selisih melewati batas ${rp(bat)}. Shift akan menunggu pemeriksaan manager atau pemilik.</div>`:''}`:''}`;
+  $('#mfoot').innerHTML=`<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="sh-tutup-ok" data-f="${f}">Tutup Shift</button>`;
+};
+ACT['sh-tutup-ok']=t=>{
+  const s=shiftAktif();if(!s)return;const f=+t.dataset.f,x=shiftSum(s),sel=f-x.exp,a=$('#st-a')?$('#st-a').value.trim():'';
+  if(sel!==0&&!a)return toast('Isi alasan selisih',true);
+  Object.assign(s,{tutup:nowISO(),fisik:f,diharap:x.exp,selisih:sel,alasan:a,tunai:x.tunai,biaya:x.biaya,n:x.n,status:'Tutup'});
+  if(Math.abs(sel)>BT().selisih){s.status='Perlu review';ajukan2('Selisih shift',s.id,Math.abs(sel),(sel<0?'Kurang ':'Lebih ')+rp(Math.abs(sel))+' · '+a,{shift:s.id,selisih:sel})}
+  AUD('Tutup shift',s.id+' selisih '+rp(sel)+(a?' · '+a:''),s.id);commit();closeModal();refresh();
+  toast(sel===0?'Shift ditutup. Laci pas.':'Shift ditutup. Selisih '+rp(sel)+(s.status==='Perlu review'?' menunggu pemeriksaan.':'.'));
+};
+
+/* ---------- 4. bayar gabungan (split) ---------- */
+const SPM=['Tunai','Transfer','QRIS','Debit'];
+const spl=()=>{const p=P();if(!Array.isArray(p.split)||!p.split.length)p.split=[{metode:'Tunai',nilai:'',ref:''},{metode:'QRIS',nilai:'',ref:''}];return p.split};
+const spTot=()=>spl().reduce((a,x)=>a+(+digits(x.nilai)||0),0);
+function spSum(){
+  const tot=Math.round(posCalc().total),b=spTot(),sisa=tot-b;
+  return `<div class="line"><span>Total struk</span><b>${rp(tot)}</b></div><div class="line"><span>Sudah dibagi</span><b>${rp(b)}</b></div><div class="line"><span>${sisa<0?'Kelebihan':'Sisa yang perlu dibayar'}</span><b style="color:${sisa===0?'var(--green)':'var(--red)'}">${sisa===0?'Pas':rp(Math.abs(sisa))}</b></div>`;
+}
+function spHTML(){
+  const L=spl();
+  return `<div class="splitbox" id="splitbox"><div class="small muted" style="margin-bottom:6px">Bagi pembayaran ke beberapa metode. Jumlahnya harus sama dengan total struk.</div>${L.map((x,i)=>`<div class="spr"><select class="in" data-chg="sp-m" data-i="${i}" aria-label="Metode">${SPM.map(m=>`<option ${x.metode===m?'selected':''}>${m}</option>`).join('')}</select><input class="in" inputmode="numeric" autocomplete="off" placeholder="Nominal" value="${x.nilai===''?'':esc(num(+digits(x.nilai)))}" data-inp="sp-n" data-i="${i}" aria-label="Nominal">${x.metode!=='Tunai'?`<input class="in" placeholder="Referensi" value="${esc(x.ref||'')}" data-inp="sp-r" data-i="${i}" aria-label="Referensi">`:'<span></span>'}<button class="btn sm" data-act="sp-fill" data-i="${i}" title="Isi dengan sisa">Sisa</button>${L.length>1?`<button class="btn sm danger" data-act="sp-del" data-i="${i}" aria-label="Hapus baris">×</button>`:'<span></span>'}</div>`).join('')}<button class="btn sm" data-act="sp-add" style="margin-top:6px">+ Metode lain</button><div class="totbox" id="sp-sum" style="margin-top:8px">${spSum()}</div></div>`;
+}
+const spRedraw=()=>{const c=$('#splitbox');if(c){const d=document.createElement('div');d.innerHTML=spHTML();c.replaceWith(d.firstChild)}};
+ACT['sp-add']=()=>{spl().push({metode:'Tunai',nilai:'',ref:''});spRedraw()};
+ACT['sp-del']=t=>{const L=spl();if(L.length>1)L.splice(+t.dataset.i,1);spRedraw()};
+ACT['sp-m']=t=>{spl()[+t.dataset.i].metode=t.value;spRedraw()};
+ACT['sp-n']=t=>{const v=digits(t.value);spl()[+t.dataset.i].nilai=v;const s=$('#sp-sum');if(s)s.innerHTML=spSum()};
+ACT['sp-r']=t=>{spl()[+t.dataset.i].ref=t.value};
+ACT['sp-fill']=t=>{const L=spl(),i=+t.dataset.i,tot=Math.round(posCalc().total),lain=L.reduce((a,x,j)=>a+(j===i?0:(+digits(x.nilai)||0)),0);L[i].nilai=String(Math.max(0,tot-lain));spRedraw()};
+T(()=>{
+  const _ch=cartHTML;
+  cartHTML=function(){
+    let h=_ch.apply(this,arguments);const p=P();
+    h=h.replace('<label><input type="radio" name="metode" value="Tempo"',`<label><input type="radio" name="metode" value="Split" ${p.metode==='Split'?'checked':''} data-chg="pos-metode">Split</label><label><input type="radio" name="metode" value="Tempo"`);
+    if(p.metode==='Split'){const i=h.indexOf('<div class="row" style="margin-top:10px"><div class="field"><label class="lbl" for="pos-mitra"');if(i>0)h=h.slice(0,i)+spHTML()+h.slice(i)}
+    return h;
+  };
+  const _pd=posDocDraft;
+  posDocDraft=function(){
+    const d=_pd.apply(this,arguments),p=P();
+    try{const s=shiftAktif();if(s)d.shift=s.id;d.ts=nowISO()}catch(e){}
+    try{if(isKasir()){const t=posCalc();if(t.sub>0&&t.dsc/t.sub*100>BT().diskon+1e-9){const sig=JSON.stringify([p.cart.map(c=>[c.sku,c.qty,c.harga]),p.dTipe,p.dNilai]);const a=AP().find(x=>x.jenis==='Diskon'&&x.status==='Disetujui'&&!terpakai(x)&&x.data&&x.data.sig===sig);if(a)d.izin=a.id}}}catch(e){}
+    if(p.metode==='Split'){
+      const L=spl().filter(x=>(+digits(x.nilai)||0)>0),arr=[],tgl=todayISO();
+      L.forEach(x=>Array.prototype.push.call(arr,{tgl,ket:'Pembayaran '+x.metode+' (split)',nilai:+digits(x.nilai),metode:x.metode,ref:(x.ref||'').trim(),verif:x.metode!=='Tunai'?true:undefined}));
+      Object.defineProperty(arr,'push',{value:function(){delete arr.push;return arr.length},enumerable:false,configurable:true});
+      let dom='Tunai',mx=-1;L.forEach(x=>{if(+digits(x.nilai)>mx){mx=+digits(x.nilai);dom=x.metode}});
+      d.metode=dom;d.split=true;d.bayar=arr;
+    }
+    return d;
+  };
+  const _rc=resetCart;resetCart=function(){const r=_rc.apply(this,arguments);P().split=null;return r};
+  setTimeout(()=>T(()=>{
+  const _pp=ACT['pos-proses'];
+  ACT['pos-proses']=function(){
+    const p=P();
+    if(p.cart.length){
+      if(S.settings.shiftWajib&&!shiftAktif()&&['kasir','manager'].includes(rolNow()))return toast('Buka shift kasir dulu (tombol Buka Shift di atas katalog)',true);
+      if(p.metode==='Split'){
+        const tot=Math.round(posCalc().total),L=spl().filter(x=>(+digits(x.nilai)||0)>0);
+        if(!L.length)return toast('Isi nominal tiap metode pembayaran',true);
+        if(Math.abs(spTot()-tot)>0.5)return toast('Jumlah pembayaran harus sama dengan total '+rp(tot),true);
+        for(const x of L){if(x.metode!=='Tunai'&&!(x.ref||'').trim())return toast('Isi referensi pembayaran '+x.metode,true)}
+      }
+      if(isKasir()){
+        const t=posCalc(),pct=t.sub>0?t.dsc/t.sub*100:0;
+        if(pct>BT().diskon+1e-9){
+          const sig=JSON.stringify([p.cart.map(c=>[c.sku,c.qty,c.harga]),p.dTipe,p.dNilai]);
+          const ok=AP().find(a=>a.jenis==='Diskon'&&a.status==='Disetujui'&&!terpakai(a)&&a.data&&a.data.sig===sig);
+          if(!ok){
+            if(!AP().some(a=>a.jenis==='Diskon'&&a.status==='Menunggu'&&a.data&&a.data.sig===sig))ajukan2('Diskon','',t.dsc,'Diskon '+pct.toFixed(1).replace('.',',')+'% dari '+rp(t.sub),{sig});
+            return toast('Diskon '+pct.toFixed(1).replace('.',',')+'% melebihi batas kasir ('+BT().diskon+'%). Izin sudah diminta ke manager/pemilik. Setelah disetujui, tekan Proses lagi.',true);
+          }
+        }
+      }
+    }
+    const r=_pp.apply(this,arguments);setTimeout(()=>T(shiftDraw),60);return r;
+  };
+  }),0);
+});
+
+/* ---------- 5. draf bernama (Open Bill + Simpan Draf jadi satu) ---------- */
+ACT['pos-draft']=()=>{
+  const p=P();if(!p.cart.length)return toast('Keranjang masih kosong',true);
+  openModal('Simpan Draf / Open Bill',`<div class="field"><label class="lbl" for="dr-n">Nama pemesan</label><input class="in" id="dr-n" placeholder="mis. Pak Slamet / meja 2" autocomplete="off"></div><p class="small muted">Draf bisa dibuka lagi dari tombol Draf. Draf belum mengurangi stok dan belum masuk pembukuan.</p>`,'<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="pos-draft-ok">Simpan Draf</button>');
+};
+ACT['pos-draft-ok']=()=>{
+  const p=P(),nama=($('#dr-n')?$('#dr-n').value.trim():'');if(!p.cart.length)return closeModal();
+  S.drafts.push({id:uid(),tgl:todayISO(),ts:nowISO(),nama,oleh:who(),cart:JSON.parse(JSON.stringify(p.cart)),dTipe:p.dTipe,dNilai:p.dNilai,metode:p.metode==='Split'?'Tunai':p.metode,mitra:p.mitra});
+  resetCart();commit();closeModal();rCart();toast('Draf disimpan'+(nama?' untuk '+nama:''));
+};
+ACT['pos-drafts']=()=>{
+  openModal('Draf Transaksi',S.drafts.length?`<table class="tbl"><thead><tr><th>Pemesan</th><th>Waktu</th><th class="r">Item</th><th class="r">Total</th><th></th></tr></thead><tbody>${S.drafts.map(d=>`<tr><td><b>${esc(d.nama||mitraNama(d.mitra))}</b>${d.oleh?`<br><span class="muted small">${esc(d.oleh)}</span>`:''}</td><td>${fmtTgl(d.tgl)}${d.ts?' '+jam(d.ts):''}</td><td class="r">${d.cart.length}</td><td class="r">${rp(calcTotals(d.cart,{tipe:d.dTipe,nilai:d.dNilai}).total)}</td><td class="r"><button class="btn sm" data-act="pos-dload" data-id="${d.id}">Muat</button> <button class="btn sm danger" data-act="pos-ddel" data-id="${d.id}">Hapus</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada draf.</div>','<button class="btn" data-act="close">Tutup</button>','md');
+};
+
+/* ---------- 6. dua tampilan katalog: Kartu F&B dan Daftar List ---------- */
+const VKEY='imagritama.posview';
+const pview=()=>{try{return localStorage.getItem(VKEY)==='list'?'list':'grid'}catch(e){return 'grid'}};
+T(()=>{
+  const _gh=gridHTML;
+  gridHTML=function(){
+    if(pview()!=='list')return _gh.apply(this,arguments);
+    const l=posFiltered(),shown=l.slice(0,P().limit);
+    if(!l.length)return '<div class="empty" style="grid-column:1/-1">Produk tidak ditemukan.</div>';
+    return `<div class="plist" style="grid-column:1/-1">`+shown.map(s=>{
+      const q=D.inv[s.sku].qty,st=stockStatus(s),g=grpOf(s.kategori),inC=P().cart.find(c=>c.sku===s.sku),im=imgOf(s.pid);
+      return `<div class="pl${q<=0?' hab':''}" data-act="${q>0?'pos-add':'noop'}" data-sku="${esc(s.sku)}"><div class="plimg">${im?`<img src="${im}" alt="${esc(s.nama)}" loading="lazy">`:skuIcon(s.kategori)}</div><div class="plnm"><b title="${esc(s.nama)}">${esc(s.nama)}</b><small>${esc(s.sku)} · ${esc(g)}</small></div><div class="plpr">${rp(s.harga)}<small>/ ${satuan(s)}</small></div><div class="plst ${st.t==='Menipis'?'low':q<=0?'out':''}">Stok ${num(q)}</div><button class="add" data-act="pos-add" data-sku="${esc(s.sku)}" aria-label="Tambah ${esc(s.nama)} ke keranjang" ${q<=0?'disabled':''}>${inC?'<b style="font-size:12px">'+inC.qty+'</b>':ic('plus')}</button></div>`;
+    }).join('')+(l.length>shown.length?`<div style="text-align:center;padding:8px"><button class="btn sm" data-act="pos-more">Tampilkan lebih banyak (${l.length-shown.length})</button></div>`:'')+'</div>';
+  };
+});
+ACT['noop']=()=>{};
+function togDraw(){
+  const d=$('#pvtog');if(!d)return;const v=pview();
+  d.innerHTML=`<span class="small muted">Tampilan:</span><button class="vt${v==='grid'?' on':''}" data-act="pos-view" data-v="grid" aria-pressed="${v==='grid'}">Kartu (F&amp;B)</button><button class="vt${v==='list'?' on':''}" data-act="pos-view" data-v="list" aria-pressed="${v==='list'}">Daftar List</button>`;
+}
+ACT['pos-view']=t=>{try{localStorage.setItem(VKEY,t.dataset.v)}catch(e){}togDraw();const g=$('#pgrid');if(g){g.classList.toggle('lst',pview()==='list');g.innerHTML=gridHTML()}};
+function posInject(){
+  const g=$('#pgrid');
+  if(g){g.classList.toggle('lst',pview()==='list');if(!$('#pvtog')){const d=document.createElement('div');d.id='pvtog';d.className='pvtog';g.parentNode.insertBefore(d,g)}togDraw()}
+  const pos=$('.pos');
+  if(pos&&!$('#shiftbar')){const d=document.createElement('div');d.id='shiftbar';d.className='card shiftbar';pos.parentNode.insertBefore(d,pos)}
+  shiftDraw();
+}
+T(()=>{
+  const _rf=refresh;refresh=function(){_rf.apply(this,arguments);T(posInject)};
+  const _rn=render;render=function(){_rn.apply(this,arguments);T(posInject)};
+  const _cm=commit;commit=function(){const r=_cm.apply(this,arguments);try{setTimeout(()=>T(shiftDraw),0)}catch(e){}return r};
+});
+
+/* ---------- 7. halaman Persetujuan & Shift ---------- */
+ui.apv=ui.apv||{tab:'izin'};
+const ST_BADGE={Menunggu:'warn',Disetujui:'ok',Ditolak:'bad',Buka:'info',Tutup:'ok','Perlu review':'warn'};
+const sb=s=>badge(ST_BADGE[s]||'info',esc(s));
+PAGES.persetujuan=()=>{
+  const tab=ui.apv.tab||'izin',tabs=[['izin','Izin ('+menungguN()+' menunggu)'],['shift','Shift & Laci']];
+  const own=a=>canDecide()||a.oleh===who();
+  const L=AP().filter(own);
+  const row=a=>`<tr><td><b>${esc(a.jenis)}</b><br><span class="muted small">${esc(a.id)}</span></td><td>${esc(a.alasan||'–')}${a.ref?`<br><span class="muted small">${esc(a.ref)}</span>`:''}</td><td class="r">${a.nilai?rp(a.nilai):'–'}</td><td>${esc(a.oleh)}<br><span class="muted small">${fmtTgl(a.ts.slice(0,10))} ${jam(a.ts)}</span></td><td>${sb(a.status)}${a.putus?`<br><span class="muted small">${esc(a.putus)}</span>`:''}</td><td class="r">${a.status==='Menunggu'&&canDecide()?`<button class="btn sm pri" data-act="apv-ok" data-id="${a.id}">Setujui</button> <button class="btn sm danger" data-act="apv-no" data-id="${a.id}">Tolak</button>`:''}</td></tr>`;
+  let body;
+  if(tab==='shift'){
+    const sh=SH().filter(s=>canDecide()||s.kasir===who()).slice().reverse();
+    body=`<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Shift</th><th>Kasir</th><th class="r">Modal</th><th class="r">Tunai</th><th class="r">Biaya laci</th><th class="r">Fisik</th><th class="r">Selisih</th><th>Status</th></tr></thead><tbody>${sh.length?sh.map(s=>{const x=s.status==='Buka'?shiftSum(s):s;return `<tr><td><b>${esc(s.id)}</b><br><span class="muted small">${fmtTgl(s.tgl)} ${jam(s.buka)}${s.tutup?'–'+jam(s.tutup):''}</span></td><td>${esc(s.kasir)}</td><td class="r">${rp(s.modal)}</td><td class="r">${rp(x.tunai||0)}</td><td class="r">${rp(x.biaya||0)}</td><td class="r">${s.fisik!=null?rp(s.fisik):'–'}</td><td class="r" style="color:${!s.selisih?'inherit':'var(--red)'}">${s.selisih!=null?(s.selisih===0?'Pas':rp(s.selisih)):'–'}${s.alasan?`<br><span class="muted small">${esc(s.alasan)}</span>`:''}</td><td>${sb(s.status)}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">Belum ada shift.</td></tr>'}</tbody></table></div></div>`;
+  }else{
+    body=`<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Jenis</th><th>Keterangan</th><th class="r">Nilai</th><th>Pengaju</th><th>Status</th><th></th></tr></thead><tbody>${L.length?L.map(row).join(''):'<tr><td colspan="6" class="empty">Belum ada pengajuan izin.</td></tr>'}</tbody></table></div></div>`;
+  }
+  return {title:'Persetujuan & Shift',sub:'Izin di luar batas kasir, selisih shift, dan biaya dari laci',right:`<button class="btn sm" data-act="req-new">Ajukan permintaan barang</button>`,html:`<div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab${tab===k?' on':''}" role="tab" data-act="ui-set" data-o="apv" data-k="tab" data-v="${k}">${l}</button>`).join('')}</div>${body}`};
+};
+
+/* ---------- 8. halaman Hak Akses & Batas ---------- */
+ACT['bt-set']=t=>{if(!isOwner())return toast('Hanya pemilik yang boleh mengubah batas',true);const k=t.dataset.k,v=+digits(t.value);S.settings.batasAkses=Object.assign({},S.settings.batasAkses||{},{[k]:v});AUD('Ubah batas akses',k+' = '+v);commit();toast('Batas disimpan')};
+ACT['sh-wajib']=t=>{if(!isOwner())return toast('Hanya pemilik yang boleh mengubah',true);S.settings.shiftWajib=!!t.checked;AUD('Ubah aturan shift','Shift wajib: '+(t.checked?'ya':'tidak'));commit();toast('Disimpan')};
+PAGES.akses=()=>{
+  const b=BT(),ro=isOwner()?'':' disabled';
+  const inp=(k,l,u)=>`<div class="field"><label class="lbl" for="bt-${k}">${l}</label><input class="in" id="bt-${k}" inputmode="numeric" value="${b[k]}" data-chg="bt-set" data-k="${k}"${ro}><div class="small muted">${u}</div></div>`;
+  const R=[['POS Kasir','Pesanan, pencarian, konsultasi, draf, pembayaran, struk, biaya laci, shift sendiri.','Lihat harga jual, stok dan STATUS. Mengajukan diskon/retur di luar batas. HPP, margin %, laba dan data lintas outlet tersembunyi.'],['Manager Umum','Ringkasan outlet, antrean izin, PO/SO, stok minimum, retur, selisih shift, hasil opname.','Mengelola operasi dan menyetujui pengecualian dalam batas. Rincian margin dan harga pokok tetap di pemilik.'],['Karyawan Gudang','PO yang perlu diterima, bukti terima, mutasi, lot, kedaluwarsa, tugas opname.','Input fisik, lokasi dan kondisi barang. Laba, kas, harga pemasok dan daftar pelanggan lengkap tersembunyi.'],['Pusat Admin / Pemilik','Dashboard lintas outlet, HPP, margin, piutang, utang, rekonsiliasi, pajak, izin, audit.','Menetapkan batas harga dan keputusan keuangan. Admin teknis diberi tugas akun tanpa otomatis melihat laba.']];
+  const M=[['Diskon / harga','Pakai tier atau ajukan izin','Tinjau sesuai mandat','—','Tetapkan harga, setujui pengecualian'],['Tutup shift','Hitung laci sendiri','Periksa selisih outlet','—','Tinjau selisih besar'],['Retur','Ajukan dari struk asal','Validasi alasan dan jumlah','Periksa kondisi fisik','Setujui di atas mandat'],['PO dan barang tiba','Ajukan kebutuhan','Buat PO, cocokkan dokumen','Catat jumlah dan lot','Setujui PO besar dan pembayaran'],['Koreksi opname','Ajukan temuan','Tinjau hasil hitung','Hitung dan hitung ulang','Setujui koreksi material'],['DP dan pelunasan','Terima sesuai izin','Cocokkan ke pesanan','—','Setujui pengembalian DP'],['Cadangan dan akses','Lihat status perangkat','Pantau antrean outlet','Lihat tugas sendiri','Kelola izin, uji pemulihan, audit']];
+  return {title:'Hak Akses & Batas',sub:'Siapa melihat apa, siapa mencatat dan siapa menyetujui',right:'',html:`
+  <div class="card" style="margin-bottom:12px"><h3 class="ch">${ic('shield')}Apa yang muncul setelah masuk</h3><div class="scroll"><table class="tbl"><thead><tr><th>Peran</th><th>Menu utama</th><th>Tindakan dan batas</th></tr></thead><tbody>${R.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div><p class="small muted">Kode peran di akun: <b>kasir</b>, <b>manager</b>, <b>gudang</b>, <b>admin</b>. Peran Anda sekarang: <b>${esc(ROLE_NAMA[rolNow()]||rolNow())}</b>.</p></div>
+  <div class="card" style="margin-bottom:12px"><h3 class="ch">${ic('check')}Siapa mencatat dan siapa menyetujui</h3><div class="scroll"><table class="tbl"><thead><tr><th>Tindakan</th><th>POS Kasir</th><th>Manager Umum</th><th>Gudang</th><th>Admin/Pemilik</th></tr></thead><tbody>${M.map(r=>`<tr><td><b>${r[0]}</b></td>${r.slice(1).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h3 class="ch">${ic('wallet')}Batas yang ditetapkan pemilik${isOwner()?'':' (hanya pemilik yang dapat mengubah)'}</h3><div class="row" style="gap:12px;flex-wrap:wrap">${inp('diskon','Diskon maksimal kasir (%)','Di atas ini kasir perlu izin')}${inp('biayaLaci','Biaya dari laci tanpa izin (Rp)','Di atasnya perlu izin')}${inp('selisih','Selisih shift yang diperiksa manager (Rp)','Selisih lebih besar menunggu pemeriksaan')}${inp('retur','Retur kasir tanpa izin (Rp)','Di atasnya perlu izin')}${inp('opname','Koreksi opname material (Rp)','Di atasnya hanya disetujui pemilik')}${inp('poBesar','PO besar (Rp)','Acuan PO yang disetujui pemilik')}</div>
+  <label class="lnk" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" ${S.settings.shiftWajib?'checked':''} data-chg="sh-wajib"${ro}><span>Kasir wajib membuka shift sebelum berjualan</span></label></div>`};
+};
+T(()=>{
+  const add=(k,l,i)=>{if(!NAV.some(n=>n[0]===k)){const j=NAV.findIndex(n=>n[0]==='peta'),at=j<0?NAV.findIndex(n=>n[0]==='laporan'):j;NAV.splice(at<0?NAV.length:at,0,[k,l,i])}};
+  add('persetujuan','Persetujuan & Shift','check');add('akses','Hak Akses & Batas','shield');
+  setTimeout(()=>T(()=>{if(typeof ROLE_PAGES==='undefined')return;Object.keys(ROLE_PAGES).forEach(r=>{if(Array.isArray(ROLE_PAGES[r])&&ROLE_PAGES[r].includes('dashboard')&&r!=='manager'&&!ROLE_PAGES[r].includes('akses')&&['kasir','gudang','keuangan'].includes(r))ROLE_PAGES[r].push('akses')});if(ROLE_PAGES.manager&&!ROLE_PAGES.manager.includes('akses'))ROLE_PAGES.manager.push('akses')}),0);
+});
+
+window.AKS={shiftSum,AP,SH,who,spl,BT,putus,ajukan2};
+
+/* ---------- gaya ---------- */
+if(!document.getElementById('akses-css')){const st=document.createElement('style');st.id='akses-css';st.textContent=`
+.pvtog{display:flex;gap:6px;align-items:center;margin:8px 0 6px;flex-wrap:wrap}
+.pvtog .vt{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer;min-height:36px}
+.pvtog .vt.on{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
+.plist{display:flex;flex-direction:column;gap:6px}
+.pl{display:grid;grid-template-columns:40px 1fr auto auto 38px;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;cursor:pointer}
+.pl:hover{border-color:var(--blue)}.pl.hab{opacity:.55;cursor:default}
+.plimg{width:40px;height:40px;border-radius:8px;background:#f1f4fa;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+.plimg img{width:100%;height:100%;object-fit:cover}.plimg svg{width:22px;height:22px}
+.plnm{min-width:0}.plnm b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plnm small{color:#667;font-size:11px}
+.plpr{font-weight:700;font-size:13px;text-align:right;white-space:nowrap}.plpr small{display:block;font-weight:400;color:#667;font-size:11px}
+.plst{font-size:12px;color:#2a7a3a;white-space:nowrap}.plst.low{color:#b26a00}.plst.out{color:#cf3a40}
+.pl .add{width:34px;height:34px;border-radius:50%;border:0;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pl .add:disabled{background:#c5ccda}.pl .add svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4}
+@media(max-width:560px){.pl{grid-template-columns:40px 1fr auto 36px;gap:8px}.plst{display:none}}
+.shiftbar{margin-bottom:10px;padding:8px 12px}.shiftbar.need{border-color:var(--amber)}
+.sbr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.sbt{display:flex;flex-direction:column;gap:1px;min-width:140px}.sbt svg{display:none}.sbt small{color:#667;font-size:11px}
+.sbk{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#445}.sbk b{color:#0a1b44}.sbb{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.splitbox{margin-top:10px;border:1px dashed var(--line);border-radius:10px;padding:8px}
+.spr{display:grid;grid-template-columns:96px 1fr 1fr auto auto;gap:6px;margin-bottom:6px;align-items:center}
+@media(max-width:560px){.spr{grid-template-columns:90px 1fr auto auto}.spr input[placeholder=Referensi]{grid-column:1/-1;order:5}}
+`;document.head.appendChild(st)}
 })();
 
 /* ====== PILIHAN TEMA: Terang (bawaan) atau Navy ====== */
