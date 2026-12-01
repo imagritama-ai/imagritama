@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2544"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2545"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -7661,20 +7661,32 @@ TR(()=>{
     q=String(q||'').trim().toLowerCase();const c=lpCfg(),P=pp(),map=hjLastMap();
     let L=S.sku.filter(s=>+s.harga>0&&(!q||String(s.nama||'').toLowerCase().includes(q)||String(s.sku||'').toLowerCase().includes(q)||String(s.merek||'').toLowerCase().includes(q)));
     const tot=L.length;L=L.slice(0,60);
-    const inp=(s,k,pc,lim)=>{const o=k==='u'?+s.harga:(P[s.sku]||{})[k],auto=k==='u'?'':Math.round(+s.harga),eff=k==='u'?+s.harga:(o>0?o:auto),low=lim>0&&eff<lim-0.5;return '<input class="in" type="number" min="0" step="1" inputmode="numeric" style="width:105px;text-align:right'+(low?';border-color:#d6453d;color:#b3261e':'')+'" aria-label="'+(k==='u'?'Harga Umum ':k==='l'?'Harga Terdaftar ':'Harga Retailer (Grosir) ')+esc(s.nama||s.sku)+'" data-chg="ht-set" data-sku="'+esc(s.sku)+'" data-k="'+k+'" value="'+(o>0?o:'')+'" placeholder="'+(k==='u'?'':'ikut Umum')+'">'};
-    return (L.length?L.map(s=>{const b=hjBatas(s.sku,map),lim=Math.round(b.lim||0),hp=Math.round(lpHpp(s.sku,c.basis,map)||b.avg||b.last||0),ov=P[s.sku]||{},pl=Math.round(ov.l>0?ov.l:s.harga),pg=Math.round(ov.g>0?ov.g:s.harga);return '<tr><td><b>'+esc(s.nama||s.sku)+'</b><div class="small muted">'+esc(s.sku)+'</div></td><td class="r">'+(hp>0?rp(hp):'–')+'</td><td class="r">'+inp(s,'u',0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-u">'+mgTxt(+s.harga,hp)+'</div></td><td class="r">'+inp(s,'l',+c.tierL||0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-l" data-hp="'+hp+'">'+mgTxt(pl,hp)+'</div></td><td class="r">'+inp(s,'g',+c.tierG||0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-g" data-hp="'+hp+'">'+mgTxt(pg,hp)+'</div></td><td class="r">'+(lim>0?rp(lim):'–')+'<div class="small">'+mgTxt(lim,hp)+'</div></td></tr>'}).join(''):'<tr><td colspan="7" class="muted">Tidak ada produk yang cocok.</td></tr>')
-      +(tot>60?'<tr><td colspan="7" class="small muted">Menampilkan 60 dari '+tot+' produk. Ketik nama atau SKU untuk mempersempit.</td></tr>':'');
+    const inp=(s,k,pc,lim)=>{const o=k==='u'?+s.harga:(P[s.sku]||{})[k],auto=k==='u'?'':Math.round(+s.harga),eff=k==='u'?+s.harga:(o>0?o:auto),low=lim>0&&eff<lim-0.5;return '<input class="in" type="number" min="0" step="1" inputmode="numeric" style="width:92px;text-align:right'+(low?';border-color:#d6453d;color:#b3261e':'')+'" aria-label="'+(k==='u'?'Harga Umum ':k==='l'?'Harga Terdaftar ':'Harga Retailer (Grosir) ')+esc(s.nama||s.sku)+'" data-chg="ht-set" data-sku="'+esc(s.sku)+'" data-k="'+k+'" value="'+(o>0?o:'')+'" placeholder="'+(k==='u'?'':'ikut Umum')+'">'};
+    return (L.length?L.map((s,ix)=>{const b=hjBatas(s.sku,map),lim=Math.round(b.lim||0),hp=Math.round(lpHpp(s.sku,c.basis,map)||b.avg||b.last||0),ov=P[s.sku]||{},pl=Math.round(ov.l>0?ov.l:s.harga),pg=Math.round(ov.g>0?ov.g:s.harga);return '<tr><td class="r muted">'+(ix+1)+'</td><td><b>'+esc(s.nama||s.sku)+'</b><div class="small muted">'+esc(s.sku)+'</div></td><td class="r">'+(hp>0?rp(hp):'–')+'</td><td class="r">'+inp(s,'u',0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-u">'+mgTxt(+s.harga,hp)+'</div></td><td class="r">'+inp(s,'l',+c.tierL||0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-l" data-hp="'+hp+'">'+mgTxt(pl,hp)+'</div></td><td class="r">'+inp(s,'g',+c.tierG||0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-g" data-hp="'+hp+'">'+mgTxt(pg,hp)+'</div></td><td class="r"><input class="in" type="number" min="0" step="1" inputmode="numeric" style="width:92px;text-align:right" aria-label="Harga Jual Minimum '+esc(s.nama||s.sku)+'" data-chg="ht-set" data-sku="'+esc(s.sku)+'" data-k="m" value="'+(+s.hargaMin>0?s.hargaMin:'')+'" placeholder="'+(lim>0?lim:'')+'"><div class="small">'+mgTxt(lim,hp)+'</div></td></tr>'}).join(''):'<tr><td colspan="8" class="muted">Tidak ada produk yang cocok.</td></tr>')
+      +(tot>60?'<tr><td colspan="8" class="small muted">Menampilkan 60 dari '+tot+' produk. Ketik nama atau SKU untuk mempersempit.</td></tr>':'');
   };
   ACT['ht-buka']=()=>{
     if(!lpOwner())return;
-    openModal('Harga jual per produk: Umum, Terdaftar, Retailer (Grosir)','<div class="small muted" style="margin-bottom:8px">Isi harga jual tiap produk (dalam Rupiah). Kolom: Umum = Pelanggan Umum, Pelanggan = Pelanggan Terdaftar. Kolom Terdaftar atau Retailer yang kosong otomatis memakai Harga Umum. Persen margin dihitung sistem dari HPP. Harga Umum tidak boleh kosong. Harga Minimum dan HPP hanya untuk acuan (diubah di menu Harga dan HPP). Perubahan harga Umum tercatat di Riwayat Data Barang. Kotak merah berarti harga di bawah batas minimum.</div>'
+    openModal('Harga jual per produk: Umum, Terdaftar, Retailer (Grosir)','<div class="small muted" style="margin-bottom:8px">Isi harga jual tiap produk (dalam Rupiah). Kolom: Umum = Pelanggan Umum, Pelanggan = Pelanggan Terdaftar. Kolom Terdaftar atau Retailer yang kosong otomatis memakai Harga Umum. Persen margin dihitung sistem dari HPP. Harga Umum tidak boleh kosong. Harga Minimum bisa Anda isi sendiri (kosong = otomatis dari HPP). HPP hanya acuan. Perubahan harga Umum tercatat di Riwayat Data Barang. Kotak merah berarti harga di bawah batas minimum.</div>'
       +'<div class="field" style="margin-bottom:8px"><label class="lbl" for="ht-q">Cari produk</label><input class="in" id="ht-q" data-inp="ht-q" placeholder="Nama, merek, atau SKU" autocomplete="off"></div>'
-      +'<div class="scroll" style="max-height:58vh"><table class="tbl"><thead><tr><th style="min-width:170px;position:sticky;top:0;z-index:3">Produk</th><th class="r" style="position:sticky;top:0;z-index:3">HPP</th><th class="r" style="position:sticky;top:0;z-index:3">Harga Jual Umum</th><th class="r" style="position:sticky;top:0;z-index:3">Harga Jual Pelanggan</th><th class="r" style="position:sticky;top:0;z-index:3">Harga Jual Retailer (Grosir)</th><th class="r" style="position:sticky;top:0;z-index:3">Harga Jual Minimum</th></tr></thead><tbody id="htbody">'+rows('')+'</tbody></table></div>','','lg');
+      +'<div class="scroll" style="max-height:58vh"><table class="tbl"><thead><tr><th class="r" style="position:sticky;top:0;z-index:3">No</th><th style="min-width:170px;position:sticky;top:0;z-index:3">Produk</th><th class="r" style="position:sticky;top:0;z-index:3">HPP</th><th class="r" style="position:sticky;top:0;z-index:3">Harga Jual Umum</th><th class="r" style="position:sticky;top:0;z-index:3">Harga Jual Pelanggan</th><th class="r" style="position:sticky;top:0;z-index:3">Harga Jual Retailer (Grosir)</th><th class="r" style="position:sticky;top:0;z-index:3">Harga Jual Minimum</th></tr></thead><tbody id="htbody">'+rows('')+'</tbody></table></div>','','lg');
   };
   ACT['ht-q']=el=>{const b=document.getElementById('htbody');if(b)b.innerHTML=rows(el.value)};
   ACT['ht-set']=el=>{
     if(!lpOwner())return;
-    const sku=el.dataset.sku,k=el.dataset.k;if(!skuOf(sku)||(k!=='l'&&k!=='g'&&k!=='u'))return;
+    const sku=el.dataset.sku,k=el.dataset.k;if(!skuOf(sku)||(k!=='l'&&k!=='g'&&k!=='u'&&k!=='m'))return;
+    if(k==='m'){
+      const sk=skuOf(sku),raw=String(el.value||'').trim();let v=null;
+      if(raw!==''){v=Math.round(+raw);if(!(v>0)||!isFinite(v)){el.value=+sk.hargaMin>0?sk.hargaMin:'';return toast('Isi angka Rupiah lebih dari 0, atau kosongkan',true)}}
+      if((v||null)===(+sk.hargaMin>0?+sk.hargaMin:null))return;if(typeof hbBolehUbah==='function'&&!hbBolehUbah())return;
+      const lama=sk.hargaMin,bak=JSON.stringify(S);
+      try{if(typeof MHS!=='undefined')MHS.via='Harga jual per produk';if(v==null)delete sk.hargaMin;else sk.hargaMin=v;AUD('Harga minimum diubah',sku+' '+(lama>0?lama:'otomatis')+' menjadi '+(v||'otomatis'),'');const ok=commit();if(typeof MHS!=='undefined')MHS.via='';
+        if(ok===false){if(lama>0)sk.hargaMin=lama;else delete sk.hargaMin;el.value=lama>0?lama:'';return toast('Ditolak oleh sistem. Harga minimum tidak berubah.',true)}
+      }catch(e){try{if(typeof MHS!=='undefined')MHS.via='';S=JSON.parse(bak);derive()}catch(_){}return toast('Gagal: '+e.message+'. Data dikembalikan.',true)}
+      const b2=document.getElementById('htbody');if(b2){const qv=(document.getElementById('ht-q')||{}).value;b2.innerHTML=rows(qv)}
+      const bb=hjBatas(sku,hjLastMap()),au=bb.base>0?bb.base*(1+(+S.settings.hjMargin||0)/100):0;if(v&&v<au-0.5)return toast('Tersimpan, tapi batas otomatis dari HPP ('+rp(Math.round(au))+') lebih tinggi, jadi batas itu yang dipakai.',true);
+      return toast(v>sk.harga?'Tersimpan. Perhatian: harga minimum di atas Harga Umum.':'Harga minimum tersimpan',v>sk.harga);
+    }
     if(k==='u'){
       const sk=skuOf(sku),v=Math.round(+String(el.value||'').trim());
       if(!(v>0)||!isFinite(v)){el.value=sk.harga;return toast('Harga Umum harus angka Rupiah lebih dari 0',true)}
@@ -7782,6 +7794,100 @@ T(()=>{const o=ACT['crm-save'];ACT['crm-save']=t=>{
   o(t);
   T(()=>{if(!tk||!m||!lpOwner()||(lama||'langganan')===tk)return;m.tingkat=tk;AUD('Kategori harga pelanggan',m.nama+' → '+tk,m.id);commit()})
 }});
+})();
+
+/* ====== HARGA JUAL PER PRODUK: unduh Excel, unggah Excel, pratinjau, Terapkan ====== */
+;(function(){
+const TR=(f)=>{try{return f()}catch(e){console.error('modul-harga-excel',e)}};
+TR(()=>{
+  const HX={xl:null,done:null};
+  const NUM=v=>{const t=String(v==null?'':v).trim();if(t==='')return {kosong:true};if(t==='-')return {hapus:true};const n=Math.round(mhNum(t));return n>0&&isFinite(n)?{v:n}:{salah:true}};
+  const limNow=(s,map)=>Math.round(hjBatas(s.sku,map).lim||0);
+  ACT['ht-xl-dl']=()=>TR(()=>{
+    if(!lpOwner())return;
+    const map=hjLastMap(),c=lpCfg(),rows=[['No','SKU','Produk','HPP','Harga Jual Umum','Harga Jual Pelanggan Terdaftar','Harga Jual Retailer (Grosir)','Harga Jual Minimum']];
+    let n=0;S.sku.filter(s=>+s.harga>0).forEach(s=>{const b=hjBatas(s.sku,map);rows.push([++n,s.sku,s.nama||'',Math.round(lpHpp(s.sku,c.basis,map)||b.avg||b.last||0),Math.round(+s.harga),lpTier(s,'langganan'),lpTier(s,'grosir'),Math.round(b.lim||0)])});
+    const pet=[['PETUNJUK HARGA JUAL PER PRODUK'],[''],['1. Ubah angka di kolom Harga Jual Umum, Pelanggan Terdaftar, Retailer (Grosir), dan Harga Jual Minimum (dalam Rupiah, tanpa titik atau koma).'],['2. Jangan ubah kolom SKU. Kolom No, Produk, dan HPP hanya informasi.'],['3. Sel yang angkanya tidak diubah tidak akan berubah. Sel kosong = tidak diubah.'],['4. Tulis tanda minus - di kolom Harga Jual Minimum untuk kembali ke batas otomatis dari HPP.'],['5. Simpan file, lalu klik Unggah Excel di aplikasi. Periksa pratinjau, lalu klik Terapkan.']];
+    XL.save(XL.build([{name:'Harga Jual',rows},{name:'Petunjuk',rows:pet}]),'IMAGRITAMA_Harga_Jual_'+stamp()+'.xlsx');toast('Excel diunduh. Cek folder Unduhan.');
+  });
+  const analisa=(rows,file)=>{
+    const out={file,baris:0,ubah:[],err:[],sama:0,peringatan:[]};
+    let hi=-1;for(let i=0;i<Math.min(rows.length,15);i++){const j=(rows[i]||[]).map(x=>PP_NORM(x));if(j.includes('sku')&&j.some(x=>x.startsWith('harga jual umum'))){hi=i;break}}
+    if(hi<0){out.err.push({r:0,m:'Judul kolom tidak ditemukan. Pakai file hasil Unduh Excel dan jangan ubah baris judul.'});return out}
+    const hn=rows[hi].map(x=>PP_NORM(x)),ix=p=>hn.findIndex(x=>x.startsWith(p));
+    const C={sku:hn.indexOf('sku'),u:ix('harga jual umum'),l:ix('harga jual pelanggan'),g:ix('harga jual retailer'),m:ix('harga jual minimum')};
+    const map=hjLastMap(),seen=new Set(),per={};
+    for(let i=hi+1;i<rows.length;i++){
+      const r=rows[i],no=i+1;if(!r||r.every(x=>String(x==null?'':x).trim()===''))continue;out.baris++;
+      const sku=String(r[C.sku]==null?'':r[C.sku]).trim(),s=skuOf(sku);
+      if(!s){out.err.push({r:no,m:'SKU "'+sku+'" tidak dikenal'});continue}
+      if(seen.has(sku)){out.err.push({r:no,m:'SKU '+sku+' muncul dua kali'});continue}seen.add(sku);
+      const cur={u:Math.round(+s.harga),l:lpTier(s,'langganan'),g:lpTier(s,'grosir'),m:limNow(s,map)},nw=Object.assign({},cur);let adaUbah=false,bad=false,mHapus=false,mBaru=null;
+      ['u','l','g','m'].forEach(k=>{
+        if(C[k]<0)return;const p=NUM(r[C[k]]);
+        if(p.kosong)return;
+        if(p.salah){out.err.push({r:no,m:sku+': isi angka Rupiah lebih dari 0'+(k==='m'?' atau tanda minus -':'')});bad=true;return}
+        if(p.hapus){if(k!=='m'){out.err.push({r:no,m:sku+': tanda minus hanya untuk Harga Jual Minimum'});bad=true;return}if(+s.hargaMin>0){mHapus=true;adaUbah=true;out.ubah.push({r:no,sku,nama:s.nama||sku,k,lama:cur.m,baru:null})}return}
+        if(p.v===cur[k])return;
+        if(k==='m')mBaru=p.v;
+        nw[k]=p.v;adaUbah=true;out.ubah.push({r:no,sku,nama:s.nama||sku,k,lama:cur[k],baru:p.v});
+      });
+      if(bad){out.ubah=out.ubah.filter(x=>x.sku!==sku);continue}
+      if(!adaUbah){out.sama++;continue}
+      const auto=(()=>{const b=hjBatas(sku,map);const mg=+S.settings.hjMargin||0;return b.base>0?b.base*(1+mg/100):0})();
+      const minBaru=mHapus?auto:(mBaru!=null?Math.max(mBaru,auto):cur.m);
+      if(nw.l>nw.u||nw.g>nw.u)out.peringatan.push((s.nama||sku)+': harga Terdaftar atau Retailer di atas Harga Umum');
+      else if(nw.g>nw.l)out.peringatan.push((s.nama||sku)+': harga Retailer di atas harga Terdaftar');
+      if(mBaru!=null&&mBaru<auto-0.5)out.peringatan.push((s.nama||sku)+': Harga Minimum di bawah batas otomatis dari HPP ('+rp(Math.round(auto))+'), batas otomatis yang dipakai');
+      if(minBaru>0&&Math.min(nw.u,nw.l,nw.g)<minBaru-0.5)out.peringatan.push((s.nama||sku)+': ada harga di bawah Harga Minimum ('+rp(Math.round(minBaru))+')');
+    }
+    return out;
+  };
+  const KN={u:'Umum',l:'Terdaftar',g:'Retailer (Grosir)',m:'Minimum'};
+  const render=()=>{
+    const box=document.getElementById('ht-xl');if(!box)return;
+    if(HX.done){box.innerHTML='<div class="card" style="background:#eaf7ee;margin-bottom:8px"><b>Harga diterapkan.</b> '+HX.done.n+' perubahan dari file '+esc(HX.done.file||'Excel')+'. Riwayat tercatat.</div>';return}
+    const im=HX.xl;if(!im){box.innerHTML='';return}
+    const can=lpOwner()&&!(typeof OL!=='undefined'&&OL.readonly);
+    box.innerHTML='<div class="card" style="margin-bottom:8px;border:1px solid #cfd8e8"><b>Pratinjau file '+esc(im.file||'')+'</b><div class="small" style="margin:4px 0">'+im.baris+' baris dibaca. <b>'+im.ubah.length+'</b> perubahan, '+im.sama+' baris tidak berubah'+(im.err.length?', <span style="color:#b3261e">'+im.err.length+' baris bermasalah (dilewati)</span>':'')+'.</div>'
+     +(im.err.length?'<ul class="small" style="margin:4px 0 4px 18px;color:#b3261e">'+im.err.slice(0,8).map(e=>'<li>'+(e.r?'Baris '+e.r+': ':'')+esc(e.m)+'</li>').join('')+(im.err.length>8?'<li>dan '+(im.err.length-8)+' lainnya</li>':'')+'</ul>':'')
+     +(im.peringatan.length?'<div class="small" style="color:#a15c00;margin:4px 0"><b>Perhatian ('+im.peringatan.length+'):</b><ul style="margin:2px 0 0 18px">'+im.peringatan.slice(0,6).map(e=>'<li>'+esc(e)+'</li>').join('')+(im.peringatan.length>6?'<li>dan '+(im.peringatan.length-6)+' lainnya</li>':'')+'</ul></div>':'')
+     +(im.ubah.length?'<div class="scroll" style="max-height:180px;margin:6px 0"><table class="tbl"><thead><tr><th>Produk</th><th>Kolom</th><th class="r">Lama</th><th class="r">Baru</th></tr></thead><tbody>'+im.ubah.slice(0,60).map(u=>'<tr><td>'+esc(u.nama)+'</td><td>'+KN[u.k]+'</td><td class="r">'+(u.lama>0?rp(u.lama):'–')+'</td><td class="r"><b>'+(u.baru==null?'otomatis':rp(u.baru))+'</b></td></tr>').join('')+(im.ubah.length>60?'<tr><td colspan="4" class="small muted">dan '+(im.ubah.length-60)+' perubahan lainnya</td></tr>':'')+'</tbody></table></div>':'')
+     +'<div class="row" style="gap:8px;justify-content:flex-end"><button class="btn" data-act="ht-xl-batal">Batal</button><button class="btn pri" data-act="ht-xl-ok"'+(im.ubah.length&&can?'':' disabled')+'>Terapkan '+im.ubah.length+' perubahan</button></div></div>';
+  };
+  const input=()=>{let i=document.getElementById('htxin');
+    if(!i){i=document.createElement('input');i.type='file';i.id='htxin';i.accept='.xlsx';i.style.display='none';document.body.appendChild(i);
+      i.addEventListener('change',async()=>{const f=i.files&&i.files[0];i.value='';if(!f)return;
+        if(!/\.xlsx$/i.test(f.name))return toast('Gunakan file .xlsx (hasil Unduh Excel).',true);
+        try{const rows=await XL.read(await f.arrayBuffer());HX.done=null;HX.xl=analisa(rows,f.name);render()}catch(e){toast('File tidak bisa dibaca: '+e.message,true)}})}
+    return i};
+  ACT['ht-xl-up']=()=>{if(lpOwner())input().click()};
+  ACT['ht-xl-batal']=()=>{HX.xl=null;render()};
+  ACT['ht-xl-ok']=()=>TR(()=>{
+    if(!lpOwner())return;const im=HX.xl;if(!im||!im.ubah.length)return toast('Tidak ada perubahan untuk diterapkan',true);
+    if(typeof hbBolehUbah==='function'&&!hbBolehUbah())return;
+    const bak=JSON.stringify(S);
+    try{
+      MHS.via='Excel harga jual: '+(im.file||'file');
+      const c=(S.settings.posCfg=S.settings.posCfg||{});c.pp=Object.assign({},c.pp||{});
+      im.ubah.forEach(u=>{const s=skuOf(u.sku);if(!s)return;
+        if(u.k==='u')s.harga=u.baru;
+        else if(u.k==='m'){if(u.baru==null)delete s.hargaMin;else s.hargaMin=u.baru}
+        else{const o=Object.assign({},c.pp[u.sku]||{});o[u.k]=u.baru;c.pp[u.sku]=o}});
+      AUD('Harga jual diterapkan dari Excel',(im.file||'file')+': '+im.ubah.length+' perubahan','');
+      const ok=commit();MHS.via='';if(ok===false){S=JSON.parse(bak);derive();return toast('Ditolak oleh sistem. Tidak ada yang berubah.',true)}
+      HX.done={n:im.ubah.length,file:im.file};HX.xl=null;render();
+      const q=document.getElementById('ht-q');ACT['ht-q']({value:q?q.value:''});toast('Harga diterapkan. Riwayat tercatat.');
+    }catch(e){MHS.via='';try{S=JSON.parse(bak);derive()}catch(_){}toast('Gagal: '+e.message+'. Data dikembalikan.',true)}
+  });
+  const _b=ACT['ht-buka'];
+  ACT['ht-buka']=function(){
+    const r=_b.apply(this,arguments);
+    TR(()=>{HX.xl=null;HX.done=null;const q=document.getElementById('ht-q');if(!q)return;const f=q.closest('.field');if(!f||document.getElementById('ht-xl-bar'))return;
+      f.insertAdjacentHTML('beforebegin','<div class="row" id="ht-xl-bar" style="gap:8px;margin-bottom:8px;flex-wrap:wrap"><button class="btn" data-act="ht-xl-dl">Unduh Excel</button><button class="btn" data-act="ht-xl-up">Unggah Excel</button><span class="small muted" style="align-self:center">Ubah harga di Excel, unggah, periksa pratinjau, lalu Terapkan.</span></div><div id="ht-xl"></div>')});
+    return r;
+  };
+});
 })();
 
 /* ====== PILIHAN TEMA: Terang (bawaan) atau Navy ====== */
