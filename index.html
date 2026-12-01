@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2542"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261129-2543"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -6176,8 +6176,7 @@ ACT['pp-xlsx']=()=>ppXlsxInput().click();
   /* ---------- widget dashboard ---------- */
   if(typeof WREG!=='undefined'&&!WBY.peringatan){
     const w1={id:'peringatan',t:'Pusat Peringatan',sz:12,fin:0,def:1},w2={id:'investasi',t:'Investasi, Aset & Hasil Bumi',sz:6,fin:1,def:0};
-    WREG.unshift(w1);WREG.push(w2);WBY.peringatan=w1;WBY.investasi=w2;
-    try{if(!WST.ux1){WST.ux1=1;if(!WST.on.includes('peringatan'))WST.on.unshift('peringatan');wSave()}}catch(e){}
+    WREG.push(w2);WBY.investasi=w2;
     const _wb=wBody;
     wBody=function(id,B){
       if(id==='peringatan'){
