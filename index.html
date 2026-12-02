@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2555"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2556"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -672,7 +672,7 @@ SEED.produk.forEach(sp=>{const p=S.produk.find(x=>x.id===sp.id);if(p&&sp.bahan&&
 S.sku.forEach(s=>{if(!s.pid){const p=S.produk.find(x=>x.nama===s.nama);s.pid=p?p.id:''}});
 
 /* ====== lookups ====== */
-const skuOf=k=>S.sku.find(s=>s.sku===k);
+const skuOf=k=>S.sku.find(s=>s.sku===k)||(window.__jasaSku?window.__jasaSku(k):undefined);
 const produkOf=id=>S.produk.find(p=>p.id===id);
 const produkSku=s=>produkOf(s.pid)||{id:'',nama:s.nama,kategori:s.kategori};
 const mitraOf=id=>S.mitra.find(m=>m.id===id);
@@ -12572,6 +12572,222 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   A.forEach(function(a){if(ex[a.judul])return;S.strategi.push({id:'STR-'+uid(),tgl:todayISO(),status:'Usulan',tanggapan:[],share:false,due:'',mitra:'',tipe:a.tipe,judul:a.judul,sku:'',isi:a.isi});n++});
   if(!n){toast('Semua usulan sudah ada di Papan Strategi');return}
   AUD('Usulan Strategi & Simulasi dikirim ke Papan Strategi',n+' item','SIS');if(commit()===false)return;refresh();toast(n+' item masuk Papan Strategi (internal, belum dibagikan)')};
+})();
+
+/* ====== JASA: jenis item tanpa stok. Dipakai di Kasir & Faktur Penjualan, bisa diedit lewat Excel, semua perubahan tercatat (apa, kapan, siapa) ====== */
+(function(){
+  'use strict';
+  const T=f=>{try{return f()}catch(e){try{console.error('[jasa]',e)}catch(_){}}};
+  const R=v=>Math.round(+v||0);
+  if(!Array.isArray(S.jasa))S.jasa=[];
+  if(!Array.isArray(S.jasaLog))S.jasaLog=[];
+  const SATUAN=['kali','jam','hari','unit','paket','ha','kg','trip','orang'];
+  const JF=[['nama','Nama jasa'],['harga','Harga (Rp)'],['satuan','Satuan'],['kategori','Kategori'],['aktif','Status'],['ket','Keterangan']];
+  const aktifOf=j=>j.aktif!==false;
+  const who=()=>(typeof OL!=='undefined'&&OL.sess)?((OL.nama||String(OL.sess.email||'').split('@')[0])+' ('+OL.role+')'):(S.settings.kasir||'Kasir');
+  const jasaIdRe=/^JSA-\d{3,}$/;
+  const find=id=>S.jasa.find(j=>j.id===id);
+  const pseudo=j=>({sku:j.id,pid:'',nama:j.nama,harga:+j.harga||0,hpp0:0,kategori:'Jasa',kemasan:(j.satuan||'kali'),satuan:j.satuan||'kali',barcode:'',jasa:true,aktif:aktifOf(j),minStok:0,ket:j.ket||''});
+  window.__jasaSku=k=>{if(typeof k!=='string'||!jasaIdRe.test(k))return undefined;const j=find(k);return j?pseudo(j):undefined};
+
+  /* ---------- riwayat ---------- */
+  const logAdd=(jasa,aksi,ch,via)=>{if(!Array.isArray(S.jasaLog))S.jasaLog=[];S.jasaLog.unshift({id:uid(),ts:new Date().toISOString(),user:who(),jasa:jasa.id,nama:jasa.nama,aksi,ch:ch||[],via:via||''});if(S.jasaLog.length>3000)S.jasaLog.length=3000};
+  const showV=(f,v)=>f==='harga'?rp(v):f==='aktif'?(v===false?'Nonaktif':'Aktif'):(v==null||v===''?'(kosong)':String(v));
+  const diff=(a,b)=>{const ch=[];JF.forEach(([f])=>{let x=a[f],y=b[f];if(f==='aktif'){x=x!==false;y=y!==false}else if(f==='harga'){x=R(x);y=R(y)}else{x=x==null?'':String(x);y=y==null?'':String(y)}if(x!==y)ch.push({f,lama:x,baru:y})});return ch};
+  const nextId=()=>{let n=S.jasa.length+1,id;do{id='JSA-'+String(n++).padStart(3,'0')}while(find(id));return id};
+  const dipakai=id=>S.docs.filter(d=>(d.items||[]).some(i=>i.sku===id)).length+S.jasaTrx.filter(t=>t.jasa===id).length;
+  const bolehUbah=()=>{if(typeof OL!=='undefined'&&OL.readonly){toast('Akun ini hanya bisa melihat data.',true);return false}if(typeof finOK==='function'&&!finOK()){toast('Peran ini tidak boleh mengubah data jasa.',true);return false}return true};
+
+  /* ---------- agar jasa bisa dipakai sebagai item (tanpa stok, tanpa HPP) ---------- */
+  const _der=derive;
+  derive=function(){
+    const r=_der.apply(this,arguments);
+    T(()=>{ensureGd();S.jasa.forEach(j=>{D.inv[j.id]={qty:1e9,val:0,avg:0};D.gud[j.id]={};S.gudang.forEach(g=>{D.gud[j.id][g.id]=1e9})})});
+    return r;
+  };
+  const _dl=skuDatalist;
+  skuDatalist=function(){const h=_dl();const add=S.jasa.filter(aktifOf).map(j=>`<option value="${esc(j.id)} — ${esc(j.nama)}"></option>`).join('');return h.replace('</datalist>',add+'</datalist>')};
+  const _ps=parseSku;
+  parseSku=function(v){const s=_ps.apply(this,arguments);if(s)return s;const q=(v||'').trim().toLowerCase();if(!q)return null;const j=S.jasa.find(x=>aktifOf(x)&&x.nama.toLowerCase()===q);return j?pseudo(j):null};
+
+  /* ---------- kasir: tombol Jasa & kartu Jasa ---------- */
+  const jasaCards=()=>{
+    const p=ui.pos,q=(p.q||'').trim().toLowerCase();
+    const l=S.jasa.filter(j=>aktifOf(j)&&(!q||(j.nama+' '+j.id+' '+(j.kategori||'')).toLowerCase().includes(q)));
+    return l.map(j=>{const inCart=p.cart.find(c=>c.sku===j.id);
+      return `<div class="pc"><span class="gb g-Lainnya">Jasa</span><div class="pi">${ic('gear')}</div><div class="nm" title="${esc(j.nama)}">${esc(j.nama)}</div><div class="sk">${esc(j.id)}${j.kategori?' · '+esc(j.kategori):''}</div><div class="pr">${rp(j.harga)} <small>/ ${esc(j.satuan||'kali')}</small></div><div class="st"><span>Tanpa stok</span><button class="add" data-act="pos-add" data-sku="${esc(j.id)}" aria-label="Tambah ${esc(j.nama)} ke keranjang">${inCart?'<b style="font-size:12px">'+inCart.qty+'</b>':ic('plus')}</button></div></div>`}).join('');
+  };
+  const _gh=gridHTML;
+  gridHTML=function(){
+    const p=ui.pos;
+    if(p.cat==='Jasa'){const h=jasaCards();return h||'<div class="empty" style="grid-column:1/-1">Belum ada jasa aktif. Tambahkan di menu Data Jasa.</div>'}
+    let h=_gh.apply(this,arguments);
+    if((p.q||'').trim()&&p.cat==='Semua'){const j=jasaCards();if(j){if(h.indexOf('class="empty"')>=0&&h.indexOf('<div class="pc">')<0)h='';h+=j}}
+    return h;
+  };
+  const chip=c=>`<button class="chip ${ui.pos&&ui.pos.cat==='Jasa'?'on':''}" data-act="pos-cat" data-c="Jasa">Jasa</button>`;
+  const _pp=PAGES.pos;
+  if(typeof _pp==='function')PAGES.pos=function(){
+    const r=_pp.apply(this,arguments);
+    T(()=>{if(r&&typeof r.html==='string'&&r.html.indexOf('data-c="Jasa"')<0)r.html=r.html.replace(/(<button[^>]*data-c="Semua"[^>]*>Semua<\/button>)/,'$1'+chip())});
+    return r;
+  };
+
+  /* ---------- jasa hanya untuk penjualan, bukan pembelian ---------- */
+  const _nfs=ACT['nf-sku'];
+  ACT['nf-sku']=function(t){
+    const s=parseSku(t.value);
+    if(s&&s.jasa&&!NF.jual){const i=+t.dataset.i;NF.items[i].sku='';toast('Jasa hanya untuk penjualan. Pembelian jasa dicatat lewat Catat Kas.',true);return nfR()}
+    return _nfs.apply(this,arguments);
+  };
+  const _nfsave=ACT['nf-save'];
+  ACT['nf-save']=function(){
+    if(!NF.jual&&NF.items.some(i=>i.sku&&jasaIdRe.test(i.sku)))return toast('Jasa tidak boleh ada di faktur pembelian.',true);
+    return _nfsave.apply(this,arguments);
+  };
+
+  /* ---------- catatan jasa dari menu Investasi & Jasa lama ---------- */
+  const _jsok=ACT['js-ok'];
+  if(_jsok)ACT['js-ok']=function(){const n=S.jasa.length;const r=_jsok.apply(this,arguments);T(()=>{if(S.jasa.length>n){const j=S.jasa[S.jasa.length-1];logAdd(j,'Dibuat',JF.filter(f=>f[0]==='nama'||f[0]==='harga').map(f=>({f:f[0],lama:'',baru:j[f[0]]})),'Menu Investasi & Jasa');commit()}});return r};
+
+  /* ---------- halaman Data Jasa ---------- */
+  const JXS={tab:'daftar',q:'',imp:null,hasil:null,fil:'aktif'};
+  const NORM=x=>String(x==null?'':x).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const COL=[['id',['id','id jasa','kode']],['nama',['nama jasa','nama']],['harga',['harga rp','harga','tarif','harga jual']],['satuan',['satuan']],['kategori',['kategori']],['aktif',['status','aktif']],['ket',['keterangan','catatan']]];
+  const ang=v=>{const s=String(v==null?'':v).trim().replace(/\s/g,'');if(!s)return NaN;let x=s.replace(/^rp\.?/i,'');if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(x))x=x.replace(/\./g,'').replace(',','.');else x=x.replace(',','.');return x===''?NaN:+x};
+  function tmpl(){
+    const rows=[['ID jasa','Nama jasa','Harga (Rp)','Satuan','Kategori','Status','Keterangan','Dipakai di (info)']];
+    S.jasa.slice().sort((a,b)=>a.id.localeCompare(b.id)).forEach(j=>rows.push([j.id,j.nama,R(j.harga),j.satuan||'',j.kategori||'',aktifOf(j)?'Aktif':'Nonaktif',j.ket||'',dipakai(j.id)+' transaksi']));
+    const pet=[['PETUNJUK DATA JASA'],[''],['1. Satu baris = satu jasa. Jasa tidak punya stok dan tidak punya HPP.'],['2. Ubah nama, harga, satuan, kategori, status (Aktif atau Nonaktif), atau keterangan.'],['3. Untuk jasa baru: kosongkan kolom ID, isi nama dan harga.'],['4. Sel kosong = tidak diubah. Tulis tanda minus - untuk mengosongkan satuan, kategori, atau keterangan.'],['5. Jasa yang tidak ada di file tidak dihapus. Menghapus dilakukan di aplikasi, dan hanya bila belum pernah dipakai.'],['6. Setelah disimpan, unggah di menu Data Jasa tab Excel. Anda melihat pratinjau dulu sebelum Terapkan. Harga baru tidak mengubah faktur lama.']];
+    return XL.build([{name:'Jasa',rows},{name:'Petunjuk',rows:pet}]);
+  }
+  function analisa(rows,file){
+    const out={file,baris:0,ubah:[],baru:[],err:[],sama:0};
+    let hi=-1;for(let i=0;i<Math.min(rows.length,15);i++){const j=(rows[i]||[]).map(NORM);if(j.some(x=>x==='nama jasa'||x==='nama')&&(j.includes('harga rp')||j.includes('harga'))){hi=i;break}}
+    if(hi<0){out.err.push({r:0,m:'Judul kolom tidak ditemukan. Pakai file hasil Unduh Excel dan jangan ubah baris judul.'});return out}
+    const hn=rows[hi].map(NORM),ix={};COL.forEach(c=>{const k=hn.findIndex(h=>c[1].includes(h));if(k>=0)ix[c[0]]=k});
+    const get=(r,k)=>ix[k]==null?'':String(r[ix[k]]==null?'':r[ix[k]]).trim();
+    const seenId=new Set(),seenNm=new Set();
+    for(let i=hi+1;i<rows.length;i++){
+      const r=rows[i],no=i+1;if(!r||r.every(x=>String(x==null?'':x).trim()===''))continue;
+      out.baris++;const err=m=>out.err.push({r:no,m});
+      const id=get(r,'id').toUpperCase(),nama=get(r,'nama'),hS=get(r,'harga'),sat=get(r,'satuan'),kat=get(r,'kategori'),aS=get(r,'aktif'),ket=get(r,'ket');
+      const v={},bad=[];
+      if(hS){const h=ang(hS);if(!(h>=0))bad.push('Harga harus angka 0 atau lebih');else v.harga=R(h)}
+      if(sat)v.satuan=sat==='-'?'':sat;
+      if(kat)v.kategori=kat==='-'?'':kat;
+      if(ket)v.ket=ket==='-'?'':ket;
+      if(aS){const a=NORM(aS);if(['aktif','ya','1','true'].includes(a))v.aktif=true;else if(['nonaktif','tidak','0','false','non aktif'].includes(a))v.aktif=false;else bad.push('Status harus Aktif atau Nonaktif')}
+      if(id){
+        const ex=find(id);if(!ex){err('ID "'+id+'" tidak dikenal. Kosongkan ID untuk jasa baru.');continue}
+        if(seenId.has(id)){err('ID '+id+' muncul dua kali');continue}seenId.add(id);
+        if(nama)v.nama=nama;
+        if(v.nama&&S.jasa.some(j=>j.id!==id&&j.nama.toLowerCase()===v.nama.toLowerCase()))bad.push('Nama sudah dipakai jasa lain');
+        if(bad.length){err(bad.join('; '));continue}
+        const ch=diff(ex,Object.assign({},ex,v));
+        if(ch.length)out.ubah.push({id,ch,v});else out.sama++;
+      }else{
+        if(!nama){err('Jasa baru wajib punya nama');continue}
+        if(!hS){err('Jasa baru wajib punya harga');continue}
+        if(S.jasa.some(j=>j.nama.toLowerCase()===nama.toLowerCase())){err('Nama "'+nama+'" sudah ada. Isi ID-nya bila ingin mengubah.');continue}
+        if(seenNm.has(nama.toLowerCase())){err('Nama "'+nama+'" muncul dua kali');continue}seenNm.add(nama.toLowerCase());
+        if(bad.length){err(bad.join('; '));continue}
+        out.baru.push({v:Object.assign({nama,harga:0,satuan:'kali',kategori:'',aktif:true,ket:''},v)});
+      }
+    }
+    return out;
+  }
+  const tabs=[['daftar','Daftar Jasa'],['excel','Edit lewat Excel'],['riwayat','Riwayat Perubahan']];
+  function daftarHtml(){
+    const q=JXS.q.trim().toLowerCase();
+    const l=S.jasa.filter(j=>(JXS.fil==='semua'||(JXS.fil==='aktif'?aktifOf(j):!aktifOf(j)))&&(!q||(j.nama+' '+j.id+' '+(j.kategori||'')).toLowerCase().includes(q)));
+    const can=!(typeof OL!=='undefined'&&OL.readonly)&&(typeof finOK!=='function'||finOK());
+    return `<div class="note" style="margin-bottom:10px">Jasa adalah item tanpa stok (contoh: jasa giling, sewa traktor, jasa semprot, angkut, konsultasi). Jasa bisa dipilih di Kasir (tombol <b>Jasa</b>) dan di Faktur Penjualan, tanpa mengurangi stok dan tanpa HPP. Pendapatannya ikut tercatat di Penjualan. Cara pemisahan di laporan keuangan sebaiknya Anda tanyakan ke akuntan.</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px"><div class="field" style="flex:2;min-width:200px"><label class="lbl" for="jx-q">Cari jasa</label><input class="in" id="jx-q" value="${esc(JXS.q)}" placeholder="Nama, ID, atau kategori" data-chg="jx-q"></div><div class="field"><label class="lbl" for="jx-fil">Tampilkan</label><select class="in" id="jx-fil" data-chg="jx-fil"><option value="aktif" ${JXS.fil==='aktif'?'selected':''}>Aktif</option><option value="nonaktif" ${JXS.fil==='nonaktif'?'selected':''}>Nonaktif</option><option value="semua" ${JXS.fil==='semua'?'selected':''}>Semua</option></select></div>${can?`<button class="btn pri" data-act="jx-new">${ic('plus')}Jasa Baru</button>`:''}</div>
+    ${l.length?`<div class="scroll"><table class="tbl"><thead><tr><th>ID</th><th>Nama jasa</th><th>Kategori</th><th>Satuan</th><th class="r">Harga</th><th>Status</th><th class="r">Dipakai</th><th></th></tr></thead><tbody>${l.map(j=>`<tr><td>${esc(j.id)}</td><td><b>${esc(j.nama)}</b>${j.ket?`<div class="small muted">${esc(j.ket)}</div>`:''}</td><td>${esc(j.kategori||'–')}</td><td>${esc(j.satuan||'kali')}</td><td class="r">${rp(j.harga)}</td><td>${aktifOf(j)?badge('ok','Aktif'):badge('warn','Nonaktif')}</td><td class="r">${dipakai(j.id)}</td><td>${can?`<button class="btn sm" data-act="jx-edit" data-id="${esc(j.id)}">Ubah</button> <button class="btn sm ghost" data-act="jx-del" data-id="${esc(j.id)}">Hapus</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Belum ada jasa di tampilan ini.</div>'}`;
+  }
+  function excelHtml(){
+    const im=JXS.imp,h=JXS.hasil;
+    let b='<div class="card"><h3 style="margin:0 0 6px">Ubah data jasa lewat Excel</h3><ol class="small" style="margin:0 0 10px 18px;padding:0"><li>Klik <b>Unduh Excel</b>.</li><li>Ubah nama, harga, satuan, kategori, status, atau tambah baris jasa baru (ID dikosongkan).</li><li>Klik <b>Pilih file Excel</b>. Anda melihat <b>pratinjau</b> dulu, belum ada yang berubah.</li><li>Klik <b>Terapkan</b> bila sudah benar. Semua perubahan tercatat di Riwayat.</li></ol><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="jx-dl">'+ic('doc')+'Unduh Excel</button><label class="btn" style="cursor:pointer">'+ic('doc')+'Pilih file Excel<input type="file" id="jx-file" accept=".xlsx" data-chg="jx-file" style="display:none"></label></div></div>';
+    if(h)b+='<div class="note" style="margin-top:10px;border-color:var(--green)"><b>Berhasil diterapkan</b> dari '+esc(h.file||'file')+': '+h.ubah+' jasa diubah, '+h.baru+' jasa baru. Lihat tab Riwayat Perubahan.</div>';
+    if(im){
+      b+='<div class="card" style="margin-top:10px"><h3 style="margin:0 0 6px">Pratinjau: '+esc(im.file||'')+'</h3><div class="grid g4" style="margin-bottom:10px">'+kpi('blue','doc','Baris terbaca',num(im.baris))+kpi('green','check','Jasa diubah',num(im.ubah.length))+kpi('amber','plus','Jasa baru',num(im.baru.length))+kpi('red','warn','Baris bermasalah',num(im.err.length))+'</div>';
+      if(im.ubah.length)b+='<h4 style="margin:8px 0 4px">Perubahan</h4><div class="scroll" style="max-height:34vh"><table class="tbl"><thead><tr><th>Jasa</th><th>Yang diubah</th><th>Dari</th><th>Menjadi</th></tr></thead><tbody>'+im.ubah.slice(0,200).map(u=>u.ch.map((c,i)=>'<tr><td>'+(i?'':esc(u.id+' · '+((find(u.id)||{}).nama||'')))+'</td><td>'+esc(JF.find(x=>x[0]===c.f)[1])+'</td><td>'+esc(showV(c.f,c.lama))+'</td><td><b>'+esc(showV(c.f,c.baru))+'</b></td></tr>').join('')).join('')+'</tbody></table></div>';
+      if(im.baru.length)b+='<h4 style="margin:10px 0 4px">Jasa baru</h4><div class="scroll" style="max-height:30vh"><table class="tbl"><thead><tr><th>Nama</th><th>Satuan</th><th class="r">Harga</th></tr></thead><tbody>'+im.baru.slice(0,150).map(x=>'<tr><td>'+esc(x.v.nama)+'</td><td>'+esc(x.v.satuan||'kali')+'</td><td class="r">'+rp(x.v.harga)+'</td></tr>').join('')+'</tbody></table></div>';
+      if(im.err.length)b+='<h4 style="margin:10px 0 4px;color:var(--red)">Baris bermasalah (dilewati)</h4><div class="small" style="max-height:20vh;overflow:auto">'+im.err.slice(0,80).map(e=>'Baris '+esc(String(e.r))+': '+esc(e.m)).join('<br>')+'</div>';
+      const tot=im.ubah.length+im.baru.length;
+      b+='<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" data-act="jx-apply" '+(tot?'':'disabled')+'>Terapkan '+(tot?tot+' perubahan':'')+'</button><button class="btn" data-act="jx-batal">Batal</button></div>'+(tot?'':'<div class="small muted" style="margin-top:6px">Tidak ada perubahan di file ini'+(im.sama?' ('+im.sama+' baris sama dengan data tersimpan)':'')+'.</div>')+'</div>';
+    }
+    return b;
+  }
+  function riwayatHtml(){
+    const L=(S.jasaLog||[]).slice(0,200);
+    if(!L.length)return '<div class="empty">Belum ada perubahan tercatat.</div>';
+    return `<div class="small muted" style="margin-bottom:6px">Menampilkan ${L.length} perubahan terakhir.</div><div class="scroll"><table class="tbl"><thead><tr><th>Waktu</th><th>Oleh</th><th>Jasa</th><th>Aksi</th><th>Rincian</th></tr></thead><tbody>${L.map(e=>`<tr><td>${esc(new Date(e.ts).toLocaleString('id-ID'))}</td><td>${esc(e.user)}</td><td>${esc(e.jasa)} · ${esc(e.nama||'')}</td><td>${esc(e.aksi)}${e.via?`<div class="small muted">${esc(e.via)}</div>`:''}</td><td class="small">${(e.ch||[]).map(c=>esc((JF.find(x=>x[0]===c.f)||[0,c.f])[1])+': '+(e.aksi==='Dibuat'?'<b>'+esc(showV(c.f,c.baru))+'</b>':esc(showV(c.f,c.lama))+' → <b>'+esc(showV(c.f,c.baru))+'</b>')).join('<br>')||'–'}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  PAGES.datajasa=()=>({title:'Data Jasa',sub:'Item jasa tanpa stok untuk Kasir dan Faktur Penjualan',right:'',html:'<div class="tabs" style="margin-bottom:12px">'+tabs.map(t=>'<button class="tab '+(JXS.tab===t[0]?'on':'')+'" data-act="jx-tab" data-t="'+t[0]+'">'+t[1]+(t[0]==='daftar'?' ('+S.jasa.length+')':'')+'</button>').join('')+'</div>'+(JXS.tab==='excel'?excelHtml():JXS.tab==='riwayat'?riwayatHtml():daftarHtml())});
+  T(()=>{const i=NAV.findIndex(n=>n[0]==='masterdata');if(!NAV.some(n=>n[0]==='datajasa'))NAV.splice(i>=0?i+1:NAV.length,0,['datajasa','Data Jasa','wallet'])});
+  T(()=>{if(typeof ROLE_PAGES!=='undefined'&&ROLE_PAGES.keuangan&&!ROLE_PAGES.keuangan.includes('datajasa'))ROLE_PAGES.keuangan.push('datajasa')});
+
+  ACT['jx-tab']=t=>{JXS.tab=t.dataset.t;if(location.hash!=='#datajasa')location.hash='#datajasa';else refresh()};
+  ACT['jx-q']=t=>{JXS.q=t.value;refresh()};
+  ACT['jx-fil']=t=>{JXS.fil=t.value;refresh()};
+  const form=j=>`<div class="row"><div class="field" style="flex:2"><label class="lbl" for="jx-nama">Nama jasa</label><input class="in" id="jx-nama" value="${esc(j.nama||'')}" placeholder="Contoh: Jasa giling padi"></div><div class="field"><label class="lbl" for="jx-harga">Harga (Rp)</label><input class="in" type="number" id="jx-harga" min="0" step="1" value="${j.harga!=null?R(j.harga):''}"></div></div>
+  <div class="row" style="margin-top:8px"><div class="field"><label class="lbl" for="jx-sat">Satuan</label><input class="in" id="jx-sat" list="jx-sats" value="${esc(j.satuan||'kali')}"><datalist id="jx-sats">${SATUAN.map(s=>`<option value="${s}"></option>`).join('')}</datalist></div><div class="field"><label class="lbl" for="jx-kat">Kategori</label><input class="in" id="jx-kat" value="${esc(j.kategori||'')}" placeholder="Opsional"></div><div class="field"><label class="lbl" for="jx-aktif">Status</label><select class="in" id="jx-aktif"><option value="1" ${aktifOf(j)?'selected':''}>Aktif</option><option value="0" ${aktifOf(j)?'':'selected'}>Nonaktif (tidak muncul di kasir)</option></select></div></div>
+  <div class="field" style="margin-top:8px"><label class="lbl" for="jx-ket">Keterangan</label><input class="in" id="jx-ket" value="${esc(j.ket||'')}" placeholder="Opsional"></div>`;
+  ACT['jx-new']=()=>{if(!bolehUbah())return;openModal('Jasa Baru',form({}),'<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="jx-save" data-id="">Simpan</button>','md')};
+  ACT['jx-edit']=t=>{if(!bolehUbah())return;const j=find(t.dataset.id);if(!j)return;openModal('Ubah Jasa · '+j.id,form(j)+'<div class="note" style="margin-top:8px">Perubahan harga tidak mengubah faktur yang sudah dibuat. Perubahan tercatat di Riwayat.</div>','<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="jx-save" data-id="'+esc(j.id)+'">Simpan</button>','md')};
+  ACT['jx-save']=t=>{
+    if(!bolehUbah())return;
+    const id=t.dataset.id,ex=id?find(id):null;
+    const nama=($('#jx-nama').value||'').trim(),h=$('#jx-harga').value;
+    if(!nama)return toast('Nama jasa wajib diisi',true);
+    if(h===''||!(+h>=0))return toast('Harga harus angka 0 atau lebih',true);
+    if(S.jasa.some(j=>(!ex||j.id!==ex.id)&&j.nama.toLowerCase()===nama.toLowerCase()))return toast('Nama jasa sudah ada',true);
+    const v={nama,harga:R(h),satuan:($('#jx-sat').value||'').trim()||'kali',kategori:($('#jx-kat').value||'').trim(),aktif:$('#jx-aktif').value!=='0',ket:($('#jx-ket').value||'').trim()};
+    const bak=JSON.stringify([S.jasa,S.jasaLog]);
+    if(ex){const ch=diff(ex,Object.assign({},ex,v));if(!ch.length){closeModal();return toast('Tidak ada yang berubah')}Object.assign(ex,v);logAdd(ex,'Diubah',ch)}
+    else{const j=Object.assign({id:nextId()},v);S.jasa.push(j);logAdd(j,'Dibuat',JF.map(([f])=>({f,lama:'',baru:j[f]})).filter(c=>c.baru!==''&&c.baru!=null))}
+    AUD('Data jasa',(ex?'Ubah ':'Tambah ')+(ex?ex.id:S.jasa[S.jasa.length-1].id)+' '+nama,ex?ex.id:S.jasa[S.jasa.length-1].id);
+    if(commit()===false){const b=JSON.parse(bak);S.jasa=b[0];S.jasaLog=b[1];return toast('Perubahan ditolak sistem',true)}
+    closeModal();refresh();toast('Jasa disimpan');
+  };
+  ACT['jx-del']=t=>{
+    if(!bolehUbah())return;const j=find(t.dataset.id);if(!j)return;const n=dipakai(j.id);
+    if(n>0)return openModal('Jasa sudah dipakai','<p><b>'+esc(j.nama)+'</b> sudah dipakai di '+n+' transaksi, jadi tidak bisa dihapus agar riwayat penjualan tetap utuh.</p><div class="note">Pilih <b>Nonaktif</b> lewat tombol Ubah. Jasa tidak muncul lagi di kasir, tapi transaksi lama tetap aman.</div>','<button class="btn" data-act="close">Tutup</button>','md');
+    openModal('Hapus jasa','<p>Hapus jasa <b>'+esc(j.nama)+'</b> ('+rp(j.harga)+')? Jasa ini belum pernah dipakai. Penghapusan tercatat di riwayat.</p>','<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="jx-del-ok" data-id="'+esc(j.id)+'">Ya, hapus</button>','md');
+  };
+  ACT['jx-del-ok']=t=>{
+    if(!bolehUbah())return;const i=S.jasa.findIndex(x=>x.id===t.dataset.id);if(i<0)return;const j=S.jasa[i];if(dipakai(j.id)>0)return toast('Jasa sudah dipakai, tidak bisa dihapus',true);
+    const bak=JSON.stringify([S.jasa,S.jasaLog]);
+    S.jasa.splice(i,1);logAdd(j,'Dihapus',JF.map(([f])=>({f,lama:j[f],baru:''})).filter(c=>c.lama!==''&&c.lama!=null).slice(0,2));AUD('Data jasa','Hapus '+j.id+' '+j.nama,j.id);
+    if(commit()===false){const b=JSON.parse(bak);S.jasa=b[0];S.jasaLog=b[1];return toast('Perubahan ditolak sistem',true)}
+    closeModal();refresh();toast('Jasa dihapus');
+  };
+  ACT['jx-dl']=()=>{try{XL.save(tmpl(),'IMAGRITAMA_Data_Jasa_'+stamp()+'.xlsx');toast('Excel diunduh. Cek folder Unduhan.')}catch(e){toast('Gagal: '+e.message,true)}};
+  ACT['jx-file']=async t=>{
+    const f=t.files&&t.files[0];if(!f)return;
+    if(!/\.xlsx$/i.test(f.name)){t.value='';return toast('Gunakan file .xlsx (hasil Unduh Excel).',true)}
+    try{const rows=await XL.read(await f.arrayBuffer());JXS.hasil=null;JXS.imp=analisa(rows,f.name);t.value='';refresh()}
+    catch(e){t.value='';toast('File tidak bisa dibaca: '+e.message,true)}
+  };
+  ACT['jx-batal']=()=>{JXS.imp=null;refresh()};
+  ACT['jx-apply']=()=>{
+    if(!bolehUbah())return;const im=JXS.imp;if(!im)return;
+    if(!im.ubah.length&&!im.baru.length)return toast('Tidak ada perubahan untuk diterapkan',true);
+    const bak=JSON.stringify([S.jasa,S.jasaLog]);
+    try{
+      const via='Excel: '+(im.file||'file');
+      im.ubah.forEach(u=>{const j=find(u.id);if(!j)return;const ch=diff(j,Object.assign({},j,u.v));if(!ch.length)return;Object.assign(j,u.v);logAdd(j,'Diubah',ch,via)});
+      im.baru.forEach(x=>{const j=Object.assign({id:nextId()},x.v);S.jasa.push(j);logAdd(j,'Dibuat',JF.map(([f])=>({f,lama:'',baru:j[f]})).filter(c=>c.baru!==''&&c.baru!=null),via)});
+      AUD('Data jasa diterapkan dari Excel',(im.file||'file')+': '+im.ubah.length+' diubah, '+im.baru.length+' baru','');
+      if(commit()===false){const b=JSON.parse(bak);S.jasa=b[0];S.jasaLog=b[1];return toast('Perubahan ditolak oleh sistem. Tidak ada yang berubah.',true)}
+      JXS.hasil={ubah:im.ubah.length,baru:im.baru.length,file:im.file};JXS.imp=null;refresh();toast('Data jasa diterapkan. Riwayat tercatat.');
+    }catch(e){try{const b=JSON.parse(bak);S.jasa=b[0];S.jasaLog=b[1]}catch(_){}toast('Gagal menerapkan: '+e.message+'. Data dikembalikan.',true)}
+  };
+
+  /* ---------- uji mandiri ---------- */
+  window.JASA={analisa,tmpl,pseudo,find,dipakai,state:JXS};
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
