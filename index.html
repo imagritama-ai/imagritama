@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2560"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2562"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -9045,7 +9045,7 @@ const ERODE={'2028-03':.08,'2029-01':.06,'2030-06':.10};
 const DISC={'2028-03':.01,'2030-06':.015};          // tekanan harga (poin margin)
 let priceDisc=0;
 /* ---------- data awal ---------- */
-S.jm=[];S.aset=S.aset||[];S.coa=S.coa||[];S.kas=[];S.docs=S.docs.filter(d=>d.cat==='Saldo awal (Excel)');
+S.jm=[];S.aset=S.aset||[];S.coa=S.coa||[];S.kas=[];S.docs=S.docs.filter(d=>d.cat==='Saldo awal (Excel)').map(d=>{if(d.status!=='BATAL')return d;d=Object.assign({},d);delete d.status;delete d.batalMasal;return d});
 const open=S.docs.slice();
 const sup={},qty={},cost={},price0={},pop={},lastSale={},ema={};
 const SKUS=S.sku.map(s=>({sku:s.sku,g:GRP[s.kategori]||'ph',cat:s.kategori,harga:s.harga,hpp0:s.hpp0||Math.round(s.harga*.85),nama:s.nama}));
@@ -12826,6 +12826,72 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
     document.addEventListener('click',e=>{const m=document.getElementById('simmenu');if(!m)return;if(e.target.closest('#simmenu [data-act]')||!e.target.closest('[data-act="sim-pilih"]'))setTimeout(closeM,0)},true);
     if(typeof OL!=='undefined'&&OL.sim)olStatus();
   }catch(e){try{console.error('[simbar]',e)}catch(_){}}
+})();
+
+/* ====== Simulasi 5 tahun: ikut menjalankan fitur Jasa (katalog, riwayat, penjualan jasa dengan piutang & pelunasan) ====== */
+(function(){
+  'use strict';
+  if(typeof window.simRun!=='function')return;
+  const _run=window.simRun;
+  const mb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const addD=(t,n)=>new Date(Date.parse(t+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+  const KAT=[
+    ['Jasa Semprot Lahan',45000,'ha','Alsintan',1.0],
+    ['Sewa Traktor',350000,'hari','Alsintan',.8],
+    ['Jasa Giling Padi',15000,'kuintal','Pengolahan',.7],
+    ['Jasa Angkut Hasil Panen',120000,'trip','Logistik',.6],
+    ['Konsultasi Tanam',75000,'kali','Konsultasi',.5],
+    ['Jasa Pasang Mulsa',60000,'ha','Alsintan',.4]
+  ];
+  window.simRun=function(cfg){
+    const r=_run.apply(this,arguments);
+    try{
+      const SC=(cfg&&cfg.skenario)||'B',R=mb(4242+SC.charCodeAt(0));
+      S.jasa=KAT.map((k,i)=>({id:'JSA-'+String(i+1).padStart(3,'0'),nama:k[0],harga:k[1],satuan:k[2],kategori:k[3],aktif:true,ket:'Data simulasi'}));
+      S.jasaLog=S.jasa.map(j=>({id:'jl-sim-'+j.id,ts:'2026-12-01T08:00:00.000Z',user:'Simulasi',jasa:j.id,nama:j.nama,aksi:'Dibuat',ch:[{f:'nama',lama:'',baru:j.nama},{f:'harga',lama:'',baru:j.harga}],via:'Simulasi 5 tahun'}));
+      // satu kali penyesuaian harga tiap awal tahun (inflasi 4%) tercatat di riwayat
+      const cust=S.mitra.filter(m=>m.jenis==='Pelanggan'&&m.id!=='CUS-0001');
+      const per=({A:5,B:10,D:14,E:20})[SC]||10;
+      let seq=0,idxP=1;const docs=[];
+      for(let y=2027;y<=2031;y++){
+        if(y>2027){idxP*=1.04;S.jasa.forEach(j=>{const base=KAT[+j.id.slice(4)-1][1],nw=Math.round(base*idxP/500)*500,old=j.harga;if(nw!==old){j.harga=nw;S.jasaLog.unshift({id:'jl-sim-'+y+j.id,ts:y+'-01-02T08:00:00.000Z',user:'Simulasi',jasa:j.id,nama:j.nama,aksi:'Diubah',ch:[{f:'harga',lama:old,baru:nw}],via:'Penyesuaian tahunan'})}})}
+        for(let mo=1;mo<=12;mo++){
+          const ym=y+'-'+String(mo).padStart(2,'0');
+          const season=[1.1,.9,1.2,1.3,.9,.8,.8,.9,1.1,1.2,1.3,1.2][mo-1];
+          const n=Math.round(per*(1+.18*(y-2027))*season*(.85+.3*R()));
+          for(let i=0;i<n;i++){
+            const day=1+Math.floor(R()*28),tgl=ym+'-'+String(day).padStart(2,'0');
+            if(tgl>'2031-12-31')continue;
+            const nl=1+(R()<.25?1:0),items=[];
+            for(let j=0;j<nl;j++){const k=S.jasa[Math.floor(Math.pow(R(),1.4)*S.jasa.length)];if(items.some(x=>x.sku===k.id))continue;const qty=k.satuan==='ha'?1+Math.floor(R()*4):k.satuan==='hari'?1+Math.floor(R()*3):k.satuan==='kuintal'?2+Math.floor(R()*18):1+Math.floor(R()*2);items.push({sku:k.id,qty,harga:k.harga})}
+            const total=Math.round(items.reduce((a,x)=>a+x.qty*x.harga,0));
+            const no='JJ-'+tgl.slice(2,4)+tgl.slice(5,7)+tgl.slice(8,10)+'-'+String(++seq).padStart(5,'0');
+            const d={no,jenis:'Jual',tgl,mitra:cust.length?cust[Math.floor(R()*cust.length)].id:'CUS-0001',items,diskon:{tipe:'%',nilai:0},metode:'Transfer',jt:null,bayar:[],kasir:'Kasir',cat:'Jasa'};
+            const u=R();
+            if(u<.62){d.metode=R()<.7?'Transfer':'QRIS';d.bayar=[{tgl,ket:'Pembayaran',nilai:total,metode:d.metode}]}
+            else{
+              d.metode='Tempo';d.jt=addD(tgl,21);
+              const lunas=addD(tgl,21+Math.floor(R()*30));
+              if(u<.95&&lunas<='2031-12-31')d.bayar=[{tgl:lunas,ket:'Pelunasan',nilai:total,metode:'Transfer'}];
+              else if(u<.95){/* jatuh tempo setelah akhir simulasi: tetap piutang */}
+              else{/* piutang macet: dibiarkan */}
+            }
+            docs.push(d);
+          }
+        }
+      }
+      S.docs.push(...docs);
+      /* biaya jasa (upah operator, BBM, perawatan alat) dan PPh final 0,5% atas omzet jasa; tanpa ini margin jasa terlihat 100% */
+      const byYm={};docs.forEach(d=>{const t=d.items.reduce((x,i)=>x+i.qty*i.harga,0);byYm[d.tgl.slice(0,7)]=(byYm[d.tgl.slice(0,7)]||0)+t});
+      S.kas=S.kas||[];
+      Object.keys(byYm).sort().forEach(ym=>{const t=byYm[ym],tg=ym+'-28';
+        S.kas.push({id:'K-JS-'+ym+'-1',tgl:tg,tipe:'beban',arah:'keluar',nilai:Math.round(t*.45),metode:'Transfer',ket:'Upah operator, BBM & perawatan alat (jasa)'});
+        S.kas.push({id:'K-JS-'+ym+'-2',tgl:tg,tipe:'pajak',arah:'keluar',nilai:Math.round(t*.005),metode:'Transfer',ket:'PPh final 0,5% omzet jasa masa '+ym})});
+      r.jasaFaktur=docs.length;r.jasaOmzet=docs.reduce((a,d)=>a+d.items.reduce((s,x)=>s+x.qty*x.harga,0),0);
+      derive();
+    }catch(e){try{console.error('[simjasa]',e)}catch(_){}r.jasaErr=String(e)}
+    return r;
+  };
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
