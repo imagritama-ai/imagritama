@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2556"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2557"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -12620,7 +12620,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   const _gh=gridHTML;
   gridHTML=function(){
     const p=ui.pos;
-    if(p.cat==='Jasa'){const h=jasaCards();return h||'<div class="empty" style="grid-column:1/-1">Belum ada jasa aktif. Tambahkan di menu Data Jasa.</div>'}
+    if(p.cat==='Jasa'){const h=jasaCards();return h||'<div class="empty" style="grid-column:1/-1">Belum ada jasa aktif. Tambahkan di menu Barang & Jasa → Jasa.</div>'}
     let h=_gh.apply(this,arguments);
     if((p.q||'').trim()&&p.cat==='Semua'){const j=jasaCards();if(j){if(h.indexOf('class="empty"')>=0&&h.indexOf('<div class="pc">')<0)h='';h+=j}}
     return h;
@@ -12651,14 +12651,14 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   if(_jsok)ACT['js-ok']=function(){const n=S.jasa.length;const r=_jsok.apply(this,arguments);T(()=>{if(S.jasa.length>n){const j=S.jasa[S.jasa.length-1];logAdd(j,'Dibuat',JF.filter(f=>f[0]==='nama'||f[0]==='harga').map(f=>({f:f[0],lama:'',baru:j[f[0]]})),'Menu Investasi & Jasa');commit()}});return r};
 
   /* ---------- halaman Data Jasa ---------- */
-  const JXS={tab:'daftar',q:'',imp:null,hasil:null,fil:'aktif'};
+  const JXS={top:'barang',tab:'daftar',q:'',imp:null,hasil:null,fil:'aktif'};
   const NORM=x=>String(x==null?'':x).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const COL=[['id',['id','id jasa','kode']],['nama',['nama jasa','nama']],['harga',['harga rp','harga','tarif','harga jual']],['satuan',['satuan']],['kategori',['kategori']],['aktif',['status','aktif']],['ket',['keterangan','catatan']]];
   const ang=v=>{const s=String(v==null?'':v).trim().replace(/\s/g,'');if(!s)return NaN;let x=s.replace(/^rp\.?/i,'');if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(x))x=x.replace(/\./g,'').replace(',','.');else x=x.replace(',','.');return x===''?NaN:+x};
   function tmpl(){
     const rows=[['ID jasa','Nama jasa','Harga (Rp)','Satuan','Kategori','Status','Keterangan','Dipakai di (info)']];
     S.jasa.slice().sort((a,b)=>a.id.localeCompare(b.id)).forEach(j=>rows.push([j.id,j.nama,R(j.harga),j.satuan||'',j.kategori||'',aktifOf(j)?'Aktif':'Nonaktif',j.ket||'',dipakai(j.id)+' transaksi']));
-    const pet=[['PETUNJUK DATA JASA'],[''],['1. Satu baris = satu jasa. Jasa tidak punya stok dan tidak punya HPP.'],['2. Ubah nama, harga, satuan, kategori, status (Aktif atau Nonaktif), atau keterangan.'],['3. Untuk jasa baru: kosongkan kolom ID, isi nama dan harga.'],['4. Sel kosong = tidak diubah. Tulis tanda minus - untuk mengosongkan satuan, kategori, atau keterangan.'],['5. Jasa yang tidak ada di file tidak dihapus. Menghapus dilakukan di aplikasi, dan hanya bila belum pernah dipakai.'],['6. Setelah disimpan, unggah di menu Data Jasa tab Excel. Anda melihat pratinjau dulu sebelum Terapkan. Harga baru tidak mengubah faktur lama.']];
+    const pet=[['PETUNJUK DATA JASA'],[''],['1. Satu baris = satu jasa. Jasa tidak punya stok dan tidak punya HPP.'],['2. Ubah nama, harga, satuan, kategori, status (Aktif atau Nonaktif), atau keterangan.'],['3. Untuk jasa baru: kosongkan kolom ID, isi nama dan harga.'],['4. Sel kosong = tidak diubah. Tulis tanda minus - untuk mengosongkan satuan, kategori, atau keterangan.'],['5. Jasa yang tidak ada di file tidak dihapus. Menghapus dilakukan di aplikasi, dan hanya bila belum pernah dipakai.'],['6. Setelah disimpan, unggah di menu Barang & Jasa, tab Jasa → Edit lewat Excel. Anda melihat pratinjau dulu sebelum Terapkan. Harga baru tidak mengubah faktur lama.']];
     return XL.build([{name:'Jasa',rows},{name:'Petunjuk',rows:pet}]);
   }
   function analisa(rows,file){
@@ -12725,11 +12725,20 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
     if(!L.length)return '<div class="empty">Belum ada perubahan tercatat.</div>';
     return `<div class="small muted" style="margin-bottom:6px">Menampilkan ${L.length} perubahan terakhir.</div><div class="scroll"><table class="tbl"><thead><tr><th>Waktu</th><th>Oleh</th><th>Jasa</th><th>Aksi</th><th>Rincian</th></tr></thead><tbody>${L.map(e=>`<tr><td>${esc(new Date(e.ts).toLocaleString('id-ID'))}</td><td>${esc(e.user)}</td><td>${esc(e.jasa)} · ${esc(e.nama||'')}</td><td>${esc(e.aksi)}${e.via?`<div class="small muted">${esc(e.via)}</div>`:''}</td><td class="small">${(e.ch||[]).map(c=>esc((JF.find(x=>x[0]===c.f)||[0,c.f])[1])+': '+(e.aksi==='Dibuat'?'<b>'+esc(showV(c.f,c.baru))+'</b>':esc(showV(c.f,c.lama))+' → <b>'+esc(showV(c.f,c.baru))+'</b>')).join('<br>')||'–'}</td></tr>`).join('')}</tbody></table></div>`;
   }
-  PAGES.datajasa=()=>({title:'Data Jasa',sub:'Item jasa tanpa stok untuk Kasir dan Faktur Penjualan',right:'',html:'<div class="tabs" style="margin-bottom:12px">'+tabs.map(t=>'<button class="tab '+(JXS.tab===t[0]?'on':'')+'" data-act="jx-tab" data-t="'+t[0]+'">'+t[1]+(t[0]==='daftar'?' ('+S.jasa.length+')':'')+'</button>').join('')+'</div>'+(JXS.tab==='excel'?excelHtml():JXS.tab==='riwayat'?riwayatHtml():daftarHtml())});
-  T(()=>{const i=NAV.findIndex(n=>n[0]==='masterdata');if(!NAV.some(n=>n[0]==='datajasa'))NAV.splice(i>=0?i+1:NAV.length,0,['datajasa','Data Jasa','wallet'])});
-  T(()=>{if(typeof ROLE_PAGES!=='undefined'&&ROLE_PAGES.keuangan&&!ROLE_PAGES.keuangan.includes('datajasa'))ROLE_PAGES.keuangan.push('datajasa')});
+  const jasaBody=()=>'<div class="tabs" style="margin-bottom:12px">'+tabs.map(t=>'<button class="tab '+(JXS.tab===t[0]?'on':'')+'" data-act="jx-tab" data-t="'+t[0]+'">'+t[1]+(t[0]==='daftar'?' ('+S.jasa.length+')':'')+'</button>').join('')+'</div>'+(JXS.tab==='excel'?excelHtml():JXS.tab==='riwayat'?riwayatHtml():daftarHtml());
+  const switchBar=()=>'<div class="tabs" style="margin-bottom:12px"><button class="tab '+(JXS.top==='jasa'?'':'on')+'" data-act="jx-top" data-t="barang">'+ic('box')+' Barang</button><button class="tab '+(JXS.top==='jasa'?'on':'')+'" data-act="jx-top" data-t="jasa">'+ic('gear')+' Jasa ('+S.jasa.length+')</button></div>';
+  const _md=PAGES.masterdata;
+  PAGES.masterdata=function(){
+    const p=_md.apply(this,arguments);
+    if(JXS.top==='jasa')return {title:'Barang & Jasa',sub:'Jasa: item tanpa stok untuk Kasir dan Faktur Penjualan',right:'',html:switchBar()+jasaBody()};
+    p.title='Barang & Jasa';p.html=switchBar()+p.html;return p;
+  };
+  PAGES.datajasa=()=>{JXS.top='jasa';return PAGES.masterdata()};
+  ACT['jx-top']=t=>{JXS.top=t.dataset.t==='jasa'?'jasa':'barang';if(location.hash!=='#masterdata')location.hash='#masterdata';else refresh()};
+  T(()=>{const n=NAV.find(n=>n[0]==='masterdata');if(n)n[1]='Barang & Jasa'});
+  
 
-  ACT['jx-tab']=t=>{JXS.tab=t.dataset.t;if(location.hash!=='#datajasa')location.hash='#datajasa';else refresh()};
+  ACT['jx-tab']=t=>{JXS.tab=t.dataset.t;JXS.top='jasa';if(location.hash!=='#masterdata')location.hash='#masterdata';else refresh()};
   ACT['jx-q']=t=>{JXS.q=t.value;refresh()};
   ACT['jx-fil']=t=>{JXS.fil=t.value;refresh()};
   const form=j=>`<div class="row"><div class="field" style="flex:2"><label class="lbl" for="jx-nama">Nama jasa</label><input class="in" id="jx-nama" value="${esc(j.nama||'')}" placeholder="Contoh: Jasa giling padi"></div><div class="field"><label class="lbl" for="jx-harga">Harga (Rp)</label><input class="in" type="number" id="jx-harga" min="0" step="1" value="${j.harga!=null?R(j.harga):''}"></div></div>
