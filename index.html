@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2564"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2565"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -1419,12 +1419,12 @@ window.__TC={};
 function trendPro(){
   const fin=finOK();let met=ui.tc.met;if(!fin&&(met==='lk'||met==='omzet+lk'||met==='mar'))met='omzet';
   const p=ui.period,gsel=ui.tc.gran,f0=perFrom(p),t0=perTo(p);
-  let g=gsel;if(g==='auto'){let f=f0,t=t0;if(!f||t==='9999-12-31'){const s=trendSeries(p,'month');f=s.f;t=s.t}g=f?autoGran(f,t):'month'}
+  let g=gsel;if(g==='auto')g=autoGranP(p);
   const cur=trendSeries(p,g),cp=perShift(),cmp=cp?trendSeries(cp,g):null;
   const rows=cur.rows;
   const seg=(o,k,list,val)=>`<div class="seg" role="group">${list.map(([v,l])=>`<button class="${val===v?'on':''}" data-act="ui-set" data-o="${o}" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const metList=[['omzet','Omzet']].concat(fin?[['lk','Laba kotor'],['omzet+lk','Omzet & Laba'],['mar','Margin']]:[]).concat([['trx','Transaksi']]);
-  const ctl=`<div class="ctl">${seg('tc','met',metList,met)}${seg('tc','gran',[['auto','Otomatis'],['day','Harian'],['week','Mingguan'],['month','Bulanan'],['year','Tahunan']],gsel)}</div>`;
+  const ctl=`<div class="ctl">${seg('tc','met',metList,met)}${seg('tc','gran',[['auto','Otomatis'],['hour','Per Jam'],['day','Harian'],['week','Mingguan'],['month','Bulanan'],['year','Tahunan']],gsel)}</div>`;
   if(!rows.length||!rows.some(r=>r.o||r.n))return `<div class="card tcard"><h3>Tren Penjualan</h3>${ctl}<div class="empty">Belum ada penjualan pada periode ini.</div></div>`;
   const W=760,H=300,L=58,R=metList&&met==='mar'?46:16,T=18,B=34,w=W-L-R,h=H-T-B,n=rows.length;
   const val=(r,m)=>m==='omzet'?r.o:m==='lk'?r.lk:m==='mar'?r.mar:r.n;
@@ -1449,7 +1449,7 @@ function trendPro(){
   const ctot=cmp?cmp.rows.reduce((a,r)=>({o:a.o+r.o,lk:a.lk+r.lk,n:a.n+r.n}),{o:0,lk:0,n:0}):null;
   const dl=(a,b)=>!ctot||!b?'':` <span class="${a>=b?'up':'dn'}">${a>=b?'▲':'▼'} ${b?Math.abs((a-b)/b*100).toFixed(1).replace('.',','):'–'}%</span>`;
   const sum3=`<div class="tsum"><div><span>Total omzet</span><b>${rp(tot.o)}</b>${dl(tot.o,ctot&&ctot.o)}</div>${fin?`<div><span>Laba kotor</span><b>${rp(tot.lk)}</b>${dl(tot.lk,ctot&&ctot.lk)}</div><div><span>Margin</span><b>${tot.o?(tot.lk/tot.o*100).toFixed(1).replace('.',','):'0'}%</b></div>`:''}<div><span>Transaksi</span><b>${num(tot.n)}</b>${dl(tot.n,ctot&&ctot.n)}</div></div>`;
-  const leg=`<div class="legend">${mets.map(m=>`<span><i style="background:${colors[m]}"></i>${m==='omzet'?'Omzet':m==='lk'?'Laba kotor':m==='mar'?'Margin %':'Transaksi'}</span>`).join('')}${cmp?`<span><i style="background:#9aa7bd"></i>${ui.cmp==='yoy'?'Tahun lalu':'Periode sebelumnya'} (${esc(perShort(cp))})</span>`:''}<span class="muted">per ${{day:'hari',week:'minggu',month:'bulan',year:'tahun'}[g]}</span></div>`;
+  const leg=`<div class="legend">${mets.map(m=>`<span><i style="background:${colors[m]}"></i>${m==='omzet'?'Omzet':m==='lk'?'Laba kotor':m==='mar'?'Margin %':'Transaksi'}</span>`).join('')}${cmp?`<span><i style="background:#9aa7bd"></i>${ui.cmp==='yoy'?'Tahun lalu':'Periode sebelumnya'} (${esc(perShort(cp))})</span>`:''}<span class="muted">per ${{hour:'jam',day:'hari',week:'minggu',month:'bulan',year:'tahun'}[g]}</span></div>`;
   return `<div class="card tcard"><h3>Tren Penjualan · ${esc(perLabel())}</h3>${ctl}${sum3}<div class="tcx" id="tcx" style="position:relative">${s}<div class="ttip" id="ttip" style="display:none"></div></div>${leg}</div>`;
 }
 function tcMove(e){
@@ -13081,6 +13081,95 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
     return r;
   };
   window.JAMRAMAI={hit,widget,SAL};
+})();
+
+/* ===== Urutan Dashboard: ... Prakiraan Kas, Jam Ramai, lalu Peringatan Stok Menipis paling bawah ===== */
+(function(){
+  const tail=['prakiraan','jamramai','menipis'];
+  // urutan bawaan (daftar widget)
+  try{const keep=tail.map(id=>WREG.find(w=>w.id===id)).filter(Boolean);tail.forEach(id=>{const i=WREG.findIndex(w=>w.id===id);if(i>=0)WREG.splice(i,1)});keep.forEach(w=>WREG.push(w))}catch(e){}
+  // susunan yang sudah tersimpan di perangkat: dirapikan satu kali
+  try{
+    if(!localStorage.getItem('imagritama_urut_v2')){
+      const on=WST.on;
+      const rest=on.filter(i=>!tail.includes(i));
+      const t=tail.filter(i=>on.includes(i));
+      WST.on=rest.concat(t);
+      wSave();localStorage.setItem('imagritama_urut_v2','1');
+    }
+  }catch(e){}
+
+  /* ===== Susunan widget disimpan per akun di data aplikasi (ikut ke semua perangkat) ===== */
+  (function(){
+    let siap=false;
+    const kunci=()=>{try{return (OL&&OL.sess&&OL.sess.email)||'lokal'}catch(e){return 'lokal'}};
+    const salin=o=>JSON.parse(JSON.stringify(o));
+    const _ws=wSave;
+    wSave=function(){
+      _ws.apply(this,arguments);
+      if(!siap)return;
+      try{S.settings.wlayout=S.settings.wlayout||{};S.settings.wlayout[kunci()]=salin(WST);commit()}catch(e){}
+    };
+    const _wg=wGrid;
+    wGrid=function(){
+      try{
+        const k=kunci();S.settings.wlayout=S.settings.wlayout||{};
+        const srv=S.settings.wlayout[k];
+        if(srv&&Array.isArray(srv.on)){
+          if(JSON.stringify(srv)!==JSON.stringify(WST)){WST=salin(srv);WST.on=WST.on.filter(i=>WBY[i]);WST.sz=WST.sz||{};try{localStorage.setItem(WKEY,JSON.stringify(WST))}catch(e){}}
+        }else if(!OL.sim){
+          // belum ada susunan di akun ini: simpan susunan perangkat ini sebagai susunan akun
+          S.settings.wlayout[k]=salin(WST);try{commit()}catch(e){}
+        }
+        siap=true;
+      }catch(e){}
+      return _wg.apply(this,arguments);
+    };
+    window.WLAYOUT={kunci,salin};
+  })();
+  window.DASHURUT={tail};
+})();
+
+/* ===== Tren Penjualan (menu Penjualan): "Otomatis" mengikuti Periode + tambah tampilan per jam ===== */
+(function(){
+  function autoGranP(p){
+    const k=perKind(p);
+    if(k==='all'){
+      let mn='9999',mx='0000';for(const d of S.docs)if(d.jenis==='Jual'&&d.status!=='BATAL'){if(d.tgl<mn)mn=d.tgl;if(d.tgl>mx)mx=d.tgl}
+      return mn!=='9999'&&mn.slice(0,4)!==mx.slice(0,4)?'year':'month'; // satu tahun data saja: per bulan agar grafik berarti
+    }
+    if(k==='year')return 'month';
+    if(k==='month')return 'day';
+    const f=perFrom(p),t=perTo(p),n=diffDays(t,f)+1;
+    return n<=1?'hour':n<=31?'day':n<=120?'week':n<=800?'month':'year';
+  }
+  window.autoGranP=autoGranP;
+  const _ts=trendSeries;
+  trendSeries=function(p,g,fixed){
+    if(g!=='hour')return _ts.apply(this,arguments);
+    const f=perFrom(p),t=perTo(p),day=f&&f===t?f:(f||t);
+    const rows=Array.from({length:24},(_,h)=>({k:String(h).padStart(2,'0'),label:String(h).padStart(2,'0')+'.00',o:0,h:0,n:0}));
+    let tanpaJam=0;
+    for(const d of S.docs){
+      if(d.status==='BATAL'||(d.jenis!=='Jual'&&d.jenis!=='RetJual'))continue;
+      if(!f||d.tgl<f||d.tgl>t)continue;
+      const r=D.doc[d.no];if(!r)continue;
+      let h=-1;if(d.ts){const x=new Date(d.ts);if(!isNaN(x))h=x.getHours()}
+      if(h<0){tanpaJam++;continue}
+      const b=rows[h];if(d.jenis==='Jual'){b.o+=r.total;b.h+=r.hpp;b.n++}else{b.o-=r.total;b.h-=r.hpp}
+    }
+    rows.forEach(r=>{r.lk=r.o-r.h;r.mar=r.o>0?r.lk/r.o*100:0});
+    return {g,rows,f,t,tanpaJam};
+  };
+  const _tp=trendPro;
+  trendPro=function(){
+    let h=_tp.apply(this,arguments);
+    try{
+      const p=ui.period;let g=ui.tc.gran;if(g==='auto')g=autoGranP(p);
+      if(g==='hour'){const s=trendSeries(p,'hour');if(s.tanpaJam)h=h.replace(/<\/div>\s*$/,`<div class="small muted" style="margin:6px 2px 0">${s.tanpaJam} transaksi tanpa catatan jam (faktur lama/impor) tidak tampil di grafik per jam, sehingga total di atas bisa lebih kecil dari total hari itu.</div></div>`)}
+    }catch(e){}
+    return h;
+  };
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
