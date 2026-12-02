@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2558"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2559"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -12799,22 +12799,31 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   window.JASA={analisa,tmpl,pseudo,find,dipakai,state:JXS};
 })();
 
-/* ====== Mode Simulasi: spanduk bawah dihilangkan; tombol keluar & ulangi dipindah ke pojok kanan atas ====== */
+/* ====== Mode Simulasi: spanduk bawah dihilangkan; satu tombol "Simulasi" di pojok kanan atas berisi menu Ulangi / Keluar ====== */
 (function(){
   'use strict';
   try{
-    if(!document.getElementById('simbar-css')){const st=document.createElement('style');st.id='simbar-css';st.textContent='#simbar{display:none!important}.olchip.sim{background:#ffc247!important;color:#3d2a00!important;border-color:#e0a800!important}.olsimbtn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;min-height:38px;background:#ffc247;color:#3d2a00}.olsimbtn.alt{background:#fff;color:var(--navy)}';document.head.appendChild(st)}
+    if(!document.getElementById('simbar-css')){const st=document.createElement('style');st.id='simbar-css';st.textContent='#simbar{display:none!important}.olsimbtn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;min-height:38px;background:#ffc247;color:#3d2a00}#simmenu{position:fixed;top:54px;right:12px;z-index:950;background:#fff;border:1px solid #e0a800;border-radius:10px;box-shadow:0 8px 24px #0003;padding:6px;min-width:230px}#simmenu .sm-i{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:10px 12px;font:inherit;font-weight:700;color:#1b2a41;cursor:pointer}#simmenu .sm-i:hover{background:#fff3cd}#simmenu small{display:block;padding:6px 12px 4px;color:#6b5a2a;font-size:11px}';document.head.appendChild(st)}
+    const closeM=()=>{const m=document.getElementById('simmenu');if(m)m.remove()};
     const _os=olStatus;
     olStatus=function(){
       const r=_os.apply(this,arguments);
       try{const b=document.getElementById('olbar');
+        if(!OL.sim)closeM();
         if(b&&OL.sim&&OL.sess&&!b.querySelector('.olsimbtn')){
-          const w=document.createElement('span');w.style.cssText='display:inline-flex;gap:6px;align-items:center';
-          w.innerHTML='<button class="olsimbtn alt" data-act="sim-reset" title="Ulangi simulasi dari awal">Ulangi</button><button class="olsimbtn" data-act="sim-keluar" aria-label="Keluar dari Mode Simulasi">Keluar simulasi</button>';
-          const chip=b.querySelector('.olchip');if(chip&&chip.nextSibling)b.insertBefore(w,chip.nextSibling);else b.appendChild(w);
+          const chip=b.querySelector('.olchip');
+          const w=document.createElement('button');w.className='olsimbtn';w.setAttribute('data-act','sim-pilih');w.setAttribute('aria-haspopup','menu');w.title='Simulasi tidak disimpan. Klik untuk Ulangi atau Keluar.';w.textContent='Simulasi ▾';
+          if(chip){chip.style.display='none';b.insertBefore(w,chip.nextSibling)}else b.appendChild(w);
         }}catch(e){}
       return r;
     };
+    ACT['sim-pilih']=()=>{
+      if(document.getElementById('simmenu'))return closeM();
+      const m=document.createElement('div');m.id='simmenu';m.setAttribute('role','menu');
+      m.innerHTML='<small>Data latihan. Tidak tersimpan ke server.</small><button class="sm-i" role="menuitem" data-act="sim-reset">Ulangi dari awal</button><button class="sm-i" role="menuitem" data-act="sim-keluar">Keluar simulasi</button>';
+      document.body.appendChild(m);
+    };
+    document.addEventListener('click',e=>{const m=document.getElementById('simmenu');if(!m)return;if(e.target.closest('#simmenu [data-act]')||!e.target.closest('[data-act="sim-pilih"]'))setTimeout(closeM,0)},true);
     if(typeof OL!=='undefined'&&OL.sim)olStatus();
   }catch(e){try{console.error('[simbar]',e)}catch(_){}}
 })();
