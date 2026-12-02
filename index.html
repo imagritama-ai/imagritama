@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2549"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2550"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -12106,6 +12106,150 @@ ACT['kv-daftar']=()=>{
    +L.map(x=>'<tr><td><b>'+esc(x.p.nama)+'</b><div class="small muted">'+esc(x.p.id)+'</div></td><td class="small">'+esc(x.p.kategori)+'</td><td class="r">'+nd(x.stok)+'</td><td class="small">'+esc(x.p.target||'–')+'</td><td class="small">'+esc(x.tan||'–')+'</td><td>'+(x.st==='draf'?badge('warn','Draf'):badge('mute','Kosong'))+'</td><td><button class="btn sm" data-act="spek-edit" data-pid="'+esc(x.p.id)+'">Isi</button></td></tr>').join('')
    +'</tbody></table></div>','<button class="btn pri" data-act="close">Tutup</button>','lg');
 };
+
+/* ====== STRATEGIC INTELLIGENCE & SIMULATION CENTER (tahap 1-2): data dasar + mesin hitung target. Tidak menulis transaksi toko. ====== */
+;(function(){
+'use strict';
+var REF='Master Development v1.0 (29 Nov 2026)';
+/* ---------- data dasar (semua angka rujukan = REFERENCE/ASSUMPTION, bukan fakta lapangan) ---------- */
+var DESA_SEED=[
+['Sekampung Udik','Sidorejo',14.24,8],['Sekampung Udik','Pugung Raharjo',8.65,3],['Sekampung Udik','Sindang Anom',7.95,1],['Sekampung Udik','Brawijaya',6.96,null],['Sekampung Udik','Gunung Sugih Besar',6.41,null],['Sekampung Udik','Gunung Pasir Jaya',6.35,null],['Sekampung Udik','Bauh Gunung Sari',5.14,null],['Sekampung Udik','Purwokencono',5.08,null],['Sekampung Udik','Mengandung Sari',4.92,null],['Sekampung Udik','Gunung Agung',4.88,null],['Sekampung Udik','Bojong',4.12,null],['Sekampung Udik','Banjar Agung',4.04,null],['Sekampung Udik','Bumi Mulyo',3.42,null],['Sekampung Udik','Toba',2.37,null],['Sekampung Udik','Gunung Mulyo',1.01,null],
+['Marga Sekampung','Giri Mulyo',10.01,3],['Marga Sekampung','Bungkuk',5.80,1],['Marga Sekampung','Peniangan',4.89,null],['Marga Sekampung','Gunung Mas',3.75,1],['Marga Sekampung','Gunung Raya',3.30,1],['Marga Sekampung','Batu Badak',3.14,null],['Marga Sekampung','Purwosari',2.72,null],['Marga Sekampung','Bukit Raya',1.50,null],
+['Bandar Sribhawono','Bandar Agung',19.91,4],['Bandar Sribhawono','Sribhawono',11.00,1],['Bandar Sribhawono','Sadar Sriwijaya',8.61,1],['Bandar Sribhawono','Srimenanti',7.36,null],['Bandar Sribhawono','Sripendowo',6.39,null],['Bandar Sribhawono','Mekar Jaya',2.99,null],['Bandar Sribhawono','Waringin Jaya',2.76,null]];
+/* jagung 2023 Bandar Sribhawono: petani, luas panen (ha) */
+var JAGUNG={'Bandar Agung':[2483,3613.5],'Sadar Sriwijaya':[970,1300.5],'Sripendowo':[616,925],'Sribhawono':[415,600],'Mekar Jaya':[420,575],'Waringin Jaya':[211,325],'Srimenanti':[145,150]};
+var KEC_SEED=[
+{nama:'Sekampung Udik',desa:15,rtup:17110,panenJagungHa:16541,prodJagungTon:92348,toko:12},
+{nama:'Marga Sekampung',desa:8,rtup:7019,panenJagungHa:17260,prodJagungTon:98382,toko:6},
+{nama:'Bandar Sribhawono',desa:7,rtup:11806,panenJagungHa:18537,prodJagungTon:107737,toko:7}];
+var SKEN={Konservatif:[20,30,40,50,60,75],Moderat:[30,45,65,85,110,140],Agresif:[40,65,100,150,200,250]};
+var STOK_AGR=[35,37,42,50,63,75];
+function M(s,sumber){return {s:s,sumber:sumber||REF,tahun:2026,ver:1}}
+function seed(){
+  return {v:1,upd:todayISO(),
+    cfg:{hariBuka:26,margin:0.10,varBiaya:0.02,bebanTetap:3000000,kasAwal:10000000,stokAwal:35000000,pembukaan:5000000,kasMin:8000000,kasIdeal:10000000,stokHari:10,modal:null,
+      meta:{hariBuka:M('ASSUMPTION'),margin:M('ASSUMPTION'),varBiaya:M('ASSUMPTION'),bebanTetap:M('ASSUMPTION'),kasAwal:M('ASSUMPTION'),stokAwal:M('ASSUMPTION'),pembukaan:M('ASSUMPTION'),kasMin:M('ASSUMPTION','Aturan awal, bisa diubah'),kasIdeal:M('ASSUMPTION','Aturan awal, bisa diubah'),stokHari:M('ASSUMPTION'),modal:M('ASSUMPTION','Fleksibel: diisi pemilik / hasil analisis')}},
+    kec:KEC_SEED.map(function(k){return Object.assign({id:'KEC-'+k.nama.replace(/\s+/g,'-').toUpperCase(),meta:M('REFERENCE')},k)}),
+    desa:DESA_SEED.map(function(d,i){var j=JAGUNG[d[1]]&&d[0]==='Bandar Sribhawono'?JAGUNG[d[1]]:null;return {id:'DS-'+('0'+(i+1)).slice(-2),kec:d[0],nama:d[1],pasarModelMilyar:d[2],tokoTerdata:d[3],
+      jagungPetani:j?j[0]:null,jagungHa:j?j[1]:null,
+      meta:M('REFERENCE','Model demografis lama (proksi RTUP x Rp5 jt/tahun); BUKAN survei pasar. Perlu validasi.'),valid:'BELUM_DIVALIDASI'}}),
+    komoditas:[{id:'KOM-JAGUNG',nama:'Jagung',biayaHa:3250000,meta:M('REFERENCE'),catatan:'Rp3,25 juta/ha/musim; luas panen tahunan tidak dikali musim lagi'},
+      {id:'KOM-SINGKONG',nama:'Singkong',biayaHa:null,meta:M('ASSUMPTION','belum ada'),catatan:'Biaya/ha belum terverifikasi → NULL'},
+      {id:'KOM-PADI',nama:'Padi',biayaHa:null,meta:M('ASSUMPTION','belum ada'),catatan:'belum terverifikasi → NULL'},
+      {id:'KOM-HORTI',nama:'Cabai/Tomat/Terong/Melon/Semangka',biayaHa:null,meta:M('ASSUMPTION','belum ada'),catatan:'belum terverifikasi → NULL'}],
+    target:null,sim:{skenario:'Agresif'}};
+}
+function sis(){if(!S.sis||!S.sis.cfg)S.sis=seed();return S.sis}
+function ok(){return !(typeof OL!=='undefined'&&OL&&OL.sess&&OL.role!=='admin')}
+function nz(x){return x!=null&&x!==''&&isFinite(+x)}
+/* ---------- mesin hitung (deterministik, murni) ---------- */
+var E={};
+E.kontribusi=function(c){return c.margin-c.varBiaya};
+E.labaOp=function(omzet,c){return omzet*E.kontribusi(c)-c.bebanTetap};
+E.reverseOmzet=function(laba,c,extra){var k=E.kontribusi(c);return k>0?(laba+c.bebanTetap+(extra||0))/k:null};
+E.marginButuh=function(omzet,laba,c,extra){return omzet>0?(laba+c.bebanTetap+(extra||0))/omzet+c.varBiaya:null};
+E.bep=function(c){var k=E.kontribusi(c);return k>0?c.bebanTetap/k:null};
+E.harian=function(bulanan,c){return c.hariBuka>0?bulanan/c.hariBuka:null};
+E.turnover=function(hpp,sAwal,sAkhir){var a=(sAwal+sAkhir)/2;return a>0?hpp/a:null};
+E.hariStok=function(t,hari){return t>0?(hari||30)/t:null};
+E.pasar=function(ha,biayaHa){return nz(ha)&&nz(biayaHa)?ha*biayaHa:null};
+/* simulasi bulanan: omzet (juta/bln) -> baris rupiah. HPP=(1-margin)*omzet; beban=tetap+var*omzet; beli=HPP+stokAkhir-stokAwal; semua tunai */
+E.sim=function(omzetJt,stokAkhirJt,c){
+  var rows=[],stok=c.stokAwal/1e6,kas=c.kasAwal/1e6,fx=c.bebanTetap/1e6;
+  omzetJt.forEach(function(o,i){
+    var hpp=o*(1-c.margin),beban=fx+c.varBiaya*o,sa=stokAkhirJt&&nz(stokAkhirJt[i])?stokAkhirJt[i]:o*(1-c.margin)*c.stokHari/30;
+    var beli=hpp+sa-stok,net=o-beli-beban,laba=o-hpp-beban;kas=kas+net;
+    rows.push({bln:i+1,omzet:o,hpp:hpp,beli:beli,beban:beban,laba:laba,stokAwal:stok,stok:sa,net:net,kas:kas,turn:E.turnover(hpp,stok,sa)});stok=sa});
+  return rows};
+/* ---------- parser target bahasa alami (aturan, bukan AI) ---------- */
+var KATA={nol:0,satu:1,se:1,dua:2,tiga:3,empat:4,lima:5,enam:6,tujuh:7,delapan:8,sembilan:9,sepuluh:10,sebelas:11,'dua belas':12};
+function angka(s){s=s.trim();if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))return parseFloat(s.replace(/\./g,'').replace(',','.'));return parseFloat(s.replace(',','.'))}
+function bulanDari(t){var m=/(?:dalam|selama|dlm|hingga|sampai)\s+(\d+|dua belas|sebelas|sepuluh|sembilan|delapan|tujuh|enam|lima|empat|tiga|dua|satu)\s*(bulan|tahun)/.exec(t);if(!m)return null;var n=/^\d+$/.test(m[1])?+m[1]:KATA[m[1]];return m[2]==='tahun'?n*12:n}
+E.parse=function(teks){
+  var t=' '+String(teks||'').toLowerCase().replace(/rp\.?\s*/g,'')+' ',out={tafsir:[],catatan:[],durasi:bulanDari(t)};
+  t.split(/\s+dan\s+|;|\n/).forEach(function(kl){
+    var met=/laba\s+kotor/.test(kl)?'laba_kotor':/laba\s+bersih/.test(kl)?'laba_bersih':/\blaba\b|\bprofit\b|\buntung\b/.test(kl)?'laba_bersih':/omzet|penjualan|omset/.test(kl)?'omzet':null;
+    if(!met)return;
+    var m=/(\d[\d.,]*)\s*(miliar|milyar|juta|jt|ribu|rb|m(?=\W)|k(?=\W))?/.exec(kl.replace(/dalam\s+.*$/,''));if(!m)return;
+    var n=angka(m[1]);if(!isFinite(n))return;var u=m[2]||'',mult=/^(miliar|milyar|m)$/.test(u)?1e9:/^(juta|jt)$/.test(u)?1e6:/^(ribu|rb|k)$/.test(u)?1e3:1;
+    var per=/(?:per|\/)\s*(bulan|tahun|hari|minggu)|\bsetahun\b|\bsebulan\b/.exec(kl),periode='bulan',ket='';
+    if(per){periode=per[1]||(/setahun/.test(per[0])?'tahun':'bulan')}else{ket='periode tidak disebut → dianggap per bulan (mohon konfirmasi)';out.catatan.push(met+': '+ket)}
+    var nilai=n*mult,bulanan=periode==='tahun'?nilai/12:periode==='hari'?nilai*26:periode==='minggu'?nilai*52/12:nilai;
+    out.tafsir.push({metrik:met,nilai:nilai,periode:periode,bulanan:bulanan,asumsiPeriode:!per})});
+  if(!out.durasi)out.catatan.push('Jangka waktu tidak disebut → pakai 6 bulan (mohon konfirmasi)');
+  return out};
+/* analisis lengkap sebuah target bulanan */
+E.analisa=function(tg,c){
+  var omz=tg.filter(function(x){return x.metrik==='omzet'})[0],lb=tg.filter(function(x){return x.metrik!=='omzet'})[0],r={};
+  if(omz){r.omzet=omz.bulanan;r.harian=E.harian(omz.bulanan,c);r.labaOp=E.labaOp(omz.bulanan,c)}
+  if(lb){r.targetLaba=lb.bulanan;r.omzetButuh=E.reverseOmzet(lb.bulanan,c);if(omz){r.gapLaba=lb.bulanan-r.labaOp;r.marginButuh=E.marginButuh(omz.bulanan,lb.bulanan,c)}}
+  r.bep=E.bep(c);
+  /* modal: dana tertanam puncak = stok untuk N hari HPP + kas minimum (+ biaya pembukaan); 'modal' tersedia diisi pemilik; NULL bila kosong */
+  var om=r.omzetButuh!=null&&(!omz||r.omzetButuh>omz.bulanan)?r.omzetButuh:(omz?omz.bulanan:null);
+  if(om!=null){r.omzetAcuan=om;r.stokButuh=om*(1-c.margin)*c.stokHari/30;r.danaPuncak=r.stokButuh+c.kasMin+c.pembukaan;
+    r.modalGap=nz(c.modal)?r.danaPuncak-c.modal:null}
+  return r};
+/* uji penerimaan dari dokumen */
+E.uji=function(){
+  var c=seed().cfg,R=[],T=function(n,got,exp,tol){var okk=Math.abs(got-exp)<=(tol||1e-6);R.push({n:n,got:got,exp:exp,ok:okk})};
+  T('laba operasi Rp250jt = Rp17jt',E.labaOp(250e6,c),17e6,1);
+  T('gap laba target 20jt = 3jt',20e6-E.labaOp(250e6,c),3e6,1);
+  T('reverse omzet laba 20jt = 287,5jt',E.reverseOmzet(20e6,c),287.5e6,1);
+  T('margin kotor dibutuhkan 11,2%',E.marginButuh(250e6,20e6,c),0.112,1e-9);
+  T('BEP = 37,5jt',E.bep(c),37.5e6,1);
+  T('target harian 250jt/26 = 9,615jt',E.harian(250e6,c),250e6/26,1);
+  T('Rp2 M/tahun = 166,67jt/bulan',2e9/12,166.6667e6,100);
+  var s=E.sim(SKEN.Agresif,STOK_AGR,c),a=s[5];
+  T('bulan 6 kas akhir 16,4',a.kas,16.4,1e-9);T('bulan 6 laba op 17',a.laba,17,1e-9);T('bulan 6 net cashflow 5',a.net,5,1e-9);
+  T('bulan 6 beli stok 237',a.beli,237,1e-9);T('bulan 1 kas akhir 10,2',s[0].kas,10.2,1e-9);T('bulan 3 kas 10,4',s[2].kas,10.4,1e-9);
+  T('turnover bulan 6 = 3,26',E.turnover(225,63,75),3.26,0.005);T('hari stok = 9,2',E.hariStok(E.turnover(225,63,75),30),9.2,0.05);
+  T('total laba op 6 bln = 46,4',s.reduce(function(x,r){return x+r.laba},0),46.4,1e-9);
+  T('jagung 52.338 ha x 3,25jt = 170,0985 M',E.pasar(52338,3250000),170098500000,1);
+  T('jagung Bandar Sribhawono 7.489 ha',Object.keys(JAGUNG).reduce(function(x,k){return x+JAGUNG[k][1]},0),7489,1e-9);
+  T('petani jagung BS = 5.260',Object.keys(JAGUNG).reduce(function(x,k){return x+JAGUNG[k][0]},0),5260,1e-9);
+  T('jumlah desa = 30',DESA_SEED.length,30,0);
+  var ps=E.parse('Omzet Rp250 juta/bulan dan laba bersih Rp20 juta/bulan dalam enam bulan');
+  T('parser: 2 target',ps.tafsir.length,2,0);T('parser: omzet 250jt',(ps.tafsir[0]||{}).nilai,250e6,0);T('parser: laba 20jt',(ps.tafsir[1]||{}).nilai,20e6,0);T('parser: durasi 6 bln',ps.durasi,6,0);
+  var p2=E.parse('Omzet Rp2 miliar per tahun');T('parser: 2M/tahun → bulanan',(p2.tafsir[0]||{}).bulanan,2e9/12,1);
+  return R};
+window.SIS=E;window.SIS_SEED=seed;
+/* ---------- tampilan: tab "Strategi & Simulasi" di Pusat Keputusan ---------- */
+var badge=function(s){var c={REFERENCE:'#2563eb',ASSUMPTION:'#b45309',TARGET:'#7c3aed',ACTUAL:'#15803d',SIMULATION:'#0f766e',FORECAST:'#be185d'}[s]||'#64748b';return '<span style="font-size:10px;font-weight:700;color:'+c+';border:1px solid '+c+';border-radius:8px;padding:0 5px">'+s+'</span>'};
+var pct=function(x){return x==null?'–':(Math.round(x*1000)/10).toString().replace('.',',')+'%'};
+var jt=function(x){return x==null?'–':(Math.round(x/1e5)/10).toLocaleString('id-ID')+' jt'};
+var CF=[['hariBuka','Hari buka / bulan','n'],['margin','Margin kotor','p'],['varBiaya','Biaya variabel (% omzet)','p'],['bebanTetap','Beban tetap / bulan (Rp)','r'],['kasAwal','Kas awal (Rp)','r'],['stokAwal','Stok awal (Rp, HPP)','r'],['pembukaan','Biaya pembukaan (Rp)','r'],['kasMin','Kas minimum (Rp)','r'],['kasIdeal','Kas ideal (Rp)','r'],['stokHari','Stok target (hari HPP)','n'],['modal','Modal tersedia (Rp) — fleksibel, kosong = belum diisi','r']];
+function cfgHtml(){var c=sis().cfg;return '<div class="card" style="padding:12px;margin-bottom:12px"><b>Asumsi & konfigurasi</b> <span class="muted" style="font-size:12px">— semua angka awal dari dokumen rujukan, bukan data toko. Ubah sesuai kenyataan.</span><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:8px">'+CF.map(function(f){var v=c[f[0]],m=(c.meta||{})[f[0]]||{s:'ASSUMPTION'},val=v==null?'':f[2]==='p'?String(Math.round(v*1000)/10).replace('.',','):f[2]==='r'?nf.format(v):v;
+    return '<label style="font-size:12px">'+f[1]+' '+badge(m.s)+'<input class="in sm" '+(f[2]==='r'?'type="text" inputmode="numeric" data-rp="1"':'type="text" inputmode="decimal"')+' value="'+esc(val)+'" data-chg="sis-cfg" data-k="'+f[0]+'" data-t="'+f[2]+'"'+(ok()?'':' disabled')+'></label>'}).join('')+'</div></div>'}
+function tgtHtml(){var S0=sis(),c=S0.cfg,u=window.__sisIn||'Omzet Rp250 juta/bulan dan laba bersih Rp20 juta/bulan dalam enam bulan',p=S0.target,h='<div class="card" style="padding:12px;margin-bottom:12px"><b>Target & analisis</b><div class="muted" style="font-size:12px;margin:4px 0">Tulis target dengan kalimat biasa. Sistem menafsirkan dulu — Anda konfirmasi sebelum dihitung.</div><textarea id="sis-in" class="in" rows="2" style="width:100%" data-inp="sis-in-live">'+esc(u)+'</textarea><div style="margin-top:6px"><button class="btn" data-act="sis-tafsir">Tafsirkan</button></div>';
+  if(p){var pr=p.parse;h+='<div class="note" style="margin-top:8px"><b>Tafsiran sistem:</b><ul style="margin:4px 0 0 18px">'+pr.tafsir.map(function(x){return '<li>'+({omzet:'Omzet',laba_bersih:'Laba bersih',laba_kotor:'Laba kotor'}[x.metrik])+' '+rp(x.nilai)+' per '+x.periode+(x.periode!=='bulan'?' (≈ '+rp(x.bulanan)+'/bulan)':'')+'</li>'}).join('')+'<li>Jangka waktu: '+(pr.durasi||6)+' bulan'+(pr.durasi?'':' (anggapan)')+'</li></ul>'+(pr.catatan.length?'<div style="color:#b45309;margin-top:4px">'+pr.catatan.map(esc).join('<br>')+'</div>':'')+(p.ok?'':'<div style="margin-top:6px"><button class="btn pri" data-act="sis-ok">Benar, hitung</button></div>')+'</div>';
+    if(p.ok){var r=E.analisa(pr.tafsir,c),row=function(a,b,n){return '<tr><td>'+a+'</td><td style="text-align:right"><b>'+b+'</b></td><td class="muted" style="font-size:11px">'+(n||'')+'</td></tr>'};
+      h+='<table class="tbl" style="margin-top:8px"><tbody>'+(r.omzet!=null?row('Omzet target / bulan',rp(r.omzet))+row('Target harian ('+c.hariBuka+' hari buka)',rp(r.harian))+row('Laba operasi pada omzet itu',rp(r.labaOp),'omzet × (margin − biaya variabel) − beban tetap'):'')
+      +(r.targetLaba!=null?row('Target laba / bulan',rp(r.targetLaba))+(r.gapLaba!=null?row('Kekurangan laba (gap)',rp(r.gapLaba),'sebelum pajak/beban tambahan; ≤0 berarti tercapai'):'')+row('Omzet yang dibutuhkan untuk laba itu',rp(r.omzetButuh),'(laba + beban tetap) ÷ margin kontribusi')+(r.marginButuh!=null?row('Atau margin kotor yang dibutuhkan',pct(r.marginButuh),'pada omzet target'):''):'')
+      +row('Titik impas (BEP) / bulan',rp(r.bep),'beban tetap ÷ margin kontribusi')
+      +(r.omzetAcuan!=null?row('Stok untuk '+c.stokHari+' hari pada omzet '+jt(r.omzetAcuan),rp(r.stokButuh))+row('Dana tertanam puncak (stok + kas minimum + pembukaan)',rp(r.danaPuncak),'ini hasil analisis, bukan angka tetap')+row('Modal tersedia',nz(c.modal)?rp(c.modal):'belum diisi',nz(c.modal)?'':'isi di Asumsi bila ingin melihat kekurangan modal')+(r.modalGap!=null?row(r.modalGap>0?'Kekurangan modal':'Kelebihan modal',rp(Math.abs(r.modalGap))):''):'')+'</tbody></table><div class="muted" style="font-size:11px;margin-top:4px">Bukan ramalan statistik. Pajak, kredit dan tambahan modal belum dimodelkan.</div>'}}
+  return h+'</div>'}
+function simHtml(){var c=sis().cfg,sk=sis().sim.skenario,om=SKEN[sk],rows=E.sim(om,sk==='Agresif'?STOK_AGR:null,c),f=function(x){return (Math.round(x*10)/10).toLocaleString('id-ID')};
+  return '<div class="card" style="padding:12px;margin-bottom:12px"><b>Simulasi 6 bulan</b> '+badge('SIMULATION')+' <span class="muted" style="font-size:12px">skenario manajemen (juta Rp), semua tunai, tidak menyentuh transaksi toko</span><div style="margin:6px 0">'+Object.keys(SKEN).map(function(k){return '<button class="tab '+(k===sk?'on':'')+'" data-act="sis-sk" data-k="'+k+'">'+k+'</button>'}).join(' ')+'</div><div class="scroll"><table class="tbl"><thead><tr>'+['Bln','Omzet','HPP','Beli stok','Beban','Laba op.','Stok akhir','Net kas','Kas akhir','Putaran stok'].map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+r.bln+'</td><td>'+f(r.omzet)+'</td><td>'+f(r.hpp)+'</td><td>'+f(r.beli)+'</td><td>'+f(r.beban)+'</td><td>'+f(r.laba)+'</td><td>'+f(r.stok)+'</td><td>'+f(r.net)+'</td><td'+(r.kas*1e6<c.kasMin?' style="color:#b91c1c;font-weight:700"':'')+'>'+f(r.kas)+'</td><td>'+(r.turn==null?'–':(Math.round(r.turn*100)/100).toLocaleString('id-ID'))+'</td></tr>'}).join('')+'</tbody></table></div>'+(sk!=='Agresif'?'<div class="muted" style="font-size:11px;margin-top:4px">Stok akhir skenario ini dihitung otomatis dari "stok target (hari)". Tabel resmi dokumen hanya tersedia untuk skenario Agresif.</div>':'')+'</div>'}
+function desaHtml(){var S0=sis(),tot={},h='<div class="card" style="padding:12px"><b>Desa & wilayah (30 desa)</b> '+badge('REFERENCE')+'<div class="note" style="margin:6px 0">Estimasi pasar memakai model demografis lama (proksi RTUP × Rp5 juta/tahun), <b>bukan survei</b>. Tanda "–" artinya <b>belum ada data (NULL), bukan nol</b>. Total baris desa boleh beda Rp0,01 M dari model kecamatan karena pembulatan.</div><div class="scroll"><table class="tbl"><thead><tr><th>No</th><th>Kecamatan</th><th>Desa</th><th>Estimasi pasar (Rp M/thn)</th><th>Toko terdata</th><th>Jagung: petani</th><th>Jagung: ha</th><th>Status</th></tr></thead><tbody>';
+  S0.desa.forEach(function(d,i){tot[d.kec]=(tot[d.kec]||0)+(d.pasarModelMilyar||0);h+='<tr><td>'+(i+1)+'</td><td>'+esc(d.kec)+'</td><td>'+esc(d.nama)+'</td><td style="text-align:right">'+(d.pasarModelMilyar==null?'–':String(d.pasarModelMilyar.toFixed(2)).replace('.',','))+'</td><td style="text-align:center">'+(d.tokoTerdata==null?'–':d.tokoTerdata)+'</td><td style="text-align:right">'+(d.jagungPetani==null?'–':nf.format(d.jagungPetani))+'</td><td style="text-align:right">'+(d.jagungHa==null?'–':nf.format(d.jagungHa))+'</td><td>'+badge(d.meta.s)+'</td></tr>'});
+  return h+'</tbody></table></div><div class="muted" style="font-size:12px;margin-top:6px">Jumlah baris: '+Object.keys(tot).map(function(k){return esc(k)+' Rp'+String(tot[k].toFixed(2)).replace('.',',')+' M'}).join(' · ')+'</div></div>'}
+function sisHtml(){if(!ok())return '<div class="note">Bagian ini hanya untuk pemilik (admin).</div>';return '<div class="note" style="margin-bottom:12px"><b>Strategi & Simulasi Bisnis</b> — tahap awal: asumsi, mesin target, simulasi enam bulan, dan data 30 desa. Semua angka bawaan berstatus <b>REFERENCE / ASSUMPTION</b> dari dokumen rujukan; belum ada yang diverifikasi di lapangan. Modal bukan angka tetap: ia hasil analisis (bisa Anda isi untuk dibandingkan).</div>'+tgtHtml()+simHtml()+cfgHtml()+desaHtml()}
+var P0=PAGES.keputusan;
+PAGES.keputusan=function(){
+  var K=ui.kep;
+  if(K.tab==='sis'){var r=P0();/* tampilan asli dipakai untuk judul & tab, isi diganti */
+    var i=r.html.indexOf('</div>');return Object.assign({},r,{html:r.html.slice(0,i)+(ok()?'<button class="tab on" data-act="kep-tab" data-t="sis">Strategi & Simulasi</button>':'')+'</div>'+sisHtml()})}
+  var r2=P0();if(ok()){var j=r2.html.indexOf('</div>');if(j>0)r2.html=r2.html.slice(0,j)+'<button class="tab" data-act="kep-tab" data-t="sis">Strategi & Simulasi</button>'+r2.html.slice(j)}return r2};
+/* tab 'sis' dianggap tab lain oleh P0: dia memilih kepPemHtml; tidak masalah karena isinya kita buang */
+ACT['sis-cfg']=function(t){if(!ok())return;var s=sis(),k=t.dataset.k,ty=t.dataset.t,raw=String(t.value).trim(),v;
+  if(raw===''){if(k!=='modal'){toast('Kolom ini tidak boleh kosong',true);refresh();return}v=null}
+  else{v=ty==='r'?parseFloat(raw.replace(/\./g,'').replace(/[^\d-]/g,'')):parseFloat(raw.replace(',','.'));if(!isFinite(v)||v<0){toast('Angka tidak valid',true);refresh();return}if(ty==='p'){v=v/100;if(v>1){toast('Persen tidak boleh lebih dari 100',true);refresh();return}}}
+  s.cfg[k]=v;s.cfg.meta[k]=Object.assign({},s.cfg.meta[k],{s:'ASSUMPTION',sumber:'Diubah pemilik',ver:((s.cfg.meta[k]||{}).ver||1)+1,tahun:2026});s.upd=todayISO();AUD('Ubah asumsi simulasi',k+'='+v,'SIS');if(commit()===false)return;refresh()};
+ACT['sis-tafsir']=function(){var e=document.getElementById('sis-in');window.__sisIn=e?e.value:'';var s=sis();s.target={teks:window.__sisIn,parse:E.parse(window.__sisIn),ok:false};s.upd=todayISO();refresh()};
+ACT['sis-ok']=function(){var s=sis();if(s.target){s.target.ok=true;AUD('Target dikonfirmasi',s.target.teks,'SIS');if(commit()===false)return}refresh()};
+ACT['sis-sk']=function(t){sis().sim.skenario=t.dataset.k;refresh()};
+ACT['sis-in-live']=function(t){window.__sisIn=t.value};
+})();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
 
