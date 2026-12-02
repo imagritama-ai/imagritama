@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2550"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2551"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -12249,6 +12249,59 @@ ACT['sis-tafsir']=function(){var e=document.getElementById('sis-in');window.__si
 ACT['sis-ok']=function(){var s=sis();if(s.target){s.target.ok=true;AUD('Target dikonfirmasi',s.target.teks,'SIS');if(commit()===false)return}refresh()};
 ACT['sis-sk']=function(t){sis().sim.skenario=t.dataset.k;refresh()};
 ACT['sis-in-live']=function(t){window.__sisIn=t.value};
+})();
+
+/* ====== SIS tahap 4: skor prioritas desa (faktor kosong = NULL, tidak dihitung 0) ====== */
+;(function(){
+'use strict';
+if(!window.SIS||!PAGES.keputusan)return;
+var W=[['pasar','Nilai pasar',20],['luas','Luas lahan',15],['akuisisi','Kemudahan akuisisi',20],['saing','Persaingan (tinggi=longgar)',15],['margin','Margin',10],['jarak','Jarak (tinggi=dekat)',10],['musim','Musim',5],['bayar','Risiko bayar (tinggi=aman)',5]];
+var E=window.SIS;
+/* skor 0-100 dari faktor yang tersedia; mengembalikan {skor,cakupan(%),faktor}. Faktor NULL dilewati, bukan dianggap 0. */
+E.skorDesa=function(d,semua){
+  var mx=0;semua.forEach(function(x){if(x.pasarModelMilyar!=null&&x.pasarModelMilyar>mx)mx=x.pasarModelMilyar});
+  var f=Object.assign({},d.f||{});
+  var v={pasar:(d.pasarModelMilyar!=null&&mx>0)?100*d.pasarModelMilyar/mx:null};
+  W.slice(1).forEach(function(w){var x=f[w[0]];v[w[0]]=(x!==undefined&&x!==null&&x!==''&&isFinite(+x))?Math.max(0,Math.min(100,+x)):null});
+  var s=0,bw=0;W.forEach(function(w){if(v[w[0]]!=null){s+=w[2]*v[w[0]];bw+=w[2]}});
+  return {skor:bw>0?s/bw:null,cakupan:bw,faktor:v};
+};
+E.peringkatDesa=function(semua){
+  var r=semua.map(function(d){return Object.assign({d:d},E.skorDesa(d,semua))});
+  r.sort(function(a,b){return (b.skor==null?-1:b.skor)-(a.skor==null?-1:a.skor)});return r};
+E.ujiDesa=function(){
+  var R=[],T=function(n,g,e,t){R.push({n:n,got:g,exp:e,ok:Math.abs(g-e)<=(t||1e-6)})};
+  var a=[{pasarModelMilyar:20},{pasarModelMilyar:10}];
+  T('skor desa hanya nilai pasar: terbesar = 100',E.skorDesa(a[0],a).skor,100);
+  T('skor desa hanya nilai pasar: separuh = 50',E.skorDesa(a[1],a).skor,50);
+  T('cakupan bobot = 20',E.skorDesa(a[0],a).cakupan,20);
+  var b={pasarModelMilyar:10,f:{akuisisi:100}};T('faktor ikut dihitung (20x50+20x100)/40=75',E.skorDesa(b,a).skor,75);
+  T('faktor kosong tidak dihitung 0',E.skorDesa({pasarModelMilyar:20,f:{akuisisi:''}},a).skor,100);
+  T('tanpa data sama sekali = NULL',E.skorDesa({pasarModelMilyar:null},a).skor==null?1:0,1);
+  T('jumlah bobot = 100',W.reduce(function(x,w){return x+w[2]},0),100);
+  return R};
+function ok(){return !(typeof OL!=='undefined'&&OL&&OL.sess&&OL.role!=='admin')}
+function sis(){return S.sis}
+function html(){
+  var s=sis(),rk=E.peringkatDesa(s.desa),f=function(x){return x==null?'–':String(Math.round(x*10)/10).replace('.',',')};
+  var h='<div class="card" style="padding:12px"><b>Desa & wilayah: skor prioritas</b> <span style="font-size:10px;font-weight:700;color:#2563eb;border:1px solid #2563eb;border-radius:8px;padding:0 5px">REFERENCE</span>'
+  +'<div class="note" style="margin:6px 0">Skor = rata-rata berbobot (0–100) dari <b>faktor yang sudah terisi saja</b>. Faktor kosong <b>tidak dihitung nol</b> dan ditandai "–". Saat ini hanya <b>nilai pasar</b> yang terisi otomatis (model demografis lama, bukan survei). Isi kolom lain (0–100) dari pengamatan Anda: tinggi = lebih menarik. Kolom <b>Cakupan</b> menunjukkan berapa persen bobot yang terisi; skor dengan cakupan kecil belum bisa dipercaya.</div>'
+  +'<div class="scroll fzc"><table class="tbl"><thead><tr><th>#</th><th>Desa</th><th>Kecamatan</th><th>Skor</th><th>Cakupan</th><th>Pasar (Rp M)</th>'+W.slice(1).map(function(w){return '<th title="bobot '+w[2]+'%">'+w[1]+' ('+w[2]+')</th>'}).join('')+'<th>Toko</th></tr></thead><tbody>';
+  rk.forEach(function(r,i){var d=r.d;h+='<tr><td>'+(i+1)+'</td><td><b>'+esc(d.nama)+'</b></td><td>'+esc(d.kec)+'</td><td style="text-align:right"><b>'+f(r.skor)+'</b></td><td style="text-align:right;color:'+(r.cakupan<50?'#b45309':'#15803d')+'">'+r.cakupan+'%</td><td style="text-align:right">'+(d.pasarModelMilyar==null?'–':String(d.pasarModelMilyar.toFixed(2)).replace('.',','))+'</td>'
+   +W.slice(1).map(function(w){var x=(d.f||{})[w[0]];return '<td><input class="in sm" style="width:58px" type="text" inputmode="numeric" value="'+(x==null?'':esc(x))+'" placeholder="–" data-chg="sis-df" data-id="'+d.id+'" data-k="'+w[0]+'"'+(ok()?'':' disabled')+'></td>'}).join('')
+   +'<td style="text-align:center">'+(d.tokoTerdata==null?'–':d.tokoTerdata)+'</td></tr>'});
+  return h+'</tbody></table></div><div class="muted" style="font-size:12px;margin-top:6px">Peringkat adalah alat bantu eksplorasi, bukan hasil survei. Desa tanpa data sama sekali berada di urutan bawah dengan skor "–".</div></div>'}
+var P1=PAGES.keputusan;
+PAGES.keputusan=function(){
+  var r=P1();
+  if(ui.kep.tab==='sis'&&ok()&&S.sis&&S.sis.desa){var m='<div class="card" style="padding:12px"><b>Desa & wilayah (30 desa)</b>',i=r.html.indexOf(m);if(i>0)r=Object.assign({},r,{html:r.html.slice(0,i)+html()})}
+  return r};
+ACT['sis-df']=function(t){if(!ok())return;var d=S.sis.desa.find(function(x){return x.id===t.dataset.id});if(!d)return;
+  var raw=String(t.value).trim().replace(',','.'),v=null;
+  if(raw!==''){v=parseFloat(raw);if(!isFinite(v)||v<0||v>100){toast('Isi angka 0 sampai 100',true);refresh();return}}
+  d.f=d.f||{};if(v==null)delete d.f[t.dataset.k];else d.f[t.dataset.k]=v;
+  d.meta=Object.assign({},d.meta,{ver:((d.meta||{}).ver||1)+1});d.valid='DIISI_PEMILIK';S.sis.upd=todayISO();
+  AUD('Ubah faktor desa',d.nama+' '+t.dataset.k+'='+(v==null?'kosong':v),'SIS');if(commit()===false)return;refresh()};
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
