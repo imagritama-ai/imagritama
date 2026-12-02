@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2551"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2552"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -12302,6 +12302,55 @@ ACT['sis-df']=function(t){if(!ok())return;var d=S.sis.desa.find(function(x){retu
   d.f=d.f||{};if(v==null)delete d.f[t.dataset.k];else d.f[t.dataset.k]=v;
   d.meta=Object.assign({},d.meta,{ver:((d.meta||{}).ver||1)+1});d.valid='DIISI_PEMILIK';S.sis.upd=todayISO();
   AUD('Ubah faktor desa',d.nama+' '+t.dataset.k+'='+(v==null?'kosong':v),'SIS');if(commit()===false)return;refresh()};
+})();
+
+/* ====== SIS tahap 5a: Produk & Stok (portofolio 6 kategori vs stok toko). Hanya membaca data toko. ====== */
+;(function(){
+'use strict';
+if(!window.SIS||!PAGES.keputusan)return;
+var E=window.SIS;
+var KAT=[['Benih',32,7,8],['Pupuk non-subsidi',20,6,6],['Herbisida',18,10,7],['Insektisida',15,14,7],['Fungisida',9,15,4],['Plant Health',6,20,3]];
+function pemetaan(k){k=String(k||'');return /^benih/i.test(k)?'Benih':/^pupuk/i.test(k)?'Pupuk non-subsidi':/^herbisida/i.test(k)?'Herbisida':/^insektisida/i.test(k)?'Insektisida':/^fungisida/i.test(k)?'Fungisida':/^plant health/i.test(k)?'Plant Health':'Lainnya'}
+E.katSeed=function(){return {omzetJt:250,baris:KAT.map(function(x){return {k:x[0],porsi:x[1],margin:x[2],stokJt:x[3]}}),meta:{s:'ASSUMPTION',sumber:'Master Development v1.0 (skenario Rp250 jt/bulan)',ver:1}}};
+/* portofolio: omzet total (Rp), baris {k,porsi%,margin%} -> laba kotor, margin gabungan, laba operasi, kebutuhan stok per kategori */
+E.portofolio=function(omzet,baris,cfg){
+  var tp=0,lk=0,out=[];baris.forEach(function(b){var o=omzet*b.porsi/100,l=o*b.margin/100,h=o-l;tp+=b.porsi;lk+=l;out.push({k:b.k,omzet:o,labaKotor:l,hpp:h,stokButuh:h*cfg.stokHari/30})});
+  return {baris:out,totalPorsi:tp,labaKotor:lk,marginGabungan:omzet>0?lk/omzet:null,labaOp:lk-cfg.varBiaya*omzet-cfg.bebanTetap,stokButuh:out.reduce(function(x,r){return x+r.stokButuh},0)}};
+/* stok aktual toko per kategori (membaca D.inv, tidak menulis) */
+E.stokAktual=function(){var m={};(S.sku||[]).forEach(function(s){var k=pemetaan(s.kategori),i=(D.inv||{})[s.sku]||{};m[k]=m[k]||{sku:0,val:0};m[k].sku++;m[k].val+=(+i.val||0)});return m};
+E.ujiProduk=function(){
+  var R=[],T=function(n,g,e,t){R.push({n:n,got:g,exp:e,ok:Math.abs(g-e)<=(t||1e-6)})},c=window.SIS_SEED().cfg,k=E.katSeed(),p=E.portofolio(250e6,k.baris,c);
+  T('total porsi 6 kategori = 100',p.totalPorsi,100);T('laba kotor portofolio = 24,725 jt',p.labaKotor,24.725e6,1);T('margin gabungan = 9,89%',p.marginGabungan,0.0989,1e-9);
+  T('laba operasi portofolio = 16,725 jt',p.labaOp,16.725e6,1);T('omzet Benih = 80 jt',p.baris[0].omzet,80e6,1);T('omzet Plant Health = 15 jt',p.baris[5].omzet,15e6,1);
+  T('stok awal 6 kategori = 35 jt',k.baris.reduce(function(x,b){return x+b.stokJt},0),35);return R};
+function ok(){return !(typeof OL!=='undefined'&&OL&&OL.sess&&OL.role!=='admin')}
+function kat(){var s=S.sis;if(!s.kat)s.kat=E.katSeed();return s.kat}
+function html(){
+  var s=S.sis,K=kat(),c=s.cfg,om=K.omzetJt*1e6,p=E.portofolio(om,K.baris,c),ak=E.stokAktual(),pc=function(x){return x==null?'–':String(Math.round(x*1000)/10).replace('.',',')+'%'},tot={sku:0,val:0};
+  var inp=function(b,i,f,w){return '<input class="in sm" style="width:'+w+'px" type="text" inputmode="decimal" value="'+esc(String(b[f]).replace('.',','))+'" data-chg="sis-kat" data-i="'+i+'" data-f="'+f+'"'+(ok()?'':' disabled')+'>'};
+  var h='<div class="card" style="padding:12px;margin-bottom:12px"><b>Produk & stok: portofolio kategori</b> <span style="font-size:10px;font-weight:700;color:#b45309;border:1px solid #b45309;border-radius:8px;padding:0 5px">ASSUMPTION</span>'
+  +'<div class="note" style="margin:6px 0">Porsi dan margin tiap kategori berasal dari dokumen rujukan (contoh skenario), <b>bukan data penjualan toko</b>. Ubah sesuai strategi Anda. Stok toko dibaca dari data sebenarnya dan tidak diubah di sini.</div>'
+  +'<label style="font-size:12px">Omzet simulasi / bulan (juta Rp) <input class="in sm" style="width:90px" type="text" inputmode="decimal" value="'+esc(String(K.omzetJt).replace('.',','))+'" data-chg="sis-kat" data-i="-1" data-f="omzetJt"'+(ok()?'':' disabled')+'></label>'
+  +'<div class="scroll fzc" style="margin-top:8px"><table class="tbl"><thead><tr><th>Kategori</th><th>Porsi %</th><th>Margin kotor %</th><th>Omzet (jt)</th><th>Laba kotor (jt)</th><th>Stok dibutuhkan ('+c.stokHari+' hari, jt)</th><th>SKU di toko</th><th>Stok toko sekarang (jt)</th><th>Selisih (jt)</th></tr></thead><tbody>';
+  var j=function(x){return (Math.round(x/1e5)/10).toLocaleString('id-ID')};
+  p.baris.forEach(function(r,i){var a=ak[r.k]||{sku:0,val:0};tot.sku+=a.sku;tot.val+=a.val;var sel=r.stokButuh-a.val;
+    h+='<tr><td><b>'+esc(r.k)+'</b></td><td>'+inp(K.baris[i],i,'porsi',54)+'</td><td>'+inp(K.baris[i],i,'margin',54)+'</td><td style="text-align:right">'+j(r.omzet)+'</td><td style="text-align:right">'+j(r.labaKotor)+'</td><td style="text-align:right">'+j(r.stokButuh)+'</td><td style="text-align:center">'+a.sku+'</td><td style="text-align:right">'+j(a.val)+'</td><td style="text-align:right;color:'+(sel>0?'#b91c1c':'#15803d')+'">'+(sel>0?'kurang ':'lebih ')+j(Math.abs(sel))+'</td></tr>'});
+  var lain=ak['Lainnya']||{sku:0,val:0},sel2=p.stokButuh-tot.val;
+  h+='<tr style="font-weight:700"><td>Total</td><td style="text-align:right;color:'+(Math.abs(p.totalPorsi-100)>0.001?'#b91c1c':'inherit')+'">'+String(Math.round(p.totalPorsi*10)/10).replace('.',',')+'%</td><td style="text-align:right">'+pc(p.marginGabungan)+'</td><td style="text-align:right">'+j(om)+'</td><td style="text-align:right">'+j(p.labaKotor)+'</td><td style="text-align:right">'+j(p.stokButuh)+'</td><td style="text-align:center">'+tot.sku+'</td><td style="text-align:right">'+j(tot.val)+'</td><td style="text-align:right">'+(sel2>0?'kurang ':'lebih ')+j(Math.abs(sel2))+'</td></tr></tbody></table></div>'
+  +(Math.abs(p.totalPorsi-100)>0.001?'<div style="color:#b91c1c;font-size:12px;margin-top:4px">Total porsi harus 100%. Sekarang '+String(Math.round(p.totalPorsi*10)/10).replace('.',',')+'%, hasil di atas belum bisa dipakai.</div>':'')
+  +'<div class="muted" style="font-size:12px;margin-top:6px">Laba kotor portofolio Rp'+nf.format(Math.round(p.labaKotor))+' → laba operasi Rp'+nf.format(Math.round(p.labaOp))+' (setelah biaya variabel '+Math.round(c.varBiaya*1000)/10+'% dan beban tetap). Margin seragam memberi angka berbeda: pakai margin per kategori ini bila ada. '
+  +(lain.sku?'Di luar enam kategori ('+lain.sku+' SKU, mis. alat mesin/paket) tidak ikut dihitung. ':'')+(tot.val===0?'Stok toko saat ini Rp0 karena daftar stok awal sedang dimulai ulang.':'')+'</div></div>';
+  return h}
+var P2=PAGES.keputusan;
+PAGES.keputusan=function(){
+  var r=P2();
+  if(ui.kep.tab==='sis'&&S.sis&&ok()){var m='<div class="card" style="padding:12px"><b>Desa & wilayah: skor prioritas',i=r.html.indexOf(m);if(i>0)r=Object.assign({},r,{html:r.html.slice(0,i)+html()+r.html.slice(i)})}
+  return r};
+ACT['sis-kat']=function(t){if(!ok())return;var K=kat(),f=t.dataset.f,i=+t.dataset.i,raw=String(t.value).trim().replace(',','.'),v=parseFloat(raw);
+  if(!isFinite(v)||v<0||(f!=='omzetJt'&&v>100)||(f==='omzetJt'&&v>1e6)){toast('Angka tidak valid',true);refresh();return}
+  if(f==='omzetJt')K.omzetJt=v;else if(K.baris[i])K.baris[i][f]=v;else return;
+  K.meta=Object.assign({},K.meta,{ver:((K.meta||{}).ver||1)+1,sumber:'Diubah pemilik'});S.sis.upd=todayISO();
+  AUD('Ubah portofolio kategori simulasi',f+'='+v+(i>=0?' ('+K.baris[i].k+')':''),'SIS');if(commit()===false)return;refresh()};
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
