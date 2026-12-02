@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2562"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2563"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -1524,7 +1524,7 @@ const WKEY='imagritama_widget_v3';
 const WSIZES=[3,4,5,6,8,12];
 const WREG=[
   {id:'kpi',t:'Angka Utama (KPI)',sz:12,fin:0,def:1},
-  {id:'trenomzet',t:'Tren Omzet 12 Bulan',sz:5,fin:0,def:1},
+  {id:'trenomzet',t:'Tren Omzet',sz:5,fin:0,def:1},
   {id:'katpct',t:'Kontribusi Kategori (%)',sz:4,fin:0,def:1},
   {id:'top5s',t:'Top Produk',sz:3,fin:0,def:1},
   {id:'metode',t:'Omzet per Metode/Hari',sz:4,fin:0,def:1},
@@ -1734,7 +1734,7 @@ function wArea(rows,key,color,gid){
   rows.forEach((r,i)=>{s+=`<circle cx="${X(i)}" cy="${Y(vals[i])}" r="3.6" fill="#fff" stroke="${color}" stroke-width="2"><title>${fmtBln(r.m)}: ${rp(vals[i])}</title></circle><text x="${X(i)}" y="${Y(vals[i])-9}" font-size="9.5" font-weight="700" text-anchor="middle" fill="#13223f">${wShort(vals[i])}</text><text x="${X(i)}" y="${H-8}" font-size="9.5" text-anchor="middle" fill="#6a7a97">${r.label}</text>`});
   return s+'</svg>';
 }
-const wTrenOmzet=()=>wCardT('Tren Omzet · 12 Bulan',wArea(wMonthRows(12),'omzet','#1763e0','wag1'));
+let wTrenOmzet=()=>wCardT('Tren Omzet · 12 Bulan',wArea(wMonthRows(12),'omzet','#1763e0','wag1'));
 const wTrenLaba=()=>wCardT('Tren Laba Operasional · 12 Bulan',wArea(wMonthRows(12),'lo','#17a673','wag2'));
 /* ---- kategori proporsional ---- */
 const WDIM={grp:'Kategori produk',kat:'Sub-kategori',prod:'Produk induk',cust:'Pelanggan',metode:'Metode bayar'};
@@ -12892,6 +12892,86 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
     }catch(e){try{console.error('[simjasa]',e)}catch(_){}r.jasaErr=String(e)}
     return r;
   };
+})();
+
+/* ===== Tren Omzet adaptif: ikut Periode (jam / hari / minggu / bulan / tahun) ===== */
+(function(){
+  const BL3=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  function plan(){
+    const k=perKind(),f0=perFrom(),e=(f0&&f0>todayISO())?perTo():wEnd();
+    if(k==='all'){
+      let y1=+todayISO().slice(0,4),y0=y1;
+      for(const d of S.docs){const y=+d.tgl.slice(0,4);if(y<y0)y0=y;if(y>y1)y1=y}
+      if(y1===y0)y0=y1-1;
+      const b=[];for(let y=y0;y<=y1;y++)b.push({k:String(y),label:String(y),full:'Tahun '+y,f:y+'-01-01',t:y+'-12-31'});
+      return {unit:'tahun',b};
+    }
+    if(k==='year'){
+      const y=perFrom().slice(0,4),last=e.slice(0,4)===y&&e<y+"-12-31"?+e.slice(5,7):12,b=[];
+      for(let m=1;m<=last;m++){const mm=String(m).padStart(2,'0'),ym=y+'-'+mm;b.push({k:ym,label:BL3[m-1],full:fmtBln(ym),f:ym+'-01',t:monthEnd(ym)})}
+      return {unit:'bulan',b};
+    }
+    let f=perFrom(),t=e<perTo()?e:perTo();
+    if(k==='month'||diffDays(t,f)+1<=31){
+      if(t<f)t=f;
+      if(k==='range'&&f===t)return {unit:'jam',day:f,b:Array.from({length:24},(_,h)=>({k:h,label:String(h).padStart(2,'0'),full:fmtTgl(f)+' jam '+String(h).padStart(2,'0')+'.00–'+String(h).padStart(2,'0')+'.59',h}))};
+      const b=[];for(let d=f;d<=t;d=addDays(d,1))b.push({k:d,label:String(+d.slice(8)),full:fmtTgl(d),f:d,t:d});
+      return {unit:'hari',b};
+    }
+    const len=diffDays(t,f)+1;
+    if(len<=120){const b=[];for(let d=f;d<=t;d=addDays(d,7)){const te=addDays(d,6)>t?t:addDays(d,6);b.push({k:d,label:(+d.slice(8))+' '+BL3[+d.slice(5,7)-1],full:fmtTgl(d)+' – '+fmtTgl(te),f:d,t:te})}return {unit:'minggu',b}}
+    if(len<=800){const b=[];let m=f.slice(0,7);for(;m<=t.slice(0,7);m=(m.slice(5)==='12'?(+m.slice(0,4)+1)+'-01':m.slice(0,5)+String(+m.slice(5)+1).padStart(2,'0')))b.push({k:m,label:fmtBln3(m),full:fmtBln(m),f:m+'-01',t:monthEnd(m)});return {unit:'bulan',b}}
+    const b=[];for(let y=+f.slice(0,4);y<=+t.slice(0,4);y++)b.push({k:String(y),label:String(y),full:'Tahun '+y,f:y+'-01-01',t:y+'-12-31'});
+    return {unit:'tahun',b};
+  }
+  function data(){
+    const P=plan(),b=P.b;b.forEach(x=>{x.omzet=0});let tanpaJam=0;
+    for(const d of S.docs){
+      if(d.status==='BATAL'||(d.jenis!=='Jual'&&d.jenis!=='RetJual'))continue;
+      const r=D.doc[d.no];if(!r)continue;const v=(d.jenis==='Jual'?1:-1)*netSalesAmount(r.total);
+      if(P.unit==='jam'){
+        if(d.tgl!==P.day)continue;
+        let h=-1;if(d.ts){const x=new Date(d.ts);if(!isNaN(x))h=x.getHours()}
+        if(h<0){tanpaJam+=v;continue}
+        b[h].omzet+=v;
+      }else{
+        // bucket terakhir yang f <= tgl
+        let lo=0,hi=b.length-1,ix=-1;while(lo<=hi){const m=(lo+hi)>>1;if(b[m].f<=d.tgl){ix=m;lo=m+1}else hi=m-1}
+        if(ix>=0&&d.tgl<=b[ix].t)b[ix].omzet+=v;
+      }
+    }
+    P.tanpaJam=tanpaJam;return P;
+  }
+  function chart(P,color,gid){
+    const rows=P.b,n=rows.length,W=560,H=235,L=40,R=16,T=28,B=26,iw=W-L-R,ih=H-T-B,vals=rows.map(r=>r.omzet),mx=Math.max(...vals,1),mn=Math.min(0,...vals),rg=(mx-mn)||1;
+    const X=i=>L+(n>1?iw*i/(n-1):iw/2),Y=v=>T+ih-(v-mn)/rg*ih;
+    let s=`<svg viewBox="0 0 ${W} ${H}" class="wchart" role="img"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".4"/><stop offset="1" stop-color="${color}" stop-opacity=".02"/></linearGradient></defs>`;
+    [mn,mn+rg/2,mx].forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e8edf6"/><text x="${L-6}" y="${Y(v)+3}" font-size="9.5" text-anchor="end" fill="#6a7a97">${wShort(v)}</text>`});
+    let d='M'+X(0)+','+Y(vals[0]);for(let i=1;i<n;i++){const a=(X(i-1)+X(i))/2;d+=` C${a},${Y(vals[i-1])} ${a},${Y(vals[i])} ${X(i)},${Y(vals[i])}`}
+    const base=Y(Math.max(mn,0));
+    s+=`<path d="${d} L${X(n-1)},${base} L${X(0)},${base} Z" fill="url(#${gid})"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2.3"/>`;
+    const step=n<=12?1:n<=16?2:n<=31?Math.ceil(n/12):Math.ceil(n/12);
+    const imax=vals.indexOf(Math.max(...vals));
+    rows.forEach((r,i)=>{
+      const showV=n<=12||i===imax&&vals[i]>0;
+      s+=`<circle cx="${X(i)}" cy="${Y(vals[i])}" r="${n>16?2.4:3.6}" fill="#fff" stroke="${color}" stroke-width="2"><title>${esc(r.full)}: ${rp(vals[i])}</title></circle>`;
+      if(showV)s+=`<text x="${X(i)}" y="${Y(vals[i])-9}" font-size="9.5" font-weight="700" text-anchor="middle" fill="#13223f">${wShort(vals[i])}</text>`;
+      if(i%step===0||i===n-1&&n<=12)s+=`<text x="${X(i)}" y="${H-8}" font-size="9.5" text-anchor="middle" fill="#6a7a97">${esc(r.label)}</text>`;
+    });
+    return s+'</svg>';
+  }
+  const JUD={jam:'per jam',hari:'per hari',minggu:'per minggu',bulan:'per bulan',tahun:'per tahun'};
+  function tren(){
+    const P=data(),tot=P.b.reduce((a,r)=>a+r.omzet,0);
+    let note=`<div class="small muted" style="margin:2px 2px 0">${esc(perLabel())} · total ${rp(tot)}</div>`;
+    if(P.unit==='jam'){
+      if(P.tanpaJam)note+=`<div class="small muted" style="margin:2px 2px 0">Catatan: ${rp(P.tanpaJam)} berasal dari transaksi yang tidak mencatat jam (misalnya faktur manual/impor), jadi tidak masuk grafik jam.</div>`;
+      else if(!tot)note+=`<div class="small muted" style="margin:2px 2px 0">Belum ada penjualan pada hari ini/tanggal ini.</div>`;
+    }
+    return wCardT('Tren Omzet · '+JUD[P.unit],chart(P,'#1763e0','wag1')+note);
+  }
+  wTrenOmzet=tren;
+  window.TRENADP={plan,data,tren};
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
