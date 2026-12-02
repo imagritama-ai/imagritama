@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2557"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2558"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -12797,6 +12797,26 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
 
   /* ---------- uji mandiri ---------- */
   window.JASA={analisa,tmpl,pseudo,find,dipakai,state:JXS};
+})();
+
+/* ====== Mode Simulasi: spanduk bawah dihilangkan; tombol keluar & ulangi dipindah ke pojok kanan atas ====== */
+(function(){
+  'use strict';
+  try{
+    if(!document.getElementById('simbar-css')){const st=document.createElement('style');st.id='simbar-css';st.textContent='#simbar{display:none!important}.olchip.sim{background:#ffc247!important;color:#3d2a00!important;border-color:#e0a800!important}.olsimbtn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;min-height:38px;background:#ffc247;color:#3d2a00}.olsimbtn.alt{background:#fff;color:var(--navy)}';document.head.appendChild(st)}
+    const _os=olStatus;
+    olStatus=function(){
+      const r=_os.apply(this,arguments);
+      try{const b=document.getElementById('olbar');
+        if(b&&OL.sim&&OL.sess&&!b.querySelector('.olsimbtn')){
+          const w=document.createElement('span');w.style.cssText='display:inline-flex;gap:6px;align-items:center';
+          w.innerHTML='<button class="olsimbtn alt" data-act="sim-reset" title="Ulangi simulasi dari awal">Ulangi</button><button class="olsimbtn" data-act="sim-keluar" aria-label="Keluar dari Mode Simulasi">Keluar simulasi</button>';
+          const chip=b.querySelector('.olchip');if(chip&&chip.nextSibling)b.insertBefore(w,chip.nextSibling);else b.appendChild(w);
+        }}catch(e){}
+      return r;
+    };
+    if(typeof OL!=='undefined'&&OL.sim)olStatus();
+  }catch(e){try{console.error('[simbar]',e)}catch(_){}}
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
