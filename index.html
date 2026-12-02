@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2552"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2553"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -12351,6 +12351,77 @@ ACT['sis-kat']=function(t){if(!ok())return;var K=kat(),f=t.dataset.f,i=+t.datase
   if(f==='omzetJt')K.omzetJt=v;else if(K.baris[i])K.baris[i][f]=v;else return;
   K.meta=Object.assign({},K.meta,{ver:((K.meta||{}).ver||1)+1,sumber:'Diubah pemilik'});S.sis.upd=todayISO();
   AUD('Ubah portofolio kategori simulasi',f+'='+v+(i>=0?' ('+K.baris[i].k+')':''),'SIS');if(commit()===false)return;refresh()};
+})();
+
+/* ====== SIS tahap 5b: Operasional, Risiko & Skenario, Rencana Aksi (ke Papan Strategi). Tidak menulis transaksi. ====== */
+;(function(){
+'use strict';
+if(!window.SIS||!PAGES.keputusan)return;
+var E=window.SIS;
+function ok(){return !(typeof OL!=='undefined'&&OL&&OL.sess&&OL.role!=='admin')}
+function nz(x){return x!=null&&x!==''&&isFinite(+x)}
+/* ---- mesin ---- */
+E.sensitivitas=function(omzet,c,fak,dm){return fak.map(function(f){return dm.map(function(d){return omzet*f*(c.margin+d-c.varBiaya)-c.bebanTetap})})};
+E.batasAman=function(omzet,c){var b=E.bep(c);return omzet>0&&b!=null?(omzet-b)/omzet:null};
+E.piutang=function(omzet,pct,hari){return nz(pct)&&nz(hari)?omzet*pct/100*hari/30:null};
+E.ops=function(o,c){var r={petaniBulan:null,petaniHari:null,trxHari:null,omzetPerPetani:null};
+  if(nz(o.petani)&&nz(o.bulan)&&o.bulan>0){r.petaniBulan=o.petani/o.bulan;r.petaniHari=c.hariBuka>0?r.petaniBulan/c.hariBuka:null}return r};
+E.ujiRisiko=function(){
+  var R=[],T=function(n,g,e,t){R.push({n:n,got:g,exp:e,ok:Math.abs(g-e)<=(t||1e-6)})},c=window.SIS_SEED().cfg;
+  var m=E.sensitivitas(250e6,c,[0.6,1],[0,0.01]);
+  T('sensitivitas: omzet 100% margin 10% = 17 jt',m[1][0],17e6,1);T('sensitivitas: omzet 60% = 9 jt',m[0][0],9e6,1);T('sensitivitas: margin +1 poin = 19,5 jt',m[1][1],19.5e6,1);
+  T('batas aman pada 250 jt = 85%',E.batasAman(250e6,c),0.85,1e-9);
+  T('piutang 30% tempo 30 hari dari 250 jt = 75 jt',E.piutang(250e6,30,30),75e6,1);
+  T('piutang NULL bila belum diisi',E.piutang(250e6,null,30)==null?1:0,1);
+  var o=E.ops({petani:630,bulan:6},c);T('petani baru per bulan = 105',o.petaniBulan,105);T('petani per hari buka = 4,04',o.petaniHari,105/26,1e-9);
+  T('940 ha x 3,25 jt = 3,055 M/thn',E.pasar(940,3250000),3.055e9,1);T('3,055 M /12 = 254,58 jt',E.pasar(940,3250000)/12,254.583e6,1000);
+  return R};
+/* ---- tampilan ---- */
+function st(){var s=S.sis;if(!s.risiko)s.risiko={kreditPct:null,hari:null};if(!s.ops)s.ops={petani:630,bulan:6,avgNota:null};return s}
+var jt=function(x){return (Math.round(x/1e5)/10).toLocaleString('id-ID')};
+var pc=function(x){return x==null?'–':String(Math.round(x*1000)/10).replace('.',',')+'%'};
+var inp=function(grp,k,v,w,ph){return '<input class="in sm" style="width:'+w+'px" type="text" inputmode="decimal" value="'+(v==null?'':esc(String(v).replace('.',',')))+'" placeholder="'+(ph||'–')+'" data-chg="sis-in2" data-g="'+grp+'" data-k="'+k+'"'+(ok()?'':' disabled')+'>'};
+function html(){
+  var s=st(),c=s.cfg,K=s.kat||{omzetJt:250},om=K.omzetJt*1e6,r=s.risiko,o=s.ops,ox=E.ops(o,c);
+  var fak=[0.6,0.7,0.8,0.9,1,1.1,1.2],dm=[-0.02,-0.01,0,0.01,0.02],mt=E.sensitivitas(om,c,fak,dm),pu=E.piutang(om,r.kreditPct,r.hari);
+  var h='<div class="card" style="padding:12px;margin-bottom:12px"><b>Risiko & skenario</b> <span style="font-size:10px;font-weight:700;color:#0f766e;border:1px solid #0f766e;border-radius:8px;padding:0 5px">SIMULATION</span>'
+  +'<div class="note" style="margin:6px 0">Laba operasi per bulan bila omzet tercapai sebagian (baris) dan margin kotor naik/turun (kolom), pada omzet acuan Rp'+jt(om)+' jt (diubah di kartu Produk & stok). Merah = rugi.</div>'
+  +'<div class="scroll"><table class="tbl"><thead><tr><th>Omzet tercapai</th>'+dm.map(function(d){return '<th>Margin '+pc(c.margin+d)+'</th>'}).join('')+'</tr></thead><tbody>'
+  +mt.map(function(row,i){return '<tr><td><b>'+Math.round(fak[i]*100)+'%</b> (Rp'+jt(om*fak[i])+' jt)</td>'+row.map(function(v,j){return '<td style="text-align:right;'+(v<0?'color:#b91c1c;font-weight:700':(fak[i]===1&&dm[j]===0?'font-weight:700':''))+'">'+(v<0?'-':'')+jt(Math.abs(v))+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'
+  +'<div class="muted" style="font-size:12px;margin:6px 0">Titik impas Rp'+jt(E.bep(c))+' jt/bulan. Batas aman omzet: <b>'+pc(E.batasAman(om,c))+'</b> (seberapa jauh omzet boleh turun sebelum rugi).</div>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px">Penjualan tempo (kredit): <label>% omzet '+inp('risiko','kreditPct',r.kreditPct,52)+'</label><label>lama tempo (hari) '+inp('risiko','hari',r.hari,52)+'</label>'
+  +'<span>→ uang tertahan di piutang: <b>'+(pu==null?'– (isi dua kolom dulu; tempo belum diketahui)':'Rp'+jt(pu)+' jt')+'</b>'+(pu!=null?' ('+pc(pu/c.kasIdeal)+' dari kas ideal Rp'+jt(c.kasIdeal)+' jt)':'')+'</span></div></div>'
+  +'<div class="card" style="padding:12px;margin-bottom:12px"><b>Operasional: kapasitas melayani</b> <span style="font-size:10px;font-weight:700;color:#b45309;border:1px solid #b45309;border-radius:8px;padding:0 5px">ASSUMPTION</span>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;margin:6px 0"><label>Target petani bertransaksi '+inp('ops','petani',o.petani,64)+'</label><label>dalam (bulan) '+inp('ops','bulan',o.bulan,48)+'</label><label>rata-rata nilai satu nota (Rp) '+inp('ops','avgNota',o.avgNota,96,'isi')+'</label></div>'
+  +'<div class="muted" style="font-size:12px">Perlu petani baru bertransaksi: <b>'+(ox.petaniBulan==null?'–':String(Math.round(ox.petaniBulan*10)/10).replace('.',','))+'</b> per bulan, kira-kira <b>'+(ox.petaniHari==null?'–':String(Math.round(ox.petaniHari*10)/10).replace('.',','))+'</b> per hari buka. '
+  +(nz(o.avgNota)&&o.avgNota>0?'Dengan omzet harian Rp'+jt(om/c.hariBuka)+' jt dibutuhkan sekitar <b>'+Math.ceil(om/c.hariBuka/o.avgNota)+'</b> nota per hari. ':'Isi rata-rata nilai satu nota untuk melihat jumlah nota per hari yang dibutuhkan (belum diisi = tidak dihitung). ')+'Angka petani dari dokumen rujukan, bukan data pelanggan toko.</div></div>';
+  return h}
+/* ---- rencana aksi -> Papan Strategi ---- */
+function aksi(){
+  var s=st(),A=[],rk=E.peringkatDesa?E.peringkatDesa(s.desa):[],tg=s.target&&s.target.ok?s.target.parse.tafsir:[],c=s.cfg;
+  var om=tg.filter(function(x){return x.metrik==='omzet'})[0];
+  if(om)A.push({tipe:'Target',judul:'Target omzet Rp'+jt(om.bulanan)+' jt per bulan',isi:'Target dari Strategi & Simulasi (dikonfirmasi pemilik), jangka '+(s.target.parse.durasi||6)+' bulan. Hari buka '+c.hariBuka+', target harian Rp'+jt(om.bulanan/c.hariBuka)+' jt.'});
+  rk.filter(function(r){return r.skor!=null}).slice(0,3).forEach(function(r){A.push({tipe:'Strategi',judul:'Fokus desa '+r.d.nama+' ('+r.d.kec+')',isi:'Prioritas sementara (skor '+Math.round(r.skor)+', cakupan data '+r.cakupan+'%). Estimasi pasar model lama, belum diverifikasi. Validasi lapangan dulu.'})});
+  var kosong=rk.filter(function(r){return r.cakupan<50}).length;
+  if(kosong)A.push({tipe:'Catatan',judul:'Lengkapi data '+kosong+' desa',isi:'Isi faktor luas, akuisisi, persaingan, jarak, musim dan risiko bayar agar peringkat desa lebih bisa dipercaya.'});
+  return A}
+function aksiHtml(){var A=aksi(),ex=new Set((S.strategi||[]).map(function(x){return x.judul}));
+  return '<div class="card" style="padding:12px;margin-top:12px"><b>Rencana aksi</b><div class="muted" style="font-size:12px;margin:4px 0 8px">Usulan dari hasil analisis di atas. Klik untuk menjadikannya item di Papan Strategi (internal, belum dibagikan ke mitra). Tidak berisi harga beli, HPP atau laba.</div>'
+  +(A.length?A.map(function(a,i){return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #e6ecf5"><span style="font-size:11px;font-weight:700;color:#475569;min-width:58px">'+a.tipe+'</span><div style="flex:1"><b>'+esc(a.judul)+'</b><div class="muted" style="font-size:12px">'+esc(a.isi)+'</div></div>'+(ex.has(a.judul)?'<span class="muted" style="font-size:12px">sudah ada</span>':'<button class="btn" data-act="sis-aksi" data-i="'+i+'"'+(ok()?'':' disabled')+'>Jadikan item</button>')+'</div>'}).join(''):'<div class="muted">Belum ada usulan. Konfirmasi sebuah target di atas, dan isi faktor desa.</div>')+'</div>'}
+E.aksi=aksi;
+var P3=PAGES.keputusan;
+PAGES.keputusan=function(){
+  var r=P3();
+  if(ui.kep.tab==='sis'&&S.sis&&ok()){var m='<div class="card" style="padding:12px"><b>Desa & wilayah: skor prioritas',i=r.html.indexOf(m);if(i>0)r=Object.assign({},r,{html:r.html.slice(0,i)+html()+r.html.slice(i)+aksiHtml()})}
+  return r};
+ACT['sis-in2']=function(t){if(!ok())return;var s=st(),g=s[t.dataset.g],k=t.dataset.k,raw=String(t.value).trim().replace(',','.'),v=null;
+  if(raw!==''){v=parseFloat(raw.replace(/\.(?=\d{3}(\D|$))/g,''));if(!isFinite(v)||v<0||(k==='kreditPct'&&v>100)||(k==='bulan'&&(v<1||v>120))){toast('Angka tidak valid',true);refresh();return}}
+  if((k==='petani'||k==='bulan')&&v==null){toast('Kolom ini tidak boleh kosong',true);refresh();return}
+  g[k]=v;s.upd=todayISO();AUD('Ubah asumsi risiko/operasional',k+'='+(v==null?'kosong':v),'SIS');if(commit()===false)return;refresh()};
+ACT['sis-aksi']=function(t){if(!ok())return;var a=aksi()[+t.dataset.i];if(!a)return;S.strategi=S.strategi||[];
+  if(S.strategi.some(function(x){return x.judul===a.judul})){toast('Sudah ada di Papan Strategi');return}
+  S.strategi.push({id:'STR-'+uid(),tgl:todayISO(),status:'Usulan',tanggapan:[],share:false,due:'',mitra:'',tipe:a.tipe,judul:a.judul,sku:'',isi:a.isi});
+  AUD('Usulan Strategi & Simulasi jadi item strategi',a.judul,'SIS');if(commit()===false)return;refresh();toast('Ditambahkan ke Papan Strategi (belum dibagikan)')};
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
