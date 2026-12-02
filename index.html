@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2568"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2569"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13280,6 +13280,174 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
       return r;
     }finally{window.SIMSTD=lama}
   };
+})();
+
+/* ====== 98x PUSAT SINKRONISASI + CADANGAN OTOMATIS + PULIHKAN ====== */
+(function(){
+  if(typeof ONLINE==='undefined'||!ONLINE)return;
+  const LOGK='imagritama.synclog',LASTK='imagritama.snaplast',IDB='imagritama-bk',STO='snap',MAXS=20,JEDA=6*3600*1000;
+  const lg=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){return[]}};
+  function catat(j,k){const a=lg();a.unshift({t:Date.now(),j,k:k||''});try{localStorage.setItem(LOGK,JSON.stringify(a.slice(0,60)))}catch(e){}}
+  /* ---- IndexedDB ---- */
+  function db(){return new Promise((ok,no)=>{try{const q=indexedDB.open(IDB,1);q.onupgradeneeded=()=>{q.result.createObjectStore(STO,{keyPath:'id',autoIncrement:true})};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}})}
+  const tx=(m,f)=>db().then(d=>new Promise((ok,no)=>{const t=d.transaction(STO,m),s=t.objectStore(STO);const r=f(s);t.oncomplete=()=>{d.close();ok(r&&r.result!==undefined?r.result:undefined)};t.onerror=()=>{d.close();no(t.error)}}));
+  const semua=()=>tx('readonly',s=>s.getAll()).then(a=>(a||[]).sort((x,y)=>y.t-x.t));
+  async function snapStr(str,alasan,paksa){
+    try{
+      if(OL.sim||!OL.sess||!str)return false;
+      const o=JSON.parse(str);if(!o||!Array.isArray(o.docs))return false;
+      const a=await semua();
+      if(a[0]&&a[0].data===str)return false;
+      await tx('readwrite',s=>s.add({t:Date.now(),alasan,uid:OL.sess.uid||'',docs:o.docs.length,kas:(o.kas||[]).length,data:str}));
+      const b=await semua();for(const x of b.slice(MAXS))await tx('readwrite',s=>s.delete(x.id));
+      try{localStorage.setItem(LASTK,String(Date.now()))}catch(e){}
+      return true;
+    }catch(e){OL.snapErr=String(e&&e.message||e);return false}
+  }
+  const snap=(alasan)=>snapStr(JSON.stringify(S),alasan);
+  window.SNAPNOW=snap;
+  async function auto(){
+    if(!OL.sess||OL.sim||OL.readonly||OL.offline||OL.dirty)return;
+    let l=0;try{l=+localStorage.getItem(LASTK)||0}catch(e){}
+    if(Date.now()-l>JEDA){if(await snap('otomatis')){catat('cadangan','cadangan otomatis di perangkat ini')}else{try{localStorage.setItem(LASTK,String(Date.now()))}catch(e){}}}
+  }
+  setTimeout(auto,12000);setInterval(auto,10*60*1000);
+  /* ---- sambungan ke mesin sinkron ---- */
+  const _m=olMerge;
+  olMerge=function(b,l,r){
+    try{snapStr(JSON.stringify(l),'sebelum digabung dengan perangkat lain')}catch(e){}
+    const M=_m.apply(this,arguments);
+    try{const c=OL.mergeInfo||{};catat('gabung','Data dua perangkat digabung otomatis'+(c.diganti&&c.diganti.length?'. Nomor diganti: '+c.diganti.join(', '):'. Tidak ada nomor yang bentrok')+(c.dibuang&&c.dibuang.length?'. Dibuang: '+c.dibuang.join(', '):''))}catch(e){}
+    return M;
+  };
+  const _mu=ACT['ol-muat'];ACT['ol-muat']=async function(){try{await snap('sebelum memuat data server')}catch(e){}catat('muat','Memuat data terbaru dari server');return _mu.apply(this,arguments)};
+  const _ti=ACT['ol-timpa'];ACT['ol-timpa']=async function(){try{await snap('sebelum menimpa data server')}catch(e){}catat('timpa','Menimpa data server dengan data perangkat ini');return _ti.apply(this,arguments)};
+  if(ACT['bk-pulih']){const _bp=ACT['bk-pulih'];ACT['bk-pulih']=function(){try{snap('sebelum pulih dari file')}catch(e){}catat('pulih','Pulih dari file cadangan');return _bp.apply(this,arguments)}}
+  let lastK='';
+  const _os=olStatus;
+  olStatus=function(msg){
+    const r=_os.apply(this,arguments);
+    try{
+      const m=OL.msg||'';
+      if(/^tersimpan \d/.test(m)){OL.lastSaveTs=Date.now()}
+      let k='';
+      if(OL.offline)k='offline';else if(/^diperbarui dari perangkat lain/.test(m))k='diperbarui';else if(/^kembali online/.test(m))k='online';else if(/^gagal menyimpan/.test(m))k='gagal';
+      if(msg!==undefined&&k&&k!==lastK){
+        if(k==='offline')catat('offline','Perangkat offline; transaksi disimpan di perangkat dan dikirim saat online');
+        else if(k==='online')catat('online','Internet kembali; data disinkronkan');
+        else if(k==='diperbarui')catat('perbarui','Data baru dari perangkat lain dimuat');
+        else if(k==='gagal')catat('gagal',m);
+      }
+      if(msg!==undefined||k!=='offline')lastK=k==='offline'?'offline':(k||'');
+    }catch(e){}
+    return r;
+  };
+  /* ---- hitung perubahan yang belum terkirim ---- */
+  function belum(){
+    try{
+      if(!OL.dirty)return 0;
+      if(!OL.baseStr)return -1;
+      const b=JSON.parse(OL.baseStr);let n=0;
+      for(const k of ['docs','kas','jm','aset','audit']){
+        const bm=new Map((b[k]||[]).map(x=>[x.no||x.id,JSON.stringify(x)]));
+        for(const x of S[k]||[]){const q=bm.get(x.no||x.id);if(q===undefined||q!==JSON.stringify(x))n++}
+      }
+      return n;
+    }catch(e){return -1}
+  }
+  /* ---- pemeriksaan keutuhan data ---- */
+  function periksa(){
+    const r={minus:[],ganda:[],yatim:[]};
+    try{derive()}catch(e){}
+    for(const s of S.sku||[]){const v=D.inv[s.sku];if(v&&v.qty<-1e-9)r.minus.push({sku:s.sku,nama:s.nama,qty:v.qty})}
+    r.minus.sort((a,b)=>a.qty-b.qty);
+    for(const k of ['docs','kas','jm','aset']){const seen=new Set();for(const x of S[k]||[]){const id=x.no||x.id;if(id==null)continue;if(seen.has(id))r.ganda.push(k+': '+id);seen.add(id)}}
+    const ada=new Set((S.sku||[]).map(s=>s.sku)),jas=new Set((S.jasa||[]).map(j=>j.id));
+    for(const d of S.docs||[]){if(d.status==='BATAL')continue;for(const it of d.items||[]){if(it.sku&&!ada.has(it.sku)&&!jas.has(it.sku)){r.yatim.push(d.no+' → '+it.sku);break}}}
+    return r;
+  }
+  window.SINKRON={catat,snap,snapStr,semua,periksa,belum,log:lg};
+  /* ---- aksi ---- */
+  ACT['sk-sinkron']=async()=>{
+    if(OL.sim)return toast('Mode Simulasi tidak mengirim data ke server',true);
+    try{
+      toast('Menyinkronkan…');
+      clearTimeout(OL.timer);
+      if(OL.offline){await olReconnect()}
+      if(OL.offline)return toast('Masih offline. Data aman di perangkat ini dan dikirim otomatis saat internet kembali.',true);
+      if(OL.dirty)await olPush();
+      await olPoll();
+      catat('sinkron','Sinkron manual dijalankan');
+      refresh();toast(OL.dirty?'Masih ada perubahan menunggu dikirim':'Sinkron selesai, data sama dengan server');
+    }catch(e){if(!e||!e.stop)toast('Gagal sinkron: '+(e&&e.message||e),true)}
+  };
+  ACT['sk-cadang']=async()=>{const ok=await snap('manual');catat('cadangan',ok?'cadangan manual di perangkat ini':'cadangan manual: data sama dengan cadangan terakhir');refresh();toast(ok?'Cadangan dibuat':'Data sama dengan cadangan terakhir, tidak perlu dibuat lagi')};
+  ACT['sk-pulih']=async(el)=>{
+    if(OL.role&&OL.role!=='admin')return toast('Hanya admin yang boleh memulihkan data',true);
+    const id=+(el&&el.dataset&&el.dataset.id||(el&&el.getAttribute&&el.getAttribute('data-id')));
+    const a=await semua(),x=a.find(z=>z.id===id);if(!x)return toast('Cadangan tidak ditemukan',true);
+    window.__skPilih=id;
+    openModal('Pulihkan cadangan?','<p>Data saat ini akan <b>diganti</b> dengan cadangan <b>'+esc(new Date(x.t).toLocaleString('id-ID'))+'</b> ('+x.docs+' faktur, '+x.kas+' kas, '+esc(x.alasan)+').</p><p class="small muted">Sebelum diganti, kondisi sekarang otomatis dicadangkan dulu sehingga pemulihan ini juga bisa dibatalkan. Perangkat lain akan ikut memakai data hasil pemulihan.</p>','<button class="btn" data-act="close">Batal</button><button class="btn danger" data-act="sk-pulih-ok">Ya, pulihkan</button>');
+  };
+  ACT['sk-pulih-ok']=async()=>{
+    try{
+      if(OL.role&&OL.role!=='admin')return;
+      const a=await semua(),x=a.find(z=>z.id===window.__skPilih);if(!x)return toast('Cadangan tidak ditemukan',true);
+      await snap('sebelum pemulihan');
+      const o=JSON.parse(x.data);adoptState(o);OL.force=true;
+      AUD('Pulihkan cadangan','dari cadangan otomatis '+new Date(x.t).toLocaleString('id-ID')+', '+S.docs.length+' faktur');
+      catat('pulih','Dipulihkan dari cadangan '+new Date(x.t).toLocaleString('id-ID'));
+      commit();closeModal();refresh();toast('Data dipulihkan dari cadangan');
+    }catch(e){toast('Gagal memulihkan: '+(e&&e.message||e),true)}
+  };
+  /* ---- halaman ---- */
+  const JN={gabung:['info','Digabung'],perbarui:['info','Diperbarui'],offline:['warn','Offline'],online:['ok','Online'],gagal:['bad','Gagal'],muat:['mute','Muat server'],timpa:['warn','Timpa'],pulih:['warn','Pulihkan'],cadangan:['ok','Cadangan'],sinkron:['ok','Sinkron']};
+  const wkt=t=>new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+  let SNAPS=[];
+  PAGES.sinkron=()=>{
+    const adm=!OL.role||OL.role==='admin';
+    const st=OL.sim?['info','Simulasi (tidak dikirim)']:OL.offline?['warn','Offline']:OL.dirty?['warn','Menyimpan…']:['ok','Tersimpan & sinkron'];
+    const n=belum(),pr=periksa(),L=lg();
+    const ls=OL.lastSaveTs?wkt(OL.lastSaveTs):'—';
+    const cek=(pr.minus.length||pr.ganda.length||pr.yatim.length)?'':'<div class="note">Semua pemeriksaan lolos: tidak ada stok minus, tidak ada nomor ganda, tidak ada faktur dengan barang hilang.</div>';
+    const html=`
+    <div class="card"><h3 class="ch">${ic('shield')}Status Sinkronisasi</h3>
+      <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px">${badge(st[0],st[1])}<span class="small muted">Perangkat: <b>${esc(OL.devLabel||'')}</b></span><span class="small muted">Akun: <b>${esc(OL.sess?OL.sess.email:'')}</b> (${esc(OL.role||'')})</span></div>
+      <table class="tbl"><tbody>
+        <tr><td>Terakhir tersimpan ke server (sesi ini)</td><td><b>${esc(ls)}</b></td></tr>
+        <tr><td>Versi data di server</td><td><b>${esc(String(OL.versi||'—'))}</b></td></tr>
+        <tr><td>Perubahan menunggu dikirim</td><td><b>${n===0?'0 (semua sudah terkirim)':n<0?'ada, jumlah belum bisa dihitung':n}</b></td></tr>
+        <tr><td>Pengecekan perangkat lain</td><td>otomatis tiap 15 detik dan saat layar dibuka kembali</td></tr>
+      </tbody></table>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" data-act="sk-sinkron">Sinkronkan sekarang</button><button class="btn" data-act="sk-cadang">Buat cadangan sekarang</button></div>
+      <p class="small muted" style="margin-top:8px">Setiap transaksi dari Smart POS (kasir maupun admin) dikirim otomatis ±1 detik setelah disimpan. Bila dua perangkat mengubah data bersamaan, keduanya digabung otomatis dan nomor faktur yang bentrok diberi nomor baru, tidak ada transaksi yang hilang.</p>
+    </div>
+    <div class="card" style="margin-top:12px"><h3 class="ch">${ic('check')}Pemeriksaan Keutuhan Data</h3>${cek}
+      ${pr.minus.length?`<div class="note" style="color:var(--red)"><b>Stok minus (${pr.minus.length} barang).</b> Biasanya terjadi bila dua kasir menjual barang yang sama dari perangkat berbeda sebelum sinkron, atau pembelian belum dicatat. Periksa stok fisik lalu catat pembelian/penyesuaian.</div><div class="scroll"><table class="tbl"><thead><tr><th>SKU</th><th>Barang</th><th class="r">Stok</th></tr></thead><tbody>${pr.minus.slice(0,15).map(x=>`<tr><td>${esc(x.sku)}</td><td>${esc(x.nama)}</td><td class="r" style="color:var(--red)"><b>${x.qty}</b></td></tr>`).join('')}</tbody></table></div>`:''}
+      ${pr.ganda.length?`<div class="note" style="color:var(--red)"><b>Nomor ganda:</b> ${esc(pr.ganda.slice(0,10).join(', '))}</div>`:''}
+      ${pr.yatim.length?`<div class="note" style="color:var(--red)"><b>Faktur dengan barang yang tidak ada di master:</b> ${esc(pr.yatim.slice(0,10).join(', '))}</div>`:''}
+    </div>
+    <div class="card" style="margin-top:12px"><h3 class="ch">${ic('doc')}Riwayat Sinkronisasi (perangkat ini)</h3>
+      ${L.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Waktu</th><th>Jenis</th><th>Keterangan</th></tr></thead><tbody>${L.slice(0,25).map(x=>{const j=JN[x.j]||['mute',x.j];return `<tr><td>${esc(wkt(x.t))}</td><td>${badge(j[0],j[1])}</td><td>${esc(x.k)}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="small muted">Belum ada kejadian khusus. Penggabungan data, offline, dan pemulihan akan tercatat di sini.</p>'}
+    </div>
+    ${adm?`<div class="card" style="margin-top:12px"><h3 class="ch">${ic('shield')}Cadangan Otomatis &amp; Pulihkan</h3>
+      <p class="small muted">Aplikasi menyimpan salinan data di perangkat ini tiap ±6 jam, serta sebelum setiap penggabungan, muat ulang server, atau pemulihan (maksimal ${MAXS} terakhir). Server juga menyimpan salinan sendiri tiap 6 jam selama 21 hari (daftar di bawah).</p>
+      <div class="scroll"><table class="tbl"><thead><tr><th>Waktu</th><th>Alasan</th><th class="r">Faktur</th><th class="r">Kas</th><th></th></tr></thead><tbody id="sk-tbody"><tr><td colspan="5" class="small muted">Memuat…</td></tr></tbody></table></div>
+      <h4 style="margin:14px 0 6px">Cadangan di server</h4><div id="sk-srv" class="small muted">Memuat…</div>
+    </div>`:''}`;
+    return {title:'Pusat Sinkronisasi',sub:'Status data, riwayat gabung, cadangan, dan pemulihan',html,after(){
+      if(!adm)return;
+      olRest('app_state_cadangan?select=id,versi,dibuat&order=dibuat.desc&limit=8').then(bk=>{const b=document.getElementById('sk-srv');if(!b)return;
+        b.innerHTML=bk&&bk.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Waktu</th><th class="r">Versi</th><th></th></tr></thead><tbody>${bk.map(x=>`<tr><td>${esc(wkt(x.dibuat))}</td><td class="r">${x.versi}</td><td class="r"><button class="btn" data-act="kmn-unduh" data-id="${esc(x.id)}">Unduh</button> <button class="btn" data-act="kmn-pulih" data-id="${esc(x.id)}">Pulihkan</button></td></tr>`).join('')}</tbody></table></div>`:'Belum ada cadangan server.'}).catch(e=>{const b=document.getElementById('sk-srv');if(b)b.textContent='Tidak bisa memuat: '+(e&&e.message||e)});
+      semua().then(a=>{SNAPS=a;const tb=document.getElementById('sk-tbody');if(!tb)return;
+        tb.innerHTML=a.length?a.map(x=>`<tr><td>${esc(wkt(x.t))}</td><td>${esc(x.alasan)}</td><td class="r">${x.docs}</td><td class="r">${x.kas}</td><td class="r"><button class="btn" data-act="sk-pulih" data-id="${x.id}">Pulihkan</button></td></tr>`).join(''):'<tr><td colspan="5" class="small muted">Belum ada cadangan. Klik “Buat cadangan sekarang”.</td></tr>'}).catch(()=>{const tb=document.getElementById('sk-tbody');if(tb)tb.innerHTML='<tr><td colspan="5" class="small muted">Penyimpanan cadangan tidak tersedia di browser ini.</td></tr>'});
+    }};
+  };
+  /* ---- menu ---- */
+  const i=NAV.findIndex(n=>n[0]==='pengaturan');
+  NAV.splice(i<0?NAV.length:i,0,['sinkron','Pusat Sinkronisasi','shield']);
+  for(const k of ['kasir','gudang','keuangan'])if(ROLE_PAGES[k]&&!ROLE_PAGES[k].includes('sinkron'))ROLE_PAGES[k].push('sinkron');
+  window.PUSATSINKRON=1;
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
