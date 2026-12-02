@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2566"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2567"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -9043,7 +9043,7 @@ const BASE=cfg.base||22e6;
 /* kompetitor: mengikis indeks (strategi AI meredam setengahnya) */
 const ERODE={'2028-03':.08,'2029-01':.06,'2030-06':.10};
 const DISC={'2028-03':.01,'2030-06':.015};          // tekanan harga (poin margin)
-let priceDisc=0;
+let priceDisc=0;const STD=(cfg&&cfg.std)||window.SIMSTD||null;const TIERMK={walk:'umum',tani:'umum',pok:'pelanggan',sub:'retailer',proj:'retailer',sd:'retailer'};const pS=(s,ym,channel,disc)=>{if(!STD)return pr(s,ym)*(1-disc);const cc=cst(s,ym),mk=+STD[TIERMK[channel]||'umum']||0,mn=+STD.min||0;let p=cc*(1+mk/100)*(1-priceDisc*(AI?.5:1));p=Math.max(p,cc*(1+mn/100));const st=p<10000?50:p<500000?100:1000;return Math.ceil(p/st-1e-9)*st};
 /* ---------- data awal ---------- */
 S.jm=[];S.aset=S.aset||[];S.coa=S.coa||[];S.kas=[];S.docs=S.docs.filter(d=>d.cat==='Saldo awal (Excel)').map(d=>{if(d.status!=='BATAL')return d;d=Object.assign({},d);delete d.status;delete d.batalMasal;return d});
 const open=S.docs.slice();
@@ -9097,11 +9097,11 @@ function sell(day,tgl,ym,channel,budget){
     let r=R()*tot,g=w[0][0];for(const x of w){r-=x[1];if(r<=0){g=x[0];break}}
     let rr=R(),s=BY[g][0];for(const x of BY[g]){rr-=pop[x.sku];if(rr<=0){s=x;break}}
     if(items.some(i=>i.sku===s.sku))continue;
-    const p=pr(s,ym)*(1-ch.disc);let q=Math.max(1,Math.round(budget/nl/p*(.5+R())));
+    const p=pS(s,ym,channel,ch.disc);let q=Math.max(1,Math.round(budget/nl/p*(.5+R())));
     q=Math.min(q,ch.big);if(p>600000)q=1;
     const have=qty[s.sku]||0;
     if(have<q){ // stok kurang
-      if(AI&&R()<.5&&have<1){const alt=BY[g].filter(x=>(qty[x.sku]||0)>=q&&Math.abs(x.harga-s.harga)<s.harga*.5);if(alt.length){const a=pick(alt);const pa=pr(a,ym)*(1-ch.disc);items.push({sku:a.sku,qty:q,harga:Math.round(pa)});qty[a.sku]-=q;val+=q*pa;sales[a.sku]=(sales[a.sku]||0)+q;lastSale[a.sku]=day;continue}}
+      if(AI&&R()<.5&&have<1){const alt=BY[g].filter(x=>(qty[x.sku]||0)>=q&&Math.abs(x.harga-s.harga)<s.harga*.5);if(alt.length){const a=pick(alt);const pa=pS(a,ym,channel,ch.disc);items.push({sku:a.sku,qty:q,harga:Math.round(pa)});qty[a.sku]-=q;val+=q*pa;sales[a.sku]=(sales[a.sku]||0)+q;lastSale[a.sku]=day;continue}}
       cur.lost+=(q-have)*p;cur.lostN++;q=have;
     }
     if(q<=0)continue;
@@ -13231,6 +13231,86 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
       }
     }catch(e){}
     return _g.apply(this,arguments);
+  };
+})();
+
+/* ===== Standar Harga Jual: markup di atas HPP (Umum 15%, Pelanggan 7%, Retailer 3%, Minimum 1,5%) ===== */
+(function(){
+  const DEF={umum:15,pelanggan:7,retailer:3,min:1.5};
+  const cfg=()=>Object.assign({},DEF,(S.settings&&S.settings.hargaStd)||{});
+  window.SIMSTD=null; // diisi saat simulasi berjalan
+  const step=p=>p<10000?50:p<500000?100:1000;
+  const naik=(v)=>{const st=step(v);return Math.ceil(v/st-1e-9)*st};
+  function dasar(sku,map){const b=hjBatas(sku,map);return b.base>0?b.base:0}
+  function rencana(){
+    const c=cfg(),map=hjLastMap(),rows=[];
+    for(const s of S.sku){
+      const base=dasar(s.sku,map);if(!(base>0))continue;
+      const lim=naik(base*(1+(+c.min||0)/100));
+      const U=Math.max(naik(base*(1+c.umum/100)),lim),L=Math.max(naik(base*(1+c.pelanggan/100)),lim),G=Math.max(naik(base*(1+c.retailer/100)),lim);
+      const ov=((S.settings.posCfg||{}).pp||{})[s.sku]||{};
+      rows.push({sku:s.sku,nama:s.nama,base,U,L,G,lim,u0:+s.harga||0,l0:+ov.l||0,g0:+ov.g||0});
+    }
+    return rows;
+  }
+  function terapkan(diam){
+    const c=cfg(),R=rencana();
+    S.settings.hargaStd=Object.assign({},c);
+    S.settings.hjMargin=+c.min;
+    const pc=(S.settings.posCfg=S.settings.posCfg||{});pc.pp=Object.assign({},pc.pp||{});
+    let n=0;
+    for(const r of R){
+      const s=skuOf(r.sku);if(!s)continue;
+      const o=Object.assign({},pc.pp[r.sku]||{});o.l=r.L;o.g=r.G;pc.pp[r.sku]=o;
+      if(+s.harga!==r.U){try{if(typeof MHS!=='undefined')MHS.via='Standar harga jual'}catch(e){}s.harga=r.U;n++}
+    }
+    try{if(typeof MHS!=='undefined')MHS.via=''}catch(e){}
+    return {n,total:R.length};
+  }
+  window.HSTD={cfg,rencana,terapkan,DEF};
+
+  /* ---- kartu pengaturan di Penjualan (pemilik/admin) ---- */
+  const _t=PAGES.transaksi;
+  PAGES.transaksi=function(){
+    const r=_t.apply(this,arguments);
+    try{
+      if(!lpOwner()||!r||typeof r.html!=='string'||(ui.trx||{}).mode!=='Jual')return r;
+      const c=cfg(),R=rencana(),bawah=R.filter(x=>x.u0<x.lim-0.5).length;
+      const f=(k,l)=>`<div class="field"><label class="lbl" for="hs-${k}">${l} (%)</label><input class="in" id="hs-${k}" type="number" min="0" max="500" step="any" style="width:110px" value="${c[k]}" data-chg="hs-set" data-k="${k}"></div>`;
+      const card=`<div class="card" id="hargastd" style="margin-bottom:12px"><div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap"><div class="field" style="min-width:230px"><span class="lbl">Standar Harga Jual: persen di atas HPP</span><div class="small muted">Contoh: Umum ${c.umum}% berarti harga = HPP × ${(1+c.umum/100).toFixed(2).replace('.',',')}. HPP yang dipakai: yang tertinggi antara rata-rata dan harga beli terakhir (aman).</div></div>${f('umum','Harga Umum')}${f('pelanggan','Harga Pelanggan')}${f('retailer','Harga Retailer')}${f('min','Harga Minimum')}<div class="field"><span class="lbl">&nbsp;</span><button class="btn pri" data-act="hs-terapkan">Terapkan ke semua produk</button></div></div><div class="small muted" style="margin-top:6px">${bawah?`<b style="color:#b45309">${bawah} produk</b> harga umumnya masih di bawah batas minimum.`:'Semua produk yang punya HPP sudah di atas batas minimum.'} Setelah HPP berubah (barang baru dibeli dengan harga lain), tekan tombol ini lagi.</div></div>`;
+      r.html=card+r.html;
+    }catch(e){}
+    return r;
+  };
+  ACT['hs-set']=t=>{
+    if(!lpOwner())return;const k=t.dataset.k,v=+t.value;
+    if(!(v>=0&&v<=500)){toast('Isi 0 sampai 500',true);return refresh()}
+    S.settings.hargaStd=Object.assign({},cfg());S.settings.hargaStd[k]=v;if(k==='min')S.settings.hjMargin=v;
+    AUD('Standar harga jual',k+' = '+v+'%','');if(!commit())return;refresh();toast('Standar disimpan. Tekan "Terapkan ke semua produk" untuk memakainya.');
+  };
+  ACT['hs-terapkan']=()=>{
+    if(!lpOwner())return;
+    const R=rencana(),naikN=R.filter(x=>x.U>x.u0+0.5).length,turunN=R.filter(x=>x.U<x.u0-0.5).length;
+    const c=cfg();
+    openModal('Terapkan Standar Harga Jual?',`<p>Harga <b>Umum, Pelanggan, dan Retailer</b> semua produk yang punya HPP akan dihitung ulang:</p><ul><li>Umum: HPP + ${c.umum}%</li><li>Pelanggan: HPP + ${c.pelanggan}%</li><li>Retailer: HPP + ${c.retailer}%</li><li>Batas minimum: HPP + ${c.min}%</li></ul><p><b>${num(R.length)}</b> produk akan diproses: harga Umum naik di <b>${num(naikN)}</b>, turun di <b>${num(turunN)}</b>, sisanya tetap. Perubahan tercatat di riwayat harga.</p><p class="small muted">Harga yang pernah Bapak isi manual per produk akan ditimpa. Harga yang sudah tercatat di faktur lama tidak berubah.</p>`,
+      `<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="hs-ok">Ya, terapkan</button>`,'');
+  };
+  ACT['hs-ok']=()=>{
+    if(!lpOwner())return;const bak=JSON.stringify(S);
+    try{const r=terapkan();AUD('Standar harga jual diterapkan',r.n+' harga Umum diubah dari '+r.total+' produk','');if(commit()===false){S=JSON.parse(bak);derive();closeModal();return toast('Ditolak oleh sistem. Harga tidak berubah.',true)}closeModal();refresh();toast('Standar harga diterapkan ke '+r.total+' produk')}
+    catch(e){try{S=JSON.parse(bak);derive()}catch(_){}closeModal();toast('Gagal: '+e.message+'. Data dikembalikan.',true)}
+  };
+
+  /* ---- Simulasi: harga jual memakai standar ini (Umum/Pelanggan/Retailer menurut jenis pembeli), akhir simulasi harga master disamakan ---- */
+  const _sr=window.simRun;
+  if(typeof _sr==='function')window.simRun=function(cf){
+    const lama=window.SIMSTD;
+    window.SIMSTD=Object.assign({},DEF,cfg());
+    try{
+      const r=_sr.apply(this,arguments);
+      try{derive();const t=terapkan();r.stdHarga=t}catch(e){}
+      return r;
+    }finally{window.SIMSTD=lama}
   };
 })();
 
