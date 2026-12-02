@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2546"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2547"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -7661,8 +7661,8 @@ TR(()=>{
     q=String(q||'').trim().toLowerCase();const c=lpCfg(),P=pp(),map=hjLastMap();
     let L=S.sku.filter(s=>+s.harga>0&&(!q||String(s.nama||'').toLowerCase().includes(q)||String(s.sku||'').toLowerCase().includes(q)||String(s.merek||'').toLowerCase().includes(q)));
     const tot=L.length;L=L.slice(0,60);
-    const inp=(s,k,pc,lim)=>{const o=k==='u'?+s.harga:(P[s.sku]||{})[k],auto=k==='u'?'':Math.round(+s.harga),eff=k==='u'?+s.harga:(o>0?o:auto),low=lim>0&&eff<lim-0.5;return '<input class="in" type="number" min="0" step="1" inputmode="numeric" style="width:112px;text-align:right'+(low?';border-color:#d6453d;color:#b3261e':'')+'" aria-label="'+(k==='u'?'Harga Umum ':k==='l'?'Harga Terdaftar ':'Harga Retailer (Grosir) ')+esc(s.nama||s.sku)+'" data-chg="ht-set" data-sku="'+esc(s.sku)+'" data-k="'+k+'" value="'+(o>0?o:'')+'" placeholder="'+(k==='u'?'':'ikut Umum')+'">'};
-    return (L.length?L.map((s,ix)=>{const b=hjBatas(s.sku,map),lim=Math.round(b.lim||0),hp=Math.round(lpHpp(s.sku,c.basis,map)||b.avg||b.last||0),ov=P[s.sku]||{},pl=Math.round(ov.l>0?ov.l:s.harga),pg=Math.round(ov.g>0?ov.g:s.harga);return '<tr><td class="r muted">'+(ix+1)+'</td><td><b>'+esc(s.nama||s.sku)+'</b><div class="small muted">'+esc(s.sku)+'</div></td><td class="r">'+(hp>0?rp(hp):'–')+'</td><td class="r">'+inp(s,'u',0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-u">'+mgTxt(+s.harga,hp)+'</div></td><td class="r">'+inp(s,'l',+c.tierL||0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-l" data-hp="'+hp+'">'+mgTxt(pl,hp)+'</div></td><td class="r">'+inp(s,'g',+c.tierG||0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-g" data-hp="'+hp+'">'+mgTxt(pg,hp)+'</div></td><td class="r"><input class="in" type="number" min="0" step="1" inputmode="numeric" style="width:112px;text-align:right" aria-label="Harga Jual Minimum '+esc(s.nama||s.sku)+'" data-chg="ht-set" data-sku="'+esc(s.sku)+'" data-k="m" value="'+(+s.hargaMin>0?s.hargaMin:'')+'" placeholder="'+(lim>0?lim:'')+'"><div class="small">'+mgTxt(lim,hp)+'</div></td></tr>'}).join(''):'<tr><td colspan="8" class="muted">Tidak ada produk yang cocok.</td></tr>')
+    const inp=(s,k,pc,lim)=>{const o=k==='u'?+s.harga:(P[s.sku]||{})[k],auto=k==='u'?'':Math.round(+s.harga),eff=k==='u'?+s.harga:(o>0?o:auto),low=lim>0&&eff<lim-0.5;return '<input class="in" type="text" inputmode="numeric" autocomplete="off" data-rp="1" style="width:112px;text-align:right'+(low?';border-color:#d6453d;color:#b3261e':'')+'" aria-label="'+(k==='u'?'Harga Umum ':k==='l'?'Harga Terdaftar ':'Harga Retailer (Grosir) ')+esc(s.nama||s.sku)+'" data-chg="ht-set" data-sku="'+esc(s.sku)+'" data-k="'+k+'" value="'+(o>0?posFmtInt(o):'')+'" placeholder="'+(k==='u'?'':'ikut Umum')+'">'};
+    return (L.length?L.map((s,ix)=>{const b=hjBatas(s.sku,map),lim=Math.round(b.lim||0),hp=Math.round(lpHpp(s.sku,c.basis,map)||b.avg||b.last||0),ov=P[s.sku]||{},pl=Math.round(ov.l>0?ov.l:s.harga),pg=Math.round(ov.g>0?ov.g:s.harga);return '<tr><td class="r muted">'+(ix+1)+'</td><td><b>'+esc(s.nama||s.sku)+'</b><div class="small muted">'+esc(s.sku)+'</div></td><td class="r">'+(hp>0?rp(hp):'–')+'</td><td class="r">'+inp(s,'u',0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-u">'+mgTxt(+s.harga,hp)+'</div></td><td class="r">'+inp(s,'l',+c.tierL||0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-l" data-hp="'+hp+'">'+mgTxt(pl,hp)+'</div></td><td class="r">'+inp(s,'g',+c.tierG||0,lim)+'<div class="small" id="htm-'+esc(s.sku)+'-g" data-hp="'+hp+'">'+mgTxt(pg,hp)+'</div></td><td class="r"><input class="in" type="text" inputmode="numeric" autocomplete="off" data-rp="1" style="width:112px;text-align:right" aria-label="Harga Jual Minimum '+esc(s.nama||s.sku)+'" data-chg="ht-set" data-sku="'+esc(s.sku)+'" data-k="m" value="'+(+s.hargaMin>0?posFmtInt(s.hargaMin):'')+'" placeholder="'+(lim>0?posFmtInt(lim):'')+'"><div class="small">'+mgTxt(lim,hp)+'</div></td></tr>'}).join(''):'<tr><td colspan="8" class="muted">Tidak ada produk yang cocok.</td></tr>')
       +(tot>60?'<tr><td colspan="8" class="small muted">Menampilkan 60 dari '+tot+' produk. Ketik nama atau SKU untuk mempersempit.</td></tr>':'');
   };
   ACT['ht-buka']=()=>{
@@ -7676,8 +7676,8 @@ TR(()=>{
     if(!lpOwner())return;
     const sku=el.dataset.sku,k=el.dataset.k;if(!skuOf(sku)||(k!=='l'&&k!=='g'&&k!=='u'&&k!=='m'))return;
     if(k==='m'){
-      const sk=skuOf(sku),raw=String(el.value||'').trim();let v=null;
-      if(raw!==''){v=Math.round(+raw);if(!(v>0)||!isFinite(v)){el.value=+sk.hargaMin>0?sk.hargaMin:'';return toast('Isi angka Rupiah lebih dari 0, atau kosongkan',true)}}
+      const sk=skuOf(sku),raw=posDigits(el.value);let v=null;
+      if(raw!==''){v=Math.round(+raw);if(!(v>0)||!isFinite(v)){el.value=+sk.hargaMin>0?posFmtInt(sk.hargaMin):'';return toast('Isi angka Rupiah lebih dari 0, atau kosongkan',true)}}
       if((v||null)===(+sk.hargaMin>0?+sk.hargaMin:null))return;if(typeof hbBolehUbah==='function'&&!hbBolehUbah())return;
       const lama=sk.hargaMin,bak=JSON.stringify(S);
       try{if(typeof MHS!=='undefined')MHS.via='Harga jual per produk';if(v==null)delete sk.hargaMin;else sk.hargaMin=v;AUD('Harga minimum diubah',sku+' '+(lama>0?lama:'otomatis')+' menjadi '+(v||'otomatis'),'');const ok=commit();if(typeof MHS!=='undefined')MHS.via='';
@@ -7688,17 +7688,17 @@ TR(()=>{
       return toast(v>sk.harga?'Tersimpan. Perhatian: harga minimum di atas Harga Umum.':'Harga minimum tersimpan',v>sk.harga);
     }
     if(k==='u'){
-      const sk=skuOf(sku),v=Math.round(+String(el.value||'').trim());
-      if(!(v>0)||!isFinite(v)){el.value=sk.harga;return toast('Harga Umum harus angka Rupiah lebih dari 0',true)}
+      const sk=skuOf(sku),v=Math.round(+posDigits(el.value));
+      if(!(v>0)||!isFinite(v)){el.value=posFmtInt(sk.harga);return toast('Harga Umum harus angka Rupiah lebih dari 0',true)}
       if(v===+sk.harga)return;if(typeof hbBolehUbah==='function'&&!hbBolehUbah())return;
       const lama=sk.harga,bak=JSON.stringify(S);
       try{if(typeof MHS!=='undefined')MHS.via='Harga jual per produk';sk.harga=v;AUD('Harga jual Umum diubah',sku+' '+lama+' menjadi '+v,'');const ok=commit();if(typeof MHS!=='undefined')MHS.via='';
-        if(ok===false){sk.harga=lama;el.value=lama;return toast('Ditolak oleh sistem. Harga tidak berubah.',true)}
+        if(ok===false){sk.harga=lama;el.value=posFmtInt(lama);return toast('Ditolak oleh sistem. Harga tidak berubah.',true)}
       }catch(e){try{if(typeof MHS!=='undefined')MHS.via='';S=JSON.parse(bak);derive()}catch(_){}return toast('Gagal: '+e.message+'. Data dikembalikan.',true)}
       const b=document.getElementById('htbody');if(b){const qv=(document.getElementById('ht-q')||{}).value;b.innerHTML=rows(qv)}
       return toast('Harga Umum tersimpan');
     }
-    const raw=String(el.value||'').trim();let v=0;
+    const raw=posDigits(el.value);let v=0;
     if(raw!==''){v=Math.round(+raw);if(!(v>0)||!isFinite(v)){el.value='';return toast('Isi angka Rupiah lebih dari 0, atau kosongkan',true)}}
     const c=(S.settings.posCfg=S.settings.posCfg||{});c.pp=Object.assign({},c.pp||{});
     const o=Object.assign({},c.pp[sku]||{});if(v>0)o[k]=v;else delete o[k];
