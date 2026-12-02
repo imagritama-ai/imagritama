@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2559"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261202-2560"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -726,8 +726,8 @@ function derive(){
   const inv={},mov={},last={},dd={},hppMap={};
   S.sku.forEach(s=>{inv[s.sku]={qty:0,val:0,avg:0};mov[s.sku]=[];last[s.sku]=s.hpp0||0});
   const order=S.docs.map((d,i)=>[d,i]).concat((S.olah||[]).map((o,i)=>[Object.assign({},o,{jenis:'Olah',status:o.batal?'BATAL':'',items:o.items||[]}),S.docs.length+i])).concat((S.grn||[]).map((g,i)=>[Object.assign({},g,{jenis:'Terima',no:g.id,status:g.batal?'BATAL':'',items:g.items||[]}),S.docs.length+(S.olah||[]).length+i])).sort((a,b)=>a[0].tgl<b[0].tgl?-1:a[0].tgl>b[0].tgl?1:a[1]-b[1]).map(x=>x[0]);
-  const avgOf=k=>{const s=inv[k];return s.qty>0.000001?s.val/s.qty:last[k]};
-  const post=(k,d,qty,val,jenis)=>{const s=inv[k];s.qty+=qty;s.val+=val;if(Math.abs(s.val)<0.01)s.val=0;if(s.qty>0.000001)last[k]=s.val/s.qty;mov[k].push({tgl:d.tgl,no:d.no,jenis,qty,nilai:val,sq:s.qty,sv:s.val})};
+  const avgOf=k=>{const s=inv[k];return s.qty>0.000001&&s.val>=0?s.val/s.qty:last[k]};
+  const post=(k,d,qty,val,jenis)=>{const s=inv[k];s.qty+=qty;s.val+=val;if(Math.abs(s.val)<0.01)s.val=0;if(s.qty>0.000001&&s.val>=0)last[k]=s.val/s.qty;mov[k].push({tgl:d.tgl,no:d.no,jenis,qty,nilai:val,sq:s.qty,sv:s.val})};
   for(const d of order){
     const act=d.status!=='BATAL';
     const r={sub:0,total:0,hpp:0,val:0,ratio:1,disc:0,hppu:[],act};
@@ -758,7 +758,7 @@ function derive(){
   }
   for(const m of S.mutasi){if(m.batal)continue;gq(m.sku,m.dari,-(+m.qty));gq(m.sku,m.ke,+m.qty)}
   let invTotal=0;
-  S.sku.forEach(s=>{const i=inv[s.sku];i.avg=i.qty>0.000001?i.val/i.qty:last[s.sku];invTotal+=i.val});
+  S.sku.forEach(s=>{const i=inv[s.sku];i.avg=i.qty>0.000001&&i.val>=0?i.val/i.qty:last[s.sku];invTotal+=i.val});
   for(const d of S.docs){
     const r=dd[d.no];r.retur=0;
     if(d.jenis==='Beli'||d.jenis==='Jual'){
