@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261207-web2"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261207-web6"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13450,6 +13450,60 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   window.PUSATSINKRON=1;
 })();
 
+/* ====== SALURAN PROMO: Website saja / Toko offline saja / Website & toko; promo otomatis di Smart POS ====== */
+(function(){
+  if(window.PROMOKANAL)return;window.PROMOKANAL=1;
+  const KAN={web:'Website',toko:'Toko offline',shopee:'Shopee',tokopedia:'Tokopedia',tiktok:'TikTok Shop',wa:'WhatsApp'};
+  window.KANAL_PROMO=KAN;
+  const kanList=x=>{if(!x)return ['web'];const k=x.kanal;if(Array.isArray(k)){const a=k.filter(v=>KAN[v]);return a.length?a:['web']}if(k==='semua')return ['web','toko'];if(k==='toko')return ['toko'];return ['web']};
+  window.kanalList=kanList;
+  window.kanalTeks=x=>kanList(x).map(k=>KAN[k]).join(', ');
+  const cocok=(x,k)=>kanList(x).includes(k);
+  const dlm=x=>{const t=todayISO();return (!x.mulai||x.mulai<=t)&&(!x.selesai||x.selesai>=t)};
+  window.komisiOf=k=>{const m=(S.settings&&S.settings.komisi)||{};return Math.max(0,+m[k]||0)};
+  window.hppOf=s=>{const v=typeof D!=='undefined'&&D&&D.inv&&D.inv[s.sku];return v&&v.qty>0.000001&&v.val>0?v.val/v.qty:(+s.hpp0||0)};
+  /* margin bersih terendah dari saluran terpilih: harga promo - komisi saluran - HPP */
+  window.marginPromo=(s,harga,kan)=>{const h=hppOf(s);let worst=null;(kan||['web']).forEach(k=>{const net=harga*(1-komisiOf(k)/100)-h;if(!worst||net<worst.net)worst={k,net,pct:harga?net/harga:0}});return worst};
+  window.promoTerjual=s=>{const p=s&&s.promo;if(!p)return 0;const sj=p.sejak||'0000-00-00',h=+p.harga;let n=0;
+    (S.docs||[]).forEach(d=>{if(d.jenis!=='Jual'||d.status==='BATAL'||(d.tgl||'')<sj)return;(d.items||[]).forEach(it=>{if(it.sku===s.sku&&Math.round(+it.harga)===Math.round(h))n+=+it.qty||0})});
+    (S.drafts||[]).forEach(d=>{if(!d||!d.web)return;(d.cart||[]).forEach(c=>{if(c.sku===s.sku&&Math.round(+c.harga)===Math.round(h))n+=+c.qty||0})});return n};
+  window.promoAktif=(s,k)=>{const p=s&&s.promo;return !!(p&&+p.harga>0&&+p.harga<+s.harga&&cocok(p,k)&&dlm(p))};
+  window.promoSisa=s=>{const p=s.promo;return p&&+p.kuota>0?Math.max(0,+p.kuota-promoTerjual(s)):Infinity};
+  window.hadiahCocok=(h,k)=>cocok(h,k);
+  window.kanalSelect=(id,val,extra)=>{const sel=kanList({kanal:val});return `<div id="${id}" class="kanal-grp" style="display:flex;flex-wrap:wrap;gap:4px 12px;padding-top:6px">${Object.keys(KAN).map(k=>`<label class="small" style="white-space:nowrap"><input type="checkbox" data-k="${k}" ${extra||''} ${sel.includes(k)?'checked':''}> ${KAN[k]}${komisiOf(k)?' <span class="muted">('+String(komisiOf(k)).replace('.',',')+'%)</span>':''}</label>`).join('')}</div>`};
+  window.kanalBaca=id=>{const a=$$('#'+id+' input[data-k]').filter(i=>i.checked).map(i=>i.dataset.k);return a.length?a:null};
+  /* kartu biaya saluran */
+  window.komisiHTML=()=>{const m=(S.settings&&S.settings.komisi)||{},ad=!(typeof OL!=='undefined'&&OL.sess)||OL.role==='admin';
+    return `<div class="card" style="margin-top:12px"><h3>Biaya per saluran penjualan</h3><p class="small muted">Isi total potongan dari tiap saluran (komisi + biaya layanan + biaya pembayaran, dalam % dari harga jual). Dipakai untuk menghitung margin bersih promo, supaya promo di Shopee/Tokopedia/TikTok Shop/WhatsApp tidak membuat rugi. Cek angka terbaru di pusat penjual masing-masing.</p><div class="row">${Object.keys(KAN).map(k=>`<div class="field" style="max-width:150px"><label class="lbl" for="km-${k}">${KAN[k]} (%)</label><input class="in" id="km-${k}" type="number" min="0" max="60" step="0.1" value="${m[k]!=null&&m[k]!==''?esc(m[k]):''}" placeholder="0" ${ad?'':'disabled'}></div>`).join('')}</div>${ad?'<button class="btn" style="margin-top:8px" data-act="km-simpan">Simpan biaya saluran</button>':''}</div>`};
+  ACT['km-simpan']=()=>{const m={};Object.keys(KAN).forEach(k=>{const v=$('#km-'+k).value;if(v!=='')m[k]=Math.max(0,+v)});S.settings.komisi=m;if(commit()!==false){refresh();toast('Biaya saluran disimpan')}};
+  /* unduh daftar promo per marketplace (untuk diunggah/diisi di pusat penjual sampai integrasi otomatis tersedia) */
+  ACT['km-unduh']=t=>{const k=t.dataset.k,rows=S.sku.filter(s=>s.promo&&+s.promo.harga>0&&cocok(s.promo,k)&&(!s.promo.selesai||s.promo.selesai>=todayISO()));
+    if(!rows.length)return toast('Belum ada promo yang berlaku di '+KAN[k],true);
+    const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',L=[['SKU','Produk','Harga normal','Harga promo','Diskon %','Mulai','Selesai','Kuota','Margin bersih setelah biaya '+KAN[k]].map(q).join(',')];
+    rows.forEach(s=>{const p=s.promo,mg=marginPromo(s,+p.harga,[k]);L.push([s.sku,s.nama,s.harga,p.harga,Math.round((1-p.harga/s.harga)*1000)/10,p.mulai||'',p.selesai||'',p.kuota||'',Math.round(mg.net)].map(q).join(','))});
+    const hd=(S.promoHadiah||[]).filter(h=>h.aktif!==false&&cocok(h,k));if(hd.length){L.push('');L.push(q('PROMO HADIAH'));hd.forEach(h=>{const s=skuOf(h.sku);L.push([h.sku,s?s.nama:'','Beli min '+h.min,'Hadiah: '+(h.tipe==='sku'?(h.qty||1)+' x '+((skuOf(h.hsku)||{}).nama||h.hsku):h.tipe==='voucher'?'Voucher Rp'+h.nilai:(h.qty||1)+' x '+h.nama),'',h.mulai||'',h.selesai||'',h.kuota||''].map(q).join(','))})}
+    const b=new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='promo-'+k+'-'+todayISO()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Daftar promo '+KAN[k]+' diunduh')};
+  window.unduhPromoHTML=()=>`<div class="row" style="margin-top:8px;align-items:center"><span class="small"><b>Unduh daftar promo untuk diisi di pusat penjual:</b></span>${['shopee','tokopedia','tiktok','wa'].map(k=>`<button class="btn sm" data-act="km-unduh" data-k="${k}">${KAN[k]}</button>`).join('')}</div><p class="small muted" style="margin:4px 0 0">Website dan toko offline sudah otomatis. Shopee, Tokopedia, TikTok Shop dan WhatsApp akan otomatis setelah integrasinya dibuat; sementara itu daftar ini (CSV, bisa dibuka di Excel) memudahkan input promo di sana.</p>`;
+  /* --- Smart POS: harga promo otomatis + pengingat hadiah --- */
+  if(typeof cartHTML==='function'){const _ch=cartHTML;cartHTML=function(){
+    const p=P(),notes=[];
+    (p.cart||[]).forEach(c=>{if(c.hadiah)return;const s=skuOf(c.sku);if(!s)return;const pr=s.promo;
+      const KP=typeof kanalPos==='function'?kanalPos():'toko';if(promoAktif(s,KP)){const sisa=promoSisa(s);
+        if(c.qty<=sisa){if(Math.round(c.harga)===Math.round(s.harga)||c.promo){c.harga=+pr.harga;c.promo=1;notes.push('🏷️ '+s.nama+': harga promo '+rp(pr.harga)+(isFinite(sisa)?' · sisa kuota '+num(sisa-c.qty):''))}}
+        else{if(c.promo){c.harga=+s.harga;c.promo=0}notes.push('⚠️ '+s.nama+': kuota promo tinggal '+num(sisa)+'. Kurangi jumlah ke '+num(sisa)+' untuk harga promo, atau lanjut dengan harga normal.')}}
+      else if(c.promo){c.harga=+s.harga;c.promo=0}});
+    const q={};(p.cart||[]).forEach(c=>{if(!c.hadiah)q[c.sku]=(q[c.sku]||0)+(+c.qty||0)});
+    (Array.isArray(S.promoHadiah)?S.promoHadiah:[]).forEach(h=>{if(h.aktif===false||!cocok(h,typeof kanalPos==='function'?kanalPos():'toko')||!dlm(h))return;const n=q[h.sku]||0;if(n<+h.min)return;const k=h.kelipatan?Math.floor(n/h.min):1,jml=k*(+h.qty||1);
+      const g=h.tipe==='sku'?num(jml)+' × '+(skuOf(h.hsku)||{nama:h.hsku}).nama:h.tipe==='voucher'?num(k)+' × voucher belanja '+rp(h.nilai):num(jml)+' × '+h.nama;
+      const ada=h.tipe==='sku'&&p.cart.some(c=>c.hadiah===h.id);
+      notes.push('🎁 Pelanggan berhak hadiah: <b>'+esc(g)+'</b>'+(h.tipe==='sku'&&!ada?` <button class="btn sm" data-act="ph-pos-add" data-id="${esc(h.id)}" data-n="${jml}">Masukkan ke keranjang (Rp0)</button>`:'')+(h.tipe!=='sku'?` <button class="btn sm${(p.hdLain||{})[h.id]?' pri':''}" data-act="ph-pos-catat" data-id="${esc(h.id)}" data-n="${k}">${(p.hdLain||{})[h.id]?'✓ Hadiah dicatat diberikan':'Catat hadiah diberikan'}</button>`:''))});
+    const html=_ch.apply(this,arguments);
+    return notes.length?`<div class="note" style="margin-bottom:8px;line-height:1.6;background:#fff7e8;border-color:#f3c46b">${notes.join('<br>')}</div>`+html:html;
+  }}
+  ACT['ph-pos-add']=t=>{const h=(S.promoHadiah||[]).find(x=>x.id===t.dataset.id);if(!h)return;const s=skuOf(h.hsku);if(!s)return toast('Produk hadiah tidak ditemukan',true);const n=+t.dataset.n||1;
+    if((D.inv[s.sku]?D.inv[s.sku].qty:0)<n)return toast('Stok hadiah '+s.nama+' tidak cukup',true);P().cart.push({sku:s.sku,qty:n,harga:0,hadiah:h.id});try{const c=$('#cartcol');if(c)c.innerHTML=cartHTML();rGrid()}catch(e){}toast('Hadiah dimasukkan ke keranjang')};
+})();
+
 /* ====== INTEGRASI WEBSITE (WooCommerce imagritama.com): katalog ERP -> website, pesanan website -> draft kasir ====== */
 (function(){
   if(window.WEBSYNC)return;window.WEBSYNC=1;
@@ -13486,19 +13540,19 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
     const rsv={};(S.drafts||[]).forEach(d=>{if(d&&d.web)(d.cart||[]).forEach(c=>{rsv[c.sku]=(rsv[c.sku]||0)+(+c.qty||0)})});
     return S.sku.map(s=>{
       const q=(typeof D!=='undefined'&&D&&D.inv&&D.inv[s.sku]?D.inv[s.sku].qty:0)-(rsv[s.sku]||0);
-      const pr=s.promo&&+s.promo.harga>0?{harga:Math.round(+s.promo.harga),mulai:s.promo.mulai||'',selesai:s.promo.selesai||'',flash:!!s.promo.flash}:null;
+      const pr=s.promo&&+s.promo.harga>0&&(typeof hadiahCocok!=='function'||hadiahCocok(s.promo,'web'))?{harga:Math.round(+s.promo.harga),mulai:s.promo.mulai||'',selesai:s.promo.selesai||'',flash:!!s.promo.flash,kuota:Math.max(0,Math.floor(+s.promo.kuota||0)),terjual:+s.promo.kuota>0&&typeof promoTerjual==='function'?promoTerjual(s):0}:null;
       return {sku:s.sku,pid:s.pid||'',nama:s.nama||'',kategori:s.kategori||'',kemasan:s.kemasan||'',harga:Math.round(+s.harga||0),stok:Math.max(0,Math.floor(q+1e-6)),promo:pr,web:s.web===false?false:s.web===true?true:null};
     });
   }
   async function webKirim(paksa){
     if(!webCfg()||!bolehKirim()||sim())return false;
     if(WEB.busy)return false;
-    const items=webKatalog(),h=hs(JSON.stringify(items)+'|'+webCfg().url+'|'+webCfg().tok);
+    const items=webKatalog(),hadiah=typeof hadiahUntukWeb==='function'?hadiahUntukWeb():[],h=hs(JSON.stringify(items)+JSON.stringify(hadiah)+'|'+webCfg().url+'|'+webCfg().tok);
     let lama='';try{lama=localStorage.getItem(HK)||''}catch(e){}
     if(!paksa&&h===lama)return false;
     WEB.busy=true;webRender();
     try{
-      const j=await webPost('katalog',{items,ts:new Date().toISOString()});
+      const j=await webPost('katalog',{items,hadiah,ts:new Date().toISOString()});
       WEB.hasil=j;WEB.err='';WEB.last=new Date().toISOString();try{localStorage.setItem(HK,h)}catch(e){}
       return true;
     }catch(e){WEB.err=e.message;return false}
@@ -13516,8 +13570,9 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
         if(S.drafts.some(d=>d.id===id)||S.docs.some(d=>d.webId===o.id)){ack.push(o.id);continue}
         const cart=[],luar=[];
         (o.items||[]).forEach(it=>{const s=it.sku?skuOf(it.sku):null;if(s&&+it.qty>0)cart.push({sku:s.sku,qty:+it.qty,harga:Math.round(+it.harga||+s.harga||0)});else luar.push((it.nama||'?')+' x'+(it.qty||0))});
+        const hd=[];(o.hadiah||[]).forEach(g=>{const s=g.tipe==='sku'&&g.sku?skuOf(g.sku):null;if(s&&+g.qty>0){cart.push({sku:s.sku,qty:+g.qty,harga:0});hd.push('gratis '+g.qty+' × '+s.nama)}else hd.push('hadiah: '+(g.label||g.nama||'voucher'))});
         baru.push({id,tgl:String(o.tgl||'').slice(0,10)||todayISO(),cart,dTipe:'Rp',dNilai:Math.round(+o.diskon||0),metode:/qris/i.test(o.metode||'')?'QRIS':'Transfer',mitra:'CUS-0001',
-          web:{id:o.id,no:String(o.no||o.id),nama:o.nama||'',telp:o.telp||'',alamat:o.alamat||'',metode:o.metode||'',ongkir:Math.round(+o.ongkir||0),total:Math.round(+o.total||0),status:o.status||'',catatan:o.catatan||'',luar}});
+          web:{id:o.id,no:String(o.no||o.id),nama:o.nama||'',telp:o.telp||'',alamat:o.alamat||'',metode:o.metode||'',ongkir:Math.round(+o.ongkir||0),total:Math.round(+o.total||0),status:o.status||'',catatan:o.catatan||'',luar,hadiah:hd,hadiahRaw:Array.isArray(o.hadiah)?o.hadiah:[]}});
         ack.push(o.id);
       }
       if(baru.length){
@@ -13567,15 +13622,15 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   if(typeof PAGES!=='undefined'&&PAGES.pengaturan){const _pg=PAGES.pengaturan;PAGES.pengaturan=function(){const r=_pg.apply(this,arguments);if(r&&typeof r.html==='string')r.html+=webCardHTML();return r}}
 
   /* kolom promo & jual di website pada form produk */
-  if(typeof skuForm==='function'){const _sf=skuForm;skuForm=function(s){const p=(s&&s.promo)||{};return _sf.apply(this,arguments)+`<div class="row" style="margin-top:12px;padding-top:10px;border-top:1px dashed #d6dcd8"><div class="field" style="min-width:100%"><b class="small">Toko online (imagritama.com)</b></div><div class="field"><label class="lbl" for="sk-ph">Harga promo (Rp)</label><input class="in" id="sk-ph" type="number" min="0" value="${p.harga||''}" placeholder="kosong = tanpa promo"></div><div class="field"><label class="lbl" for="sk-pm">Promo mulai</label><input class="in" id="sk-pm" type="date" value="${esc(p.mulai||'')}"></div><div class="field"><label class="lbl" for="sk-ps">Promo selesai</label><input class="in" id="sk-ps" type="date" value="${esc(p.selesai||'')}"></div><div class="field" style="min-width:100%;display:flex;gap:18px;flex-wrap:wrap"><label class="small"><input type="checkbox" id="sk-pf" ${p.flash?'checked':''}> Flash sale</label><label class="small"><input type="checkbox" id="sk-web" ${s&&s.web===false?'':'checked'}> Jual di website</label></div></div>`}}
+  if(typeof skuForm==='function'){const _sf=skuForm;skuForm=function(s){const p=(s&&s.promo)||{};return _sf.apply(this,arguments)+`<div class="row" style="margin-top:12px;padding-top:10px;border-top:1px dashed #d6dcd8"><div class="field" style="min-width:100%"><b class="small">Promo (toko online / toko offline)</b></div><div class="field"><label class="lbl" for="sk-ph">Harga promo (Rp)</label><input class="in" id="sk-ph" type="number" min="0" value="${p.harga||''}" placeholder="kosong = tanpa promo"></div><div class="field"><label class="lbl" for="sk-pm">Promo mulai</label><input class="in" id="sk-pm" type="date" value="${esc(p.mulai||'')}"></div><div class="field"><label class="lbl" for="sk-ps">Promo selesai</label><input class="in" id="sk-ps" type="date" value="${esc(p.selesai||'')}"></div><div class="field"><label class="lbl" for="sk-pkan">Promo berlaku di</label>${typeof kanalSelect==='function'?kanalSelect('sk-pkan',p.kanal):''}</div><div class="field"><label class="lbl" for="sk-pk">Kuota promo (pcs)</label><input class="in" id="sk-pk" type="number" min="0" step="1" value="${p.kuota||''}" placeholder="kosong = tanpa batas"></div><div class="field" style="min-width:100%;display:flex;gap:18px;flex-wrap:wrap"><label class="small"><input type="checkbox" id="sk-pf" ${p.flash?'checked':''}> Flash sale</label><label class="small"><input type="checkbox" id="sk-web" ${s&&s.web===false?'':'checked'}> Jual di website</label></div></div>`}}
   if(typeof readSku==='function'){const _rs=readSku;readSku=function(base){const v=_rs.apply(this,arguments);if(!v||!$('#sk-ph'))return v;
     const ph=Math.round(+$('#sk-ph').value||0),pm=$('#sk-pm').value||'',ps=$('#sk-ps').value||'';
     if(ph>0&&ph>=v.harga)return toast('Harga promo harus lebih kecil dari harga jual',true),null;
     if(pm&&ps&&ps<pm)return toast('Tanggal selesai promo harus sama atau setelah tanggal mulai',true),null;
-    v.promo=ph>0?{harga:ph,mulai:pm,selesai:ps,flash:$('#sk-pf').checked}:null;v.web=$('#sk-web').checked;return v}}
+    v.promo=ph>0?{harga:ph,mulai:pm,selesai:ps,flash:$('#sk-pf').checked}:null;const pk=Math.floor(+($('#sk-pk')||{}).value||0);if(v.promo&&pk>0)v.promo.kuota=pk;if(v.promo){const kn=typeof kanalBaca==='function'?kanalBaca('sk-pkan'):null;v.promo.kanal=kn||['web'];const old=base&&base.promo;v.promo.sejak=old&&+old.harga===v.promo.harga&&(old.kuota||0)===(v.promo.kuota||0)&&old.sejak?old.sejak:todayISO()}v.web=$('#sk-web').checked;return v}}
 
   /* draft dari website diberi tanda di daftar draft kasir */
-  if(ACT['pos-drafts']){const _pd=ACT['pos-drafts'];ACT['pos-drafts']=function(){_pd.apply(this,arguments);(S.drafts||[]).forEach(d=>{if(!d||!d.web)return;const b=document.querySelector('[data-act="pos-dload"][data-id="'+d.id+'"]');const tr=b&&b.closest('tr');if(!tr)return;const ths=[...(tr.closest('table')||document).querySelectorAll('thead th')];let ci=ths.findIndex(th=>/pemesan|pelanggan/i.test(th.textContent));if(ci<0)ci=0;if(tr.children[ci])tr.children[ci].innerHTML='<b>Web #'+esc(d.web.no)+'</b> · '+esc(d.web.nama)+'<div class="small muted">'+esc([d.web.telp,d.web.metode,d.web.ongkir?'ongkir '+rp(d.web.ongkir):'',d.web.luar&&d.web.luar.length?'di luar ERP: '+d.web.luar.join(', '):''].filter(Boolean).join(' · '))+'</div>'})}}
+  if(ACT['pos-drafts']){const _pd=ACT['pos-drafts'];ACT['pos-drafts']=function(){_pd.apply(this,arguments);(S.drafts||[]).forEach(d=>{if(!d||!d.web)return;const b=document.querySelector('[data-act="pos-dload"][data-id="'+d.id+'"]');const tr=b&&b.closest('tr');if(!tr)return;const ths=[...(tr.closest('table')||document).querySelectorAll('thead th')];let ci=ths.findIndex(th=>/pemesan|pelanggan/i.test(th.textContent));if(ci<0)ci=0;if(tr.children[ci])tr.children[ci].innerHTML='<b>Web #'+esc(d.web.no)+'</b> · '+esc(d.web.nama)+'<div class="small muted">'+esc([d.web.telp,d.web.metode,d.web.ongkir?'ongkir '+rp(d.web.ongkir):'',d.web.luar&&d.web.luar.length?'di luar ERP: '+d.web.luar.join(', '):'',d.web.hadiah&&d.web.hadiah.length?'🎁 '+d.web.hadiah.join(', '):''].filter(Boolean).join(' · '))+'</div>'})}}
   if(ACT['pos-dload']){const _pl=ACT['pos-dload'];ACT['pos-dload']=function(t){const d=(S.drafts||[]).find(x=>x.id===t.dataset.id);_pl.apply(this,arguments);if(d&&d.web){try{P().ref='Pesanan web #'+d.web.no;rCart()}catch(e){}}}}
 
   /* pemicu: setiap commit (perubahan data) -> kirim katalog bila berubah; cek pesanan berkala */
@@ -13584,6 +13639,219 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   if(typeof olStart==='function'){const _os=olStart;olStart=async function(){await _os.apply(this,arguments);setTimeout(()=>{webKirim(false);webPesanan(false)},5000)}}
   setInterval(()=>{if(document.visibilityState==='visible')webPesanan(false)},120000);
   window.WEBINT={webKatalog,webKirim,webPesanan,webPost,WEB};
+})();
+
+/* ====== PROMO MASSAL TOKO ONLINE: pilih banyak produk, diskon % atau Rp (saling terhubung), kuota per produk ====== */
+(function(){
+  if(window.PROMOMASSAL)return;window.PROMOMASSAL=1;
+  const PM={kanal:['web'],q:'',kat:'',only:false,sel:{},mode:'%',nilai:'',bulat:100,mulai:'',selesai:'',flash:false,kq:{},kqAll:''};
+  const bulat=(v)=>{const b=+PM.bulat||1;return Math.round(v/b)*b};
+  const hitung=(s)=>{const n=+PM.nilai,h=+s.harga||0;if(!(n>0)||!(h>0))return null;let p=PM.mode==='%'?h*(1-n/100):h-n;p=bulat(p);if(!(p>0)||p>=h)return null;return p};
+  const daftar=()=>{const q=PM.q.trim().toLowerCase();return S.sku.filter(s=>(!PM.kat||s.kategori===PM.kat)&&(!PM.only||(s.promo&&+s.promo.harga>0))&&(!q||(s.nama+' '+s.sku+' '+(s.kategori||'')).toLowerCase().includes(q))).sort((a,b)=>a.nama.localeCompare(b.nama))};
+  const dipilih=()=>S.sku.filter(s=>PM.sel[s.sku]);
+  const pc=(a,b)=>b?(Math.round(a/b*1000)/10).toString().replace('.',',')+'%':'–';
+  function hubung(){
+    const sel=dipilih(),n=+PM.nilai,other=document.getElementById(PM.mode==='%'?'pm-rp':'pm-pct'),hint=document.getElementById('pm-hint');if(!other||!hint)return;
+    if(!(n>0)||!sel.length){if(document.activeElement!==other)other.value='';other.placeholder=PM.mode==='%'?'Rp':'%';hint.textContent=sel.length?'':'Pilih produk dulu (centang di tabel).';return}
+    const vals=sel.map(s=>{const h=+s.harga||0;return PM.mode==='%'?h*n/100:(h?n/h*100:0)});
+    const fmt=v=>PM.mode==='%'?rp(v):(Math.round(v*100)/100).toString().replace('.',',');
+    if(sel.length===1){other.value=PM.mode==='%'?Math.round(vals[0]):Math.round(vals[0]*100)/100;other.placeholder='';hint.textContent=PM.mode==='%'?'Diskon '+String(n).replace('.',',')+'% = potongan '+rp(vals[0])+' per kemasan':'Potongan '+rp(n)+' = diskon '+fmt(vals[0])+'%'}
+    else{const mn=Math.min(...vals),mx=Math.max(...vals);other.value='';other.placeholder=(PM.mode==='%'?'':'')+(mn===mx?fmt(mn):fmt(mn)+' – '+fmt(mx));hint.textContent=(PM.mode==='%'?'Diskon '+String(n).replace('.',',')+'% = potongan ':'Potongan '+rp(n)+' = diskon ')+(mn===mx?fmt(mn):fmt(mn)+' sampai '+fmt(mx))+(PM.mode==='%'?' per kemasan':'%')+' (beda tiap produk sesuai harganya)'}
+  }
+  function baris(){
+    const L=daftar();
+    return L.map(s=>{const on=!!PM.sel[s.sku],p=on?hitung(s):null,cur=s.promo&&+s.promo.harga>0?s.promo:null,h=+s.harga||0;
+      return `<tr${on?' style="background:#f1f8f3"':''}><td class="c"><input type="checkbox" data-chg="pm-cek" data-sku="${esc(s.sku)}" ${on?'checked':''} aria-label="Pilih ${esc(s.nama)}"></td><td class="small">${esc(s.sku)}</td><td><b>${esc(s.nama)}</b><div class="small muted">${esc(s.kategori||'')}</div></td><td class="r">${rp(h)}</td>
+<td class="r small">${cur?'<b>'+rp(cur.harga)+'</b> ('+pc(h-cur.harga,h)+')'+(cur.kuota?'<br>kuota '+num(cur.kuota):'')+(cur.flash?'<br>⚡ flash':'')+'<br><span class="muted">'+esc(kanalTeks(cur))+'</span>'+(cur.kuota?'<br>terjual '+num(promoTerjual(s)):'')+(cur.mulai||cur.selesai?'<br>'+esc((cur.mulai?fmtTgl(cur.mulai):'…')+' – '+(cur.selesai?fmtTgl(cur.selesai):'…')):''):'<span class="muted">–</span>'}</td>
+<td class="r">${on?(p?'<b style="color:#1b7a3a">'+rp(p)+'</b><div class="small muted">hemat '+rp(h-p)+' · '+pc(h-p,h)+'</div>':(+PM.nilai>0?'<span class="small" style="color:var(--red)">tidak valid</span>':'<span class="muted">–</span>')):'<span class="muted">–</span>'}</td>
+<td class="r small">${on&&p?(()=>{const m=marginPromo(s,p,PM.kanal);return m.net<0?'<b style="color:#c0392b">RUGI '+rp(-m.net)+'</b><div class="muted">di '+esc(KANAL_PROMO[m.k])+'</div>':'<b>'+rp(m.net)+'</b> ('+pc(m.net,p)+')<div class="muted">terendah: '+esc(KANAL_PROMO[m.k])+'</div>'})():'<span class="muted">–</span>'}</td><td class="r">${on?`<input class="in" type="number" min="0" step="1" style="width:84px" data-inp="pm-kq" data-sku="${esc(s.sku)}" value="${esc(PM.kq[s.sku]??'')}" placeholder="tanpa batas" aria-label="Kuota promo ${esc(s.nama)}">`:'<span class="muted">–</span>'}</td></tr>`}).join('')||'<tr><td colspan="8" class="empty">Tidak ada produk yang cocok.</td></tr>';
+  }
+  function ringkas(){const n=dipilih().length,ok=dipilih().filter(s=>hitung(s)).length,rugi=dipilih().filter(s=>{const p=hitung(s);return p&&marginPromo(s,p,PM.kanal).net<0}).length;return `<b>${n}</b> produk dipilih`+(+PM.nilai>0&&n?` · ${ok} siap diberi promo`+(n-ok?` · <span style="color:var(--red)">${n-ok} tidak valid (promo harus di bawah harga jual)</span>`:'')+(rugi?` · <b style="color:#c0392b">${rugi} RUGI setelah biaya saluran</b>`:''):'')}
+  function segar(){const tb=document.getElementById('pm-tb');if(tb)tb.innerHTML=baris();const r=document.getElementById('pm-sum');if(r)r.innerHTML=ringkas();hubung()}
+  const bolehUbah=()=>!(typeof OL!=='undefined'&&OL.sess)||OL.role==='admin';
+  PAGES.promo=()=>{
+    const cats=[...new Set(S.sku.map(s=>s.kategori).filter(Boolean))].sort(),aktif=S.sku.filter(s=>s.promo&&+s.promo.harga>0).length;
+    return {title:'Promo & Diskon',sub:'Potongan harga & hadiah per saluran: website, toko offline, Shopee, Tokopedia, TikTok Shop, WhatsApp',right:`<div class="hstat">${ic('receipt')}<div><small>Produk sedang promo</small><b>${num(aktif)}</b></div></div>`,
+    html:`<div class="card"><h3>1. Atur potongan</h3><div class="row">
+<div class="field"><label class="lbl" for="pm-pct">Diskon (%)</label><input class="in" id="pm-pct" type="number" min="0" max="90" step="0.1" data-inp="pm-pct" value="${PM.mode==='%'?esc(PM.nilai):''}" placeholder="mis. 2,5"></div>
+<div class="field"><label class="lbl" for="pm-rp">atau Potongan (Rp per kemasan)</label><input class="in" id="pm-rp" type="number" min="0" step="100" data-inp="pm-rp" value="${PM.mode==='Rp'?esc(PM.nilai):''}" placeholder="mis. 2000"></div>
+<div class="field"><label class="lbl" for="pm-bulat">Pembulatan harga promo</label><select class="in" id="pm-bulat" data-chg="pm-bulat">${[[1,'Tanpa pembulatan'],[100,'Ke Rp100 terdekat'],[500,'Ke Rp500 terdekat'],[1000,'Ke Rp1.000 terdekat']].map(o=>`<option value="${o[0]}" ${+PM.bulat===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
+<div class="field"><label class="lbl" for="pm-kqall">Kuota per produk (pcs)</label><input class="in" id="pm-kqall" type="number" min="0" step="1" data-inp="pm-kqall" value="${esc(PM.kqAll)}" placeholder="kosong = tanpa batas"></div>
+<div class="field"><label class="lbl" for="pm-mulai">Mulai</label><input class="in" id="pm-mulai" type="date" data-chg="pm-tgl" value="${esc(PM.mulai)}"></div>
+<div class="field"><label class="lbl" for="pm-selesai">Selesai</label><input class="in" id="pm-selesai" type="date" data-chg="pm-tgl" value="${esc(PM.selesai)}"></div>
+<div class="field" style="min-width:100%"><span class="lbl">Berlaku di (boleh lebih dari satu)</span>${kanalSelect('pm-kanal',PM.kanal,'data-chg="pm-kanal"')}</div><div class="field" style="align-self:end"><label class="small"><input type="checkbox" id="pm-flash" data-chg="pm-flash" ${PM.flash?'checked':''}> Masukkan ke Flash Sale</label></div></div>
+<div id="pm-hint" class="small" style="margin-top:8px;color:#1b5e33;font-weight:600"></div>
+<p class="small muted" style="margin-top:6px">Ketik di kolom % atau Rp; kolom lainnya menyesuaikan otomatis. Kuota = jumlah maksimal yang terjual dengan harga promo (semua saluran dihitung bersama); setelah habis, harga kembali normal. Di toko offline, harga promo otomatis terpasang di Smart POS. Kuota tiap produk bisa diubah di tabel.</p>
+<div class="row" style="margin-top:10px;align-items:center"><span id="pm-sum" class="small">${ringkas()}</span><span style="flex:1"></span>${bolehUbah()?'<button class="btn danger" data-act="pm-hapus">Hapus promo yang dipilih</button><button class="btn pri" data-act="pm-terapkan">Terapkan promo</button>':'<span class="small muted">Hanya admin yang bisa menyimpan promo.</span>'}</div></div>
+<div class="card" style="margin-top:12px"><h3>2. Pilih produk</h3><div class="row"><div class="field" style="flex:2"><label class="lbl" for="pm-q">Cari</label><input class="in" id="pm-q" data-inp="pm-q" value="${esc(PM.q)}" placeholder="nama produk atau SKU"></div><div class="field"><label class="lbl" for="pm-kat">Kategori</label><select class="in" id="pm-kat" data-chg="pm-kat"><option value="">Semua kategori</option>${cats.map(c=>`<option ${PM.kat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div class="field" style="align-self:end"><label class="small"><input type="checkbox" data-chg="pm-only" ${PM.only?'checked':''}> Hanya yang sedang promo</label></div><div class="field" style="align-self:end"><button class="btn" data-act="pm-all">Pilih semua yang tampil</button> <button class="btn ghost" data-act="pm-none">Kosongkan pilihan</button></div></div>
+<div class="scroll" style="margin-top:10px;max-height:460px;overflow:auto"><table class="tbl"><thead><tr><th></th><th>SKU</th><th>Produk</th><th class="r">Harga jual</th><th class="r">Promo sekarang</th><th class="r">Harga promo baru</th><th class="r">Margin bersih terendah</th><th class="r">Kuota (pcs)</th></tr></thead><tbody id="pm-tb">${baris()}</tbody></table></div></div>`,
+    after(){hubung()}};
+  };
+  ACT['pm-pct']=t=>{PM.mode='%';PM.nilai=t.value;segar()};
+  ACT['pm-rp']=t=>{PM.mode='Rp';PM.nilai=t.value;segar()};
+  ACT['pm-bulat']=t=>{PM.bulat=+t.value||1;segar()};
+  ACT['pm-tgl']=()=>{PM.mulai=$('#pm-mulai').value;PM.selesai=$('#pm-selesai').value};
+  ACT['pm-flash']=t=>{PM.flash=t.checked};
+  ACT['pm-kanal']=()=>{PM.kanal=kanalBaca('pm-kanal')||['web'];segar()};
+  ACT['pm-kqall']=t=>{PM.kqAll=t.value;dipilih().forEach(s=>{PM.kq[s.sku]=t.value});$$('[data-inp="pm-kq"]').forEach(i=>{i.value=t.value})};
+  ACT['pm-kq']=t=>{PM.kq[t.dataset.sku]=t.value};
+  ACT['pm-q']=t=>{PM.q=t.value;segar()};
+  ACT['pm-kat']=t=>{PM.kat=t.value;segar()};
+  ACT['pm-only']=t=>{PM.only=t.checked;segar()};
+  ACT['pm-cek']=t=>{const k=t.dataset.sku;if(t.checked){PM.sel[k]=1;if(PM.kq[k]==null&&PM.kqAll!=='')PM.kq[k]=PM.kqAll}else delete PM.sel[k];segar()};
+  ACT['pm-all']=()=>{daftar().forEach(s=>{PM.sel[s.sku]=1;if(PM.kq[s.sku]==null&&PM.kqAll!=='')PM.kq[s.sku]=PM.kqAll});segar()};
+  ACT['pm-none']=()=>{PM.sel={};segar()};
+  ACT['pm-terapkan']=()=>{
+    if(!bolehUbah())return toast('Hanya admin yang bisa menyimpan promo',true);
+    const sel=dipilih();if(!sel.length)return toast('Centang produk yang mau diberi promo',true);
+    if(!(+PM.nilai>0))return toast('Isi diskon % atau potongan Rp dulu',true);
+    PM.mulai=$('#pm-mulai').value;PM.selesai=$('#pm-selesai').value;
+    if(PM.mulai&&PM.selesai&&PM.selesai<PM.mulai)return toast('Tanggal selesai harus sama atau setelah tanggal mulai',true);
+    const kan=(kanalBaca('pm-kanal')||PM.kanal).slice();PM.kanal=kan;
+    const rugi=sel.filter(s=>{const p=hitung(s);return p&&marginPromo(s,p,kan).net<0});let lewatRugi=false;
+    if(rugi.length){const ya=confirm(rugi.length+' produk akan RUGI setelah HPP dan biaya saluran (mis. '+rugi.slice(0,3).map(s=>s.nama).join(', ')+').\n\nOK = lewati produk yang rugi (disarankan)\nBatal = tetap pasang promo untuk semua');lewatRugi=ya}
+    let ok=0,gagal=0;
+    sel.forEach(s=>{const p=hitung(s);if(!p){gagal++;return}if(lewatRugi&&marginPromo(s,p,kan).net<0){gagal++;return}const kq=Math.max(0,Math.floor(+(PM.kq[s.sku]??PM.kqAll)||0));s.promo={harga:p,mulai:PM.mulai,selesai:PM.selesai,flash:!!PM.flash,kanal:(kanalBaca('pm-kanal')||PM.kanal).slice(),sejak:todayISO()};if(kq>0)s.promo.kuota=kq;ok++});
+    if(!ok)return toast('Tidak ada produk yang valid: harga promo harus di bawah harga jual',true);
+    if(commit()===false)return;
+    PM.sel={};refresh();toast('Promo diterapkan ke '+ok+' produk'+(gagal?' · '+gagal+' dilewati (tidak valid/rugi)':'')+'. Website diperbarui otomatis.');
+  };
+  ACT['pm-hapus']=()=>{
+    if(!bolehUbah())return toast('Hanya admin yang bisa menyimpan promo',true);
+    const sel=dipilih().filter(s=>s.promo);if(!sel.length)return toast('Tidak ada produk berpromo yang dipilih',true);
+    if(!confirm('Hapus promo dari '+sel.length+' produk?'))return;
+    sel.forEach(s=>{s.promo=null});if(commit()===false)return;PM.sel={};refresh();toast('Promo dihapus dari '+sel.length+' produk');
+  };
+  {const _pg=PAGES.promo;PAGES.promo=function(){const r=_pg.apply(this,arguments);r.html=r.html.replace('<div class="card" style="margin-top:12px"><h3>2. Pilih produk</h3>',unduhPromoHTML().replace(/^/,'<div class="card" style="margin-top:12px">')+'</div>'+komisiHTML()+'<div class="card" style="margin-top:12px"><h3>2. Pilih produk</h3>');return r}}
+  if(typeof NAV!=='undefined'&&!NAV.some(n=>n[0]==='promo')){const i=NAV.findIndex(n=>n[0]==='stok');NAV.splice(i<0?NAV.length:i+1,0,['promo','Promo & Diskon','receipt'])}
+})();
+
+/* ====== PROMO HADIAH: beli minimal X (pcs/dus) dapat hadiah (produk stok, barang lain, voucher) ====== */
+(function(){
+  if(window.PROMOHADIAH)return;window.PROMOHADIAH=1;
+  const PH={edit:null};
+  const L=()=>{if(!Array.isArray(S.promoHadiah))S.promoHadiah=[];return S.promoHadiah};
+  const nmSku=k=>{const s=skuOf(k);return s?s.nama:k};
+  const isi=s=>s&&+s.isiDus>0?+s.isiDus:0;
+  const teks=h=>{const g=h.tipe==='sku'?num(h.qty||1)+' × '+nmSku(h.hsku):h.tipe==='voucher'?'Voucher belanja '+rp(h.nilai):(num(h.qty||1)>1?num(h.qty)+' × ':'')+h.nama;return 'Beli min. '+num(h.min)+' '+esc(satuanOf(h.sku))+' '+esc(nmSku(h.sku))+' → gratis '+esc(g)+(h.kelipatan?' (berlaku kelipatan)':'')};
+  function satuanOf(k){const s=skuOf(k);try{return typeof satuan==='function'?satuan(s):'pcs'}catch(e){return 'pcs'}}
+  const aktifHari=h=>{const t=todayISO();return h.aktif!==false&&(!h.mulai||h.mulai<=t)&&(!h.selesai||h.selesai>=t)};
+  window.hadiahUntukWeb=()=>L().filter(h=>aktifHari(h)&&(typeof hadiahCocok!=='function'||hadiahCocok(h,'web'))).map(h=>({id:h.id,sku:h.sku,min:+h.min,kelipatan:!!h.kelipatan,tipe:h.tipe,hsku:h.hsku||'',qty:+h.qty||1,nama:h.nama||'',nilai:+h.nilai||0,mulai:h.mulai||'',selesai:h.selesai||'',kuota:+h.kuota||0,foto:h.foto||'',label:teks(h).replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>')}));
+  const opsiSku=sel=>S.sku.slice().sort((a,b)=>a.nama.localeCompare(b.nama)).map(s=>`<option value="${esc(s.sku)}" ${sel===s.sku?'selected':''}>${esc(s.nama)} · ${esc(s.sku)}</option>`).join('');
+  window.hadiahHTML=()=>{
+    const ad=!(typeof OL!=='undefined'&&OL.sess)||OL.role==='admin',h=PH.edit||{tipe:'barang',qty:1,kelipatan:true};
+    const rows=L().map(x=>`<tr><td style="display:flex;gap:10px;align-items:center">${x.foto?`<img src="${x.foto}" alt="" style="width:44px;height:44px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid #e3e8e5">`:''}<div>${teks(x)}<div class="small muted">${x.mulai||x.selesai?esc((x.mulai?fmtTgl(x.mulai):'…')+' – '+(x.selesai?fmtTgl(x.selesai):'…')):'tanpa batas waktu'}${x.kuota?' · kuota hadiah '+num(x.kuota):''} · ${esc(kanalTeks(x))}</div></div></td><td class="c">${aktifHari(x)?badge('ok','Aktif'):badge('warn',x.aktif===false?'Nonaktif':'Di luar periode')}</td><td class="r">${ad?`<button class="btn sm" data-act="ph-ubah" data-id="${x.id}">Ubah</button> <button class="btn sm" data-act="ph-onoff" data-id="${x.id}">${x.aktif===false?'Aktifkan':'Nonaktifkan'}</button> <button class="btn sm danger" data-act="ph-hapus" data-id="${x.id}">Hapus</button>`:''}</td></tr>`).join('');
+    const s=h.sku?skuOf(h.sku):null,dus=isi(s);
+    return `<div class="card" style="margin-top:12px"><h3>3. Promo Hadiah (beli sejumlah tertentu, dapat hadiah)</h3><p class="small muted">Contoh: beli 1 dus (24 btl) Prevathon 50 SC 250 ml → gratis kipas angin / voucher belanja / 1 bks Ally 20 WG 5 g. Berlaku di website (kartu promo di halaman produk, tercatat di pesanan) dan/atau toko offline (Smart POS menampilkan pengingat hadiah dan tombol memasukkan hadiah produk ke keranjang).</p>
+${ad?`<div class="row"><div class="field" style="flex:2;min-width:260px"><label class="lbl" for="ph-sku">Produk yang dibeli</label><select class="in" id="ph-sku" data-chg="ph-sku"><option value="">Pilih produk…</option>${opsiSku(h.sku)}</select></div>
+<div class="field"><label class="lbl" for="ph-min">Minimal beli (${esc(h.sku?satuanOf(h.sku):'pcs')})</label><input class="in" id="ph-min" type="number" min="1" step="1" value="${esc(h.min||'')}" placeholder="mis. 24">${dus?`<div class="small muted">1 ${esc(s.satBesar||'dus')} = ${num(dus)} · <a href="#" data-act="ph-dus" data-n="${dus}">isi 1 ${esc(s.satBesar||'dus')}</a></div>`:''}</div>
+<div class="field" style="align-self:end"><label class="small"><input type="checkbox" id="ph-kel" ${h.kelipatan?'checked':''}> Berlaku kelipatan (beli 2× dapat 2 hadiah)</label></div></div>
+<div class="row" style="margin-top:6px"><div class="field"><label class="lbl" for="ph-tipe">Jenis hadiah</label><select class="in" id="ph-tipe" data-chg="ph-tipe"><option value="barang" ${h.tipe==='barang'?'selected':''}>Barang (mis. kipas angin)</option><option value="sku" ${h.tipe==='sku'?'selected':''}>Produk dari stok toko</option><option value="voucher" ${h.tipe==='voucher'?'selected':''}>Voucher belanja</option></select></div>
+${h.tipe==='sku'?`<div class="field" style="flex:2;min-width:240px"><label class="lbl" for="ph-hsku">Produk hadiah</label><select class="in" id="ph-hsku"><option value="">Pilih produk…</option>${opsiSku(h.hsku)}</select></div>`:h.tipe==='voucher'?`<div class="field"><label class="lbl" for="ph-nilai">Nilai voucher (Rp)</label><input class="in" id="ph-nilai" type="number" min="0" step="1000" value="${esc(h.nilai||'')}" placeholder="mis. 50000"></div>`:`<div class="field" style="flex:2"><label class="lbl" for="ph-nama">Nama hadiah</label><input class="in" id="ph-nama" value="${esc(h.nama||'')}" placeholder="mis. Kipas angin Miyako"></div><div class="field"><label class="lbl" for="ph-modal">Modal hadiah / unit (Rp)</label><input class="in" id="ph-modal" type="number" min="0" step="1000" value="${esc(h.modal||'')}" placeholder="untuk hitung untung"></div>`}
+${h.tipe==='voucher'?'':`<div class="field"><label class="lbl" for="ph-qty">Jumlah hadiah</label><input class="in" id="ph-qty" type="number" min="1" step="1" value="${esc(h.qty||1)}"></div>`}
+<div class="field"><label class="lbl" for="ph-mulai">Mulai</label><input class="in" id="ph-mulai" type="date" value="${esc(h.mulai||'')}"></div><div class="field"><label class="lbl" for="ph-selesai">Selesai</label><input class="in" id="ph-selesai" type="date" value="${esc(h.selesai||'')}"></div>
+<div class="field" style="min-width:100%"><span class="lbl">Berlaku di (boleh lebih dari satu)</span>${kanalSelect('ph-kanal',h.kanal)}</div><div class="field"><label class="lbl" for="ph-kuota">Kuota hadiah</label><input class="in" id="ph-kuota" type="number" min="0" step="1" value="${esc(h.kuota||'')}" placeholder="kosong = tanpa batas"></div><div class="field" style="min-width:100%;display:flex;gap:12px;align-items:center">${h.foto?`<img src="${h.foto}" alt="Foto hadiah" style="width:72px;height:72px;object-fit:contain;border:1px solid #e3e8e5;border-radius:8px;background:#fff">`:'<span style="width:72px;height:72px;display:inline-flex;align-items:center;justify-content:center;border:1px dashed #c9d3cd;border-radius:8px;font-size:28px">🎁</span>'}<div><button class="btn" data-act="ph-foto">${h.foto?'Ganti foto hadiah':'Pasang foto hadiah'}</button>${h.foto?' <button class="btn ghost" data-act="ph-fotohapus">Hapus foto</button>':''}<div class="small muted">Foto tampil di halaman produk & halaman Diskon website (otomatis diperkecil).</div></div></div></div>
+<div class="row" style="margin-top:10px">${PH.edit&&PH.edit.id?'<button class="btn ghost" data-act="ph-batal">Batal ubah</button>':''}<button class="btn pri" data-act="ph-simpan">${PH.edit&&PH.edit.id?'Simpan perubahan':'Tambah promo hadiah'}</button></div>`:''}
+<div class="scroll" style="margin-top:12px"><table class="tbl"><thead><tr><th>Promo hadiah</th><th class="c">Status</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="3" class="empty">Belum ada promo hadiah.</td></tr>'}</tbody></table></div></div>`;
+  };
+  const baca=()=>{const g=id=>{const e=document.getElementById(id);return e?e.value:''};const c=PH.edit||{};return Object.assign({},c,{sku:g('ph-sku')||c.sku||'',min:g('ph-min'),kelipatan:!!(document.getElementById('ph-kel')||{}).checked,tipe:g('ph-tipe')||c.tipe||'barang',hsku:g('ph-hsku')||c.hsku||'',nama:g('ph-nama')||c.nama||'',modal:g('ph-modal')||c.modal||'',nilai:g('ph-nilai')||c.nilai||'',qty:g('ph-qty')||c.qty||1,mulai:g('ph-mulai'),selesai:g('ph-selesai'),kuota:g('ph-kuota'),kanal:(document.getElementById('ph-kanal')?kanalBaca('ph-kanal'):null)||c.kanal||['web']})};
+  ACT['ph-sku']=()=>{PH.edit=baca();refresh()};
+  ACT['ph-tipe']=()=>{PH.edit=baca();refresh()};
+  ACT['ph-dus']=(t)=>{const e=document.getElementById('ph-min');if(e)e.value=t.dataset.n};
+  ACT['ph-foto']=()=>{PH.edit=baca();let i=document.getElementById('ph-fin');if(!i){i=document.createElement('input');i.type='file';i.id='ph-fin';i.accept='image/*';i.style.display='none';document.body.appendChild(i);i.addEventListener('change',()=>{const f=i.files&&i.files[0];i.value='';if(!f)return;fotoProses(f,d=>{PH.edit=Object.assign(PH.edit||{},{foto:d});refresh();toast('Foto hadiah siap. Klik Simpan / Tambah promo hadiah.')})})}i.click()};
+  ACT['ph-fotohapus']=()=>{PH.edit=baca();delete PH.edit.foto;refresh()};
+  ACT['ph-batal']=()=>{PH.edit=null;refresh()};
+  ACT['ph-ubah']=t=>{const x=L().find(h=>h.id===t.dataset.id);if(x){PH.edit=JSON.parse(JSON.stringify(x));refresh();setTimeout(()=>{const e=document.getElementById('ph-sku');if(e)e.scrollIntoView({block:'center'})},50)}};
+  ACT['ph-onoff']=t=>{const x=L().find(h=>h.id===t.dataset.id);if(!x)return;x.aktif=x.aktif===false;if(commit()!==false){refresh();toast(x.aktif?'Promo hadiah diaktifkan':'Promo hadiah dinonaktifkan')}};
+  ACT['ph-hapus']=t=>{const x=L().find(h=>h.id===t.dataset.id);if(!x||!confirm('Hapus promo hadiah ini?'))return;S.promoHadiah=L().filter(h=>h!==x);if(commit()!==false){refresh();toast('Promo hadiah dihapus')}};
+  ACT['ph-simpan']=()=>{
+    const v=baca();
+    if(!v.sku)return toast('Pilih produk yang dibeli',true);
+    if(!(+v.min>=1))return toast('Isi minimal beli',true);
+    if(v.tipe==='sku'&&!v.hsku)return toast('Pilih produk hadiah',true);
+    if(v.tipe==='barang'&&!String(v.nama).trim())return toast('Isi nama hadiah',true);
+    if(v.tipe==='voucher'&&!(+v.nilai>0))return toast('Isi nilai voucher',true);
+    if(v.mulai&&v.selesai&&v.selesai<v.mulai)return toast('Tanggal selesai harus setelah tanggal mulai',true);
+    const o={id:v.id||'PH-'+uid(),sku:v.sku,min:Math.floor(+v.min),kelipatan:v.kelipatan,tipe:v.tipe,qty:v.tipe==='voucher'?1:Math.max(1,Math.floor(+v.qty||1)),mulai:v.mulai||'',selesai:v.selesai||'',kuota:Math.max(0,Math.floor(+v.kuota||0)),aktif:v.aktif!==false,kanal:v.kanal||['web']};
+    if(v.foto)o.foto=v.foto;if(v.tipe==='sku')o.hsku=v.hsku;if(v.tipe==='barang'){o.nama=String(v.nama).trim();if(+v.modal>0)o.modal=Math.round(+v.modal)}if(v.tipe==='voucher')o.nilai=Math.round(+v.nilai);
+    const i=L().findIndex(h=>h.id===o.id);if(i>=0)L()[i]=o;else L().push(o);
+    if(commit()===false)return;PH.edit=null;refresh();toast('Promo hadiah disimpan. Website diperbarui otomatis.');
+  };
+  if(PAGES.promo){const _pp=PAGES.promo;PAGES.promo=function(){const r=_pp.apply(this,arguments);r.html+=hadiahHTML();return r}}
+})();
+
+/* ====== LAPORAN PROMO: proyeksi & realisasi untung/rugi, nilai promo per produk & total, per saluran ====== */
+(function(){
+  if(window.PROMOLAP)return;window.PROMOLAP=1;
+  const SALMAP={'Offline Store':'toko','WhatsApp Business':'wa','Shopee':'shopee','Tokopedia':'tokopedia','Website imagritama':'web','TikTok Shop':'tiktok'};
+  if(Array.isArray(window.SALURAN)&&!window.SALURAN.includes('TikTok Shop'))window.SALURAN.push('TikTok Shop');
+  window.kanalPos=()=>{try{return SALMAP[P().saluran]||'toko'}catch(e){return 'toko'}};
+  const kanalDoc=d=>SALMAP[d.saluran]||(/^Pesanan web/.test(d.ref||'')?'web':'toko');
+  const rule=id=>(S.promoHadiah||[]).find(h=>h.id===id);
+  const modalHadiah=h=>!h?0:h.tipe==='sku'?(skuOf(h.hsku)?hppOf(skuOf(h.hsku)):0):h.tipe==='voucher'?(+h.nilai||0):(+h.modal||0);
+  const LP={per:'bulan'};
+  /* --- catat info promo di faktur penjualan kasir --- */
+  if(typeof posDocDraft==='function'){const _pd=posDocDraft;posDocDraft=function(){const d=_pd.apply(this,arguments);try{const p=P();
+    (d.items||[]).forEach((it,i)=>{const c=p.cart[i],s=skuOf(it.sku);if(!c||!s)return;if(c.hadiah)it.hadiah=c.hadiah;else if(+it.harga<+s.harga&&s.promo&&Math.round(+s.promo.harga)===Math.round(+it.harga))it.promoN=+s.harga});
+    const hl=Object.entries(p.hdLain||{}).filter(x=>x[1]>0).map(x=>({id:x[0],qty:x[1]}));if(hl.length)d.hadiahLain=hl;
+    if(Array.isArray(p.webHadiah)&&p.webHadiah.length)d.hadiahLain=(d.hadiahLain||[]).concat(p.webHadiah.filter(g=>g&&g.tipe!=='sku'&&g.id).map(g=>({id:g.id,qty:+g.kali||+g.qty||1,web:1})));
+    if(p.webHadiah)(d.items||[]).forEach(it=>{if(+it.harga===0&&!it.hadiah){const g=p.webHadiah.find(x=>x&&x.tipe==='sku'&&x.sku===it.sku);if(g)it.hadiah=g.id}});
+  }catch(e){}return d}}
+  /* promo & hadiah sudah disetujui pemilik saat dibuat: tidak perlu PIN batas margin/harga minimum di kasir */
+  if(typeof lpEval==='function'){const _le=lpEval;lpEval=function(){const p=P(),o=p.cart;p.cart=o.filter(c=>!c.promo&&!c.hadiah);try{return _le.apply(this,arguments)}finally{p.cart=o}}}
+  if(typeof hjCek==='function'){const _hj=hjCek;hjCek=function(items,diskon){return _hj.call(this,(items||[]).filter(i=>!i.promo&&!i.hadiah&&!i.promoN),diskon)}}
+  /* hadiah Rp0: kasir menolak harga 0, jadi sementara diberi Rp0,01 lalu dinolkan lagi di faktur */
+  if(ACT['pos-proses']){const _pp=ACT['pos-proses'];ACT['pos-proses']=function(){const p=P(),n0=S.docs.length;let tmp=0;(p.cart||[]).forEach(c=>{if(c.hadiah&&!(c.harga>0)){c.harga=0.01;tmp+=0.01*(+c.qty||0)}});
+    const r=_pp.apply(this,arguments);
+    try{if(S.docs.length>n0){const d=S.docs[S.docs.length-1];if(d&&d.jenis==='Jual'&&tmp){(d.items||[]).forEach(it=>{if(it.hadiah)it.harga=0});(d.bayar||[]).forEach((b,i)=>{if(i===0&&b.nilai)b.nilai=Math.round((b.nilai-tmp)*100)/100});commit()}P().hdLain={};P().webHadiah=null}else{(p.cart||[]).forEach(c=>{if(c.hadiah&&c.harga===0.01)c.harga=0})}}catch(e){}return r}}
+  if(ACT['pos-dload']){const _pl=ACT['pos-dload'];ACT['pos-dload']=function(t){const d=(S.drafts||[]).find(x=>x.id===t.dataset.id);const r=_pl.apply(this,arguments);if(d&&d.web){try{P().saluran='Website imagritama';P().webHadiah=d.web.hadiahRaw||null;(P().cart||[]).forEach(c=>{if(!(+c.harga>0)){const g=(P().webHadiah||[]).find(x=>x&&x.tipe==='sku'&&x.sku===c.sku);c.hadiah=g?g.id:'web'}});const c=$('#cartcol');if(c)c.innerHTML=cartHTML()}catch(e){}}return r}}
+  ACT['ph-pos-catat']=t=>{const p=P();p.hdLain=p.hdLain||{};p.hdLain[t.dataset.id]=p.hdLain[t.dataset.id]?0:(+t.dataset.n||1);try{const c=$('#cartcol');if(c)c.innerHTML=cartHTML()}catch(e){}};
+  /* --- hitung --- */
+  const dalam=tgl=>{const t=todayISO();if(LP.per==='semua')return true;if(LP.per==='30')return tgl>=addDays(t,-29)&&tgl<=t;return (tgl||'').slice(0,7)===t.slice(0,7)};
+  function realisasi(){
+    const P0={},K={},tot={qty:0,omzet:0,potong:0,hadiah:0,fee:0,hpp:0,laba:0};
+    const row=k=>P0[k]||(P0[k]={sku:k,qty:0,omzet:0,potong:0,hadiah:0,fee:0,hpp:0,laba:0});
+    const kan=k=>K[k]||(K[k]={qty:0,omzet:0,potong:0,hadiah:0,fee:0,hpp:0,laba:0});
+    for(const d of S.docs||[]){
+      if(d.jenis!=='Jual'||d.status==='BATAL'||!dalam(d.tgl))continue;
+      const kn=kanalDoc(d),hu=D.doc&&D.doc[d.no]&&D.doc[d.no].hppu&&D.doc[d.no].hppu.length===(d.items||[]).length?D.doc[d.no].hppu:null;
+      (d.items||[]).forEach((it,i)=>{const s=skuOf(it.sku);if(!s)return;const q=+it.qty||0,hp=hu?+hu[i]:hppOf(s);
+        if(it.promoN){const om=q*it.harga,pt=q*(it.promoN-it.harga),fe=om*komisiOf(kn)/100,h=q*hp,lb=om-h-fe;[row(it.sku),kan(kn),tot].forEach(o=>{o.qty+=q;o.omzet+=om;o.potong+=pt;o.fee+=fe;o.hpp+=h;o.laba+=lb})}
+        else if(it.hadiah){const r=rule(it.hadiah),b=q*hp,k=r?r.sku:it.sku;[row(k),kan(kn),tot].forEach(o=>{o.hadiah+=b;o.laba-=b})}});
+      (d.hadiahLain||[]).forEach(g=>{const r=rule(g.id);if(!r)return;const b=(+g.qty||1)*modalHadiah(r)*(r.tipe==='voucher'?1:(+r.qty||1));[row(r.sku),kan(kn),tot].forEach(o=>{o.hadiah+=b;o.laba-=b})});
+    }
+    return {rows:Object.values(P0).sort((a,b)=>a.laba-b.laba),K,tot};
+  }
+  function proyeksi(){
+    const t=todayISO(),out=[];
+    S.sku.forEach(s=>{const p=s.promo;if(!p||!(+p.harga>0)||(p.selesai&&p.selesai<t))return;const kn=kanalList(p),m=marginPromo(s,+p.harga,kn),pot=+s.harga-+p.harga,kq=+p.kuota||0,sis=kq?promoSisa(s):0;
+      out.push({jenis:'Potongan',nama:s.nama,sku:s.sku,ket:rp(s.harga)+' → '+rp(p.harga),pot,unit:m.net,k:m.k,kq,sis,maksPromo:kq?pot*kq:null,maksLaba:kq?m.net*kq:null,kn})});
+    (S.promoHadiah||[]).forEach(h=>{if(h.aktif===false||(h.selesai&&h.selesai<t))return;const s=skuOf(h.sku);if(!s)return;const kn=kanalList(h),hp=hppOf(s),mod=modalHadiah(h)*(h.tipe==='voucher'?1:(+h.qty||1));let worst=null;
+      kn.forEach(k=>{const net=+h.min*(+s.harga*(1-komisiOf(k)/100)-hp)-mod;if(!worst||net<worst.net)worst={k,net}});
+      out.push({jenis:'Hadiah',nama:s.nama,sku:s.sku,ket:'beli '+num(h.min)+' → '+(h.tipe==='sku'?num(h.qty||1)+' × '+((skuOf(h.hsku)||{}).nama||h.hsku):h.tipe==='voucher'?'voucher '+rp(h.nilai):num(h.qty||1)+' × '+h.nama)+(h.tipe==='barang'&&!(+h.modal>0)?' <span style="color:#c0392b">(modal hadiah belum diisi)</span>':''),pot:mod,unit:worst.net,k:worst.k,kq:+h.kuota||0,sis:0,maksPromo:+h.kuota?mod*h.kuota:null,maksLaba:+h.kuota?worst.net*h.kuota:null,kn,paket:true})});
+    return out;
+  }
+  const merah=v=>v<0?`<b style="color:#c0392b">${rp(v)}</b>`:`<b style="color:#1b7a3a">${rp(v)}</b>`;
+  window.laporanPromoHTML=()=>{
+    const pr=proyeksi(),R=realisasi(),T=R.tot,rugiP=pr.filter(x=>x.unit<0),rugiR=R.rows.filter(x=>x.laba<0);
+    const kes=[];
+    if(rugiP.length)kes.push(`⚠️ <b>${rugiP.length} promo aktif merugi</b> di saluran tertentu: ${rugiP.slice(0,4).map(x=>esc(x.nama)+' ('+esc(KANAL_PROMO[x.k])+')').join(', ')}${rugiP.length>4?', …':''}. Pertimbangkan memperkecil diskon, menaikkan minimal beli, atau melepas saluran itu dari promo.`);
+    if(T.qty||T.hadiah){kes.push(`Periode ini promo menghasilkan omzet <b>${rp(T.omzet)}</b> dengan total nilai promo <b>${rp(T.potong+T.hadiah)}</b> (potongan ${rp(T.potong)} + hadiah ${rp(T.hadiah)}) dan biaya saluran ${rp(T.fee)}. Laba bersih dari penjualan promo: ${merah(T.laba)}${T.omzet?' ('+pc2(T.laba/T.omzet)+' dari omzet)':''}.`);
+      if(rugiR.length)kes.push(`❌ Produk yang benar-benar rugi saat promo: ${rugiR.slice(0,5).map(x=>esc((skuOf(x.sku)||{}).nama||x.sku)+' '+rp(x.laba)).join(', ')}.`);
+      const best=R.rows.slice().sort((a,b)=>b.laba-a.laba).filter(x=>x.laba>0).slice(0,3);if(best.length)kes.push(`✅ Promo paling menguntungkan: ${best.map(x=>esc((skuOf(x.sku)||{}).nama||x.sku)+' '+rp(x.laba)).join(', ')}.`)}
+    else kes.push('Belum ada penjualan promo pada periode ini. Realisasi akan terisi otomatis dari transaksi kasir dan pesanan website yang sudah diproses.');
+    return `<div class="card" style="margin-top:12px"><div class="row" style="align-items:center"><h3 style="margin:0;flex:1">4. Laporan Promo: untung atau rugi?</h3><label class="small">Periode realisasi <select class="in" style="width:auto;display:inline-block" data-chg="lp-per">${[['bulan','Bulan ini'],['30','30 hari terakhir'],['semua','Semua']].map(o=>`<option value="${o[0]}" ${LP.per===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label></div>
+<div class="note" style="margin-top:10px;line-height:1.7">${kes.join('<br>')}</div>
+<div class="grid g4" style="margin-top:10px">${[['Omzet promo',rp(T.omzet)],['Nilai promo dikeluarkan',rp(T.potong+T.hadiah)],['Biaya saluran',rp(T.fee)],['Laba bersih promo',merah(T.laba)]].map(x=>`<div class="card" style="padding:10px"><div class="small muted">${x[0]}</div><div style="font-size:18px;font-weight:700">${x[1]}</div></div>`).join('')}</div>
+<h4 style="margin:14px 0 6px">A. Proyeksi promo yang sedang berjalan (sebelum terjual)</h4><p class="small muted" style="margin:0 0 6px">Laba per unit/paket = harga promo − HPP − biaya saluran (saluran termahal yang dicentang). Untuk hadiah: laba dari pembelian minimal dikurangi modal hadiah.</p>
+<div class="scroll" style="max-height:360px;overflow:auto"><table class="tbl"><thead><tr><th>Jenis</th><th>Produk</th><th>Promo</th><th class="r">Nilai promo / unit</th><th class="r">Laba bersih / ${'unit'}</th><th class="r">Kuota (sisa)</th><th class="r">Maks. nilai promo</th><th class="r">Maks. laba</th></tr></thead><tbody>${pr.map(x=>`<tr${x.unit<0?' style="background:#fdecea"':''}><td class="small">${x.jenis}</td><td><b>${esc(x.nama)}</b><div class="small muted">${esc(kanalTeks({kanal:x.kn}))}</div></td><td class="small">${x.ket}</td><td class="r">${rp(x.pot)}${x.paket?'<div class="small muted">per paket</div>':''}</td><td class="r">${merah(x.unit)}<div class="small muted">terendah: ${esc(KANAL_PROMO[x.k])}</div></td><td class="r">${x.kq?num(x.kq)+(x.jenis==='Potongan'?' ('+num(x.sis)+')':''):'<span class="muted">tanpa batas</span>'}</td><td class="r">${x.maksPromo!=null?rp(x.maksPromo):'–'}</td><td class="r">${x.maksLaba!=null?merah(x.maksLaba):'–'}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">Belum ada promo yang berjalan.</td></tr>'}</tbody></table></div>
+<h4 style="margin:14px 0 6px">B. Realisasi per produk (${LP.per==='semua'?'semua waktu':LP.per==='30'?'30 hari terakhir':'bulan ini'})</h4>
+<div class="scroll" style="max-height:360px;overflow:auto"><table class="tbl"><thead><tr><th>Produk</th><th class="r">Terjual promo</th><th class="r">Omzet</th><th class="r">Nilai potongan</th><th class="r">Biaya hadiah</th><th class="r">Biaya saluran</th><th class="r">HPP</th><th class="r">Laba bersih</th></tr></thead><tbody>${R.rows.map(x=>`<tr${x.laba<0?' style="background:#fdecea"':''}><td><b>${esc((skuOf(x.sku)||{}).nama||x.sku)}</b><div class="small muted">${esc(x.sku)}</div></td><td class="r">${num(x.qty)}</td><td class="r">${rp(x.omzet)}</td><td class="r">${rp(x.potong)}</td><td class="r">${rp(x.hadiah)}</td><td class="r">${rp(x.fee)}</td><td class="r">${rp(x.hpp)}</td><td class="r">${merah(x.laba)}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">Belum ada penjualan promo.</td></tr>'}${R.rows.length?`<tr style="font-weight:700;border-top:2px solid #cfd8d3"><td>TOTAL</td><td class="r">${num(T.qty)}</td><td class="r">${rp(T.omzet)}</td><td class="r">${rp(T.potong)}</td><td class="r">${rp(T.hadiah)}</td><td class="r">${rp(T.fee)}</td><td class="r">${rp(T.hpp)}</td><td class="r">${merah(T.laba)}</td></tr>`:''}</tbody></table></div>
+${Object.keys(R.K).length?`<h4 style="margin:14px 0 6px">C. Realisasi per saluran</h4><div class="scroll"><table class="tbl"><thead><tr><th>Saluran</th><th class="r">Terjual</th><th class="r">Omzet</th><th class="r">Nilai promo</th><th class="r">Biaya saluran</th><th class="r">Laba bersih</th></tr></thead><tbody>${Object.entries(R.K).map(([k,x])=>`<tr><td>${esc(KANAL_PROMO[k]||k)}</td><td class="r">${num(x.qty)}</td><td class="r">${rp(x.omzet)}</td><td class="r">${rp(x.potong+x.hadiah)}</td><td class="r">${rp(x.fee)}</td><td class="r">${merah(x.laba)}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`;
+  };
+  const pc2=v=>(Math.round(v*1000)/10).toString().replace('.',',')+'%';
+  ACT['lp-per']=t=>{LP.per=t.value;refresh()};
+  if(PAGES.promo){const _pp=PAGES.promo;PAGES.promo=function(){const r=_pp.apply(this,arguments);r.html+=laporanPromoHTML();return r}}
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
