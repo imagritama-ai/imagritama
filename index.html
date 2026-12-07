@@ -13908,7 +13908,7 @@ ${Object.keys(R.K).length?`<h4 style="margin:14px 0 6px">C. Realisasi per salura
   window.pkRestore=p=>{(p.cart||[]).forEach(c=>{if(c.paket){c.harga=+c.pkH0;delete c.paket;delete c.pkH0}})};
   window.pkTerap=(p,notes)=>{
     p.pkK={};
-    if((p.cart||[]).some(c=>c.paketW))return;
+    if((p.cart||[]).some(c=>c.paketW)||p.webPaket)return;
     const K=typeof kanalPos==='function'?kanalPos():'toko',ok=new Set();
     const lines=bebas=>(p.cart||[]).map((c,i)=>({i,sku:c.sku,qty:+c.qty||0,harga:c.paket?+c.pkH0:+c.harga||0,c})).filter(l=>!l.c.hadiah&&l.qty>0&&(!bebas||!l.c.paket));
     L().filter(pk=>pk.aktif!==false&&dlm(pk)&&kanOf(pk).includes(K)).forEach(pk=>{
@@ -13941,7 +13941,7 @@ ${Object.keys(R.K).length?`<h4 style="margin:14px 0 6px">C. Realisasi per salura
     (p.webPaket||[]).forEach(w=>{if(w&&w.id)pk[w.id]=+w.kali||1});if(Object.keys(pk).length)d.pkPakai=pk;
   }catch(e){}return d}}
   if(ACT['pos-proses']){const _pp=ACT['pos-proses'];ACT['pos-proses']=function(){const n0=S.docs.length,r=_pp.apply(this,arguments);try{if(S.docs.length>n0){const p=P();p.pkLain={};p.pkOff={};p.webPaket=null}}catch(e){}return r}}
-  if(ACT['pos-dload']){const _pl=ACT['pos-dload'];ACT['pos-dload']=function(t){const d=(S.drafts||[]).find(x=>x.id===t.dataset.id),r=_pl.apply(this,arguments);try{if(d&&d.web)P().webPaket=Array.isArray(d.web.paket)?d.web.paket:null}catch(e){}return r}}
+  if(ACT['pos-dload']){const _pl=ACT['pos-dload'];ACT['pos-dload']=function(t){const d=(S.drafts||[]).find(x=>x.id===t.dataset.id);try{P().webPaket=d&&d.web?(Array.isArray(d.web.paket)?d.web.paket:[]):null}catch(e){}return _pl.apply(this,arguments)}}
   /* kasir: baris paket sudah disetujui pemilik saat dibuat → tidak minta PIN batas harga */
   if(typeof lpEval==='function'){const _le=lpEval;lpEval=function(){const p=P(),o=p.cart;p.cart=o.filter(c=>!c.paket&&!c.paketW);try{return _le.apply(this,arguments)}finally{p.cart=o}}}
   if(typeof hjCek==='function'){const _hj=hjCek;hjCek=function(items,diskon){return _hj.call(this,(items||[]).filter(i=>!i.paket),diskon)}}
