@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261207-web9"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261207-web10"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13541,7 +13541,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
     const rsv={};(S.drafts||[]).forEach(d=>{if(d&&d.web)(d.cart||[]).forEach(c=>{rsv[c.sku]=(rsv[c.sku]||0)+(+c.qty||0)})});
     return S.sku.map(s=>{
       const q=(typeof D!=='undefined'&&D&&D.inv&&D.inv[s.sku]?D.inv[s.sku].qty:0)-(rsv[s.sku]||0);
-      const pr=s.promo&&+s.promo.harga>0&&(typeof hadiahCocok!=='function'||hadiahCocok(s.promo,'web'))?{harga:Math.round(+s.promo.harga),mulai:s.promo.mulai||'',selesai:s.promo.selesai||'',flash:!!s.promo.flash,kuota:Math.max(0,Math.floor(+s.promo.kuota||0)),terjual:+s.promo.kuota>0&&typeof promoTerjual==='function'?promoTerjual(s):0}:null;
+      const pr=s.promo&&+s.promo.harga>0&&(typeof hadiahCocok!=='function'||hadiahCocok(s.promo,'web'))?{harga:Math.round(+s.promo.harga),tampil:s.promo.tampil||'',mulai:s.promo.mulai||'',selesai:s.promo.selesai||'',flash:!!s.promo.flash,kuota:Math.max(0,Math.floor(+s.promo.kuota||0)),terjual:+s.promo.kuota>0&&typeof promoTerjual==='function'?promoTerjual(s):0}:null;
       return {sku:s.sku,pid:s.pid||'',nama:s.nama||'',kategori:s.kategori||'',kemasan:s.kemasan||'',harga:Math.round(+s.harga||0),stok:Math.max(0,Math.floor(q+1e-6)),promo:pr,web:s.web===false?false:s.web===true?true:null};
     });
   }
@@ -13629,7 +13629,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
     const ph=Math.round(+$('#sk-ph').value||0),pm=$('#sk-pm').value||'',ps=$('#sk-ps').value||'';
     if(ph>0&&ph>=v.harga)return toast('Harga promo harus lebih kecil dari harga jual',true),null;
     if(pm&&ps&&ps<pm)return toast('Tanggal selesai promo harus sama atau setelah tanggal mulai',true),null;
-    v.promo=ph>0?{harga:ph,mulai:pm,selesai:ps,flash:$('#sk-pf').checked}:null;const pk=Math.floor(+($('#sk-pk')||{}).value||0);if(v.promo&&pk>0)v.promo.kuota=pk;if(v.promo){const kn=typeof kanalBaca==='function'?kanalBaca('sk-pkan'):null;v.promo.kanal=kn||['web'];const old=base&&base.promo;v.promo.sejak=old&&+old.harga===v.promo.harga&&(old.kuota||0)===(v.promo.kuota||0)&&old.sejak?old.sejak:todayISO()}v.web=$('#sk-web').checked;return v}}
+    v.promo=ph>0?{harga:ph,mulai:pm,selesai:ps,flash:$('#sk-pf').checked}:null;const pk=Math.floor(+($('#sk-pk')||{}).value||0);if(v.promo&&pk>0)v.promo.kuota=pk;if(v.promo){const kn=typeof kanalBaca==='function'?kanalBaca('sk-pkan'):null;v.promo.kanal=kn||['web'];const old=base&&base.promo;if(old&&old.tampil)v.promo.tampil=old.tampil;v.promo.sejak=old&&+old.harga===v.promo.harga&&(old.kuota||0)===(v.promo.kuota||0)&&old.sejak?old.sejak:todayISO()}v.web=$('#sk-web').checked;return v}}
 
   /* draft dari website diberi tanda di daftar draft kasir */
   if(ACT['pos-drafts']){const _pd=ACT['pos-drafts'];ACT['pos-drafts']=function(){_pd.apply(this,arguments);(S.drafts||[]).forEach(d=>{if(!d||!d.web)return;const b=document.querySelector('[data-act="pos-dload"][data-id="'+d.id+'"]');const tr=b&&b.closest('tr');if(!tr)return;const ths=[...(tr.closest('table')||document).querySelectorAll('thead th')];let ci=ths.findIndex(th=>/pemesan|pelanggan/i.test(th.textContent));if(ci<0)ci=0;if(tr.children[ci])tr.children[ci].innerHTML='<b>Web #'+esc(d.web.no)+'</b> · '+esc(d.web.nama)+'<div class="small muted">'+esc([d.web.telp,d.web.metode,d.web.ongkir?'ongkir '+rp(d.web.ongkir):'',d.web.luar&&d.web.luar.length?'di luar ERP: '+d.web.luar.join(', '):'',d.web.hadiah&&d.web.hadiah.length?'🎁 '+d.web.hadiah.join(', '):''].filter(Boolean).join(' · '))+'</div>'})}}
@@ -13713,7 +13713,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
     const rugi=sel.filter(s=>{const p=hitung(s);return p&&marginPromo(s,p,kan).net<0});let lewatRugi=false;
     if(rugi.length){const ya=confirm(rugi.length+' produk akan RUGI setelah HPP dan biaya saluran (mis. '+rugi.slice(0,3).map(s=>s.nama).join(', ')+').\n\nOK = lewati produk yang rugi (disarankan)\nBatal = tetap pasang promo untuk semua');lewatRugi=ya}
     let ok=0,gagal=0;
-    sel.forEach(s=>{const p=hitung(s);if(!p){gagal++;return}if(lewatRugi&&marginPromo(s,p,kan).net<0){gagal++;return}const kq=Math.max(0,Math.floor(+(PM.kq[s.sku]??PM.kqAll)||0));s.promo={harga:p,mulai:PM.mulai,selesai:PM.selesai,flash:!!PM.flash,kanal:(kanalBaca('pm-kanal')||PM.kanal).slice(),sejak:todayISO()};if(kq>0)s.promo.kuota=kq;ok++});
+    sel.forEach(s=>{const p=hitung(s);if(!p){gagal++;return}if(lewatRugi&&marginPromo(s,p,kan).net<0){gagal++;return}const kq=Math.max(0,Math.floor(+(PM.kq[s.sku]??PM.kqAll)||0));s.promo={harga:p,tampil:PM.mode==='Rp'?'rp':'persen',mulai:PM.mulai,selesai:PM.selesai,flash:!!PM.flash,kanal:(kanalBaca('pm-kanal')||PM.kanal).slice(),sejak:todayISO()};if(kq>0)s.promo.kuota=kq;ok++});
     if(!ok)return toast('Tidak ada produk yang valid: harga promo harus di bawah harga jual',true);
     if(commit()===false)return;
     PM.sel={};refresh();toast('Promo diterapkan ke '+ok+' produk'+(gagal?' · '+gagal+' dilewati (tidak valid/rugi)':'')+'. Website diperbarui otomatis.');
