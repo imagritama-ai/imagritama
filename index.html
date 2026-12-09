@@ -13542,7 +13542,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
     return S.sku.map(s=>{
       const q=(typeof D!=='undefined'&&D&&D.inv&&D.inv[s.sku]?D.inv[s.sku].qty:0)-(rsv[s.sku]||0);
       const pr=s.promo&&+s.promo.harga>0&&(typeof hadiahCocok!=='function'||hadiahCocok(s.promo,'web'))?{harga:Math.round(+s.promo.harga),tampil:s.promo.tampil||'',mulai:s.promo.mulai||'',selesai:s.promo.selesai||'',flash:!!s.promo.flash,kuota:Math.max(0,Math.floor(+s.promo.kuota||0)),terjual:+s.promo.kuota>0&&typeof promoTerjual==='function'?promoTerjual(s):0}:null;
-      return {sku:s.sku,pid:s.pid||'',nama:s.nama||'',kategori:s.kategori||'',kemasan:s.kemasan||'',harga:Math.round(+s.harga||0),stok:Math.max(0,Math.floor(q+1e-6)),promo:pr,web:s.web===false?false:s.web===true?true:null};
+      return {sku:s.sku,pid:s.pid||'',nama:s.nama||'',kategori:s.kategori||'',kemasan:s.kemasan||'',harga:Math.round(+s.harga||0),stok:Math.max(0,Math.floor(q+1e-6)),promo:pr,batas:typeof hppOf==='function'&&hppOf(s)>0?Math.ceil(hppOf(s)/(1-Math.min(.9,(typeof komisiOf==='function'?komisiOf('web'):0)/100))):0,web:s.web===false?false:s.web===true?true:null};
     });
   }
   async function webKirim(paksa){
@@ -13940,12 +13940,10 @@ ${Object.keys(R.K).length?`<h4 style="margin:14px 0 6px">D. Realisasi per salura
     /* 2) paket diskon: pilih yang paling hemat untuk pelanggan, satu baris hanya dipakai satu paket diskon */
     const disc=act.filter(pk=>DISK.includes((pk.hadiah||{}).jenis)),done=new Set();
     for(let g=0;g<20;g++){let best=null;
-      disc.forEach(pk=>{if(done.has(pk.id)||(p.pkOff||{})[pk.id])return;const r=pkEval(pk,lines(pk,true));if(!r||!r.ok)return;const pt=potong(pk,r);if(pt>0&&(!best||pt>best.pt))best={pk,r,pt}});
-      if(!best)break;const {pk,r,pt}=best;done.add(pk.id);let hemat=0,cap=0;
-      r.part.forEach(x=>{const c=p.cart[x.i],s=skuOf(c.sku);if(!c||!(c.qty>0))return;const base0=dariNormal(pk)?normalOf(c):+c.harga,a=pt*x.v/r.base/c.qty,hp=s?hppOf(s):0,floor=hp>0?hp/(1-fee):0;
-        let nh=base0-a;if(floor>0&&nh<floor){nh=Math.min(base0,floor);cap=1}
-        if(!c.paket){c.pkH0=c.harga;if(dariNormal(pk)&&c.promo){c.pkLepas=1;c.promo=0}}
-        hemat+=(base0-nh)*c.qty;c.harga=Math.round(nh*100)/100;c.paket=pk.id;pakai.add(x.i);if(pk.gabung==='eksklusif')excl.add(x.i)});
+      const rencana=(pk,r,pt)=>{let eff=0,cap=0;const up=[];r.part.forEach(x=>{const c=p.cart[x.i],s=skuOf(c&&c.sku);if(!c||!(c.qty>0))return;const base0=dariNormal(pk)?normalOf(c):+c.harga,hp=s?hppOf(s):0,floor=hp>0?hp/(1-fee):0;let nh=base0-pt*x.v/r.base/c.qty;if(floor>0&&nh<floor){nh=Math.min(base0,floor);cap=1}nh=Math.min(nh,base0);eff+=(+c.harga-nh)*c.qty;up.push({i:x.i,nh})});return {eff,cap,up}};
+      disc.forEach(pk=>{if(done.has(pk.id)||(p.pkOff||{})[pk.id])return;const r=pkEval(pk,lines(pk,true));if(!r||!r.ok)return;const pt=potong(pk,r);if(!(pt>0))return;const pl=rencana(pk,r,pt);if(pl.eff>0.5&&(!best||pl.eff>best.pl.eff))best={pk,r,pt,pl}});
+      if(!best)break;const {pk,r,pl}=best;done.add(pk.id);const hemat=pl.eff,cap=pl.cap;
+      pl.up.forEach(u=>{const c=p.cart[u.i];if(!c.paket){c.pkH0=c.harga;if(dariNormal(pk)&&c.promo){c.pkLepas=1;c.promo=0}}c.harga=Math.round(u.nh*100)/100;c.paket=pk.id;pakai.add(u.i);if(pk.gabung==='eksklusif')excl.add(u.i)});
       p.pkK[pk.id]=r.k;
       notes.push(`📦 <b>Paket ${nm(pk)} tercapai</b>: ${esc(hdTeks(pk,r.k))}, hemat <b>${rp(hemat)}</b> sudah dipotong otomatis${cap?' <span style="color:#c0392b">(sebagian dibatasi agar harga tidak di bawah modal + biaya saluran)</span>':''}. <button class="btn sm" data-act="pk-off" data-id="${esc(pk.id)}">Batalkan</button>`)}
     disc.forEach(pk=>{if(done.has(pk.id))return;const r=pkEval(pk,lines(pk,true));if((p.pkOff||{})[pk.id]&&r&&r.ok){notes.push(`📦 Paket ${nm(pk)} memenuhi syarat tetapi dibatalkan. <button class="btn sm" data-act="pk-off" data-id="${esc(pk.id)}">Terapkan lagi</button>`);return}
