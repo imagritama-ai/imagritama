@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261209-web11"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-web12"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13520,8 +13520,40 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   const hs=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return (h>>>0).toString(36)};
   const jam=iso=>{try{const d=new Date(iso);return fmtTgl(fmtISO(d))+' '+p2(d.getHours())+':'+p2(d.getMinutes())}catch(e){return iso}};
 
+  /* ---- Mode Supabase (toko online ringan): katalog -> tabel katalog_web, pesanan dari tabel pesanan_web ---- */
+  const webSB=()=>{const w=S.settings&&S.settings.web;return typeof ONLINE!=='undefined'&&ONLINE&&typeof olRest==='function'&&!(w&&w.mode==='wp')};
+  const FK='imagritama.webfoto';
+  async function webSBPost(path,data){
+    if(!sesi())throw new Error('Login ERP online dulu');
+    if(path==='ping'){await olRest('katalog_web?select=sku&limit=1');return {site:'Toko online IMAGRITAMA (Supabase)',mode:'semua'}}
+    if(path==='katalog'){
+      const items=(data.items||[]).filter(i=>i.web!==false).map((i,ix)=>{const s=skuOf(i.sku)||{};
+        const pa=typeof promoAktif==='function'&&promoAktif(s,'web')&&(typeof promoSisa!=='function'||promoSisa(s)>0);
+        return {sku:i.sku,pid:i.pid,nama:i.nama,kategori:i.kategori,sub:s.sub||'',kemasan:i.kemasan,harga:i.harga,harga_promo:pa?Math.round(+s.promo.harga):null,promo_selesai:pa&&s.promo.selesai?s.promo.selesai:null,stok:i.stok,ada_foto:!!(i.pid&&imgOf(i.pid)),urut:ix}});
+      const n=await olRest('rpc/publish_katalog',{method:'POST',body:JSON.stringify({items,fotos:null})});
+      const pids=[...new Set(items.map(i=>i.pid).filter(x=>x&&imgOf(x)))];
+      let fl={};try{fl=JSON.parse(localStorage.getItem(FK)||'{}')}catch(e){}
+      const kirim=pids.filter(x=>fl[x]!==hs(imgOf(x)));
+      for(let k=0;k<kirim.length;k+=8){const part={},bag=kirim.slice(k,k+8);bag.forEach(x=>part[x]=imgOf(x));
+        await olRest('rpc/publish_foto',{method:'POST',body:JSON.stringify({fotos:part})});
+        bag.forEach(x=>fl[x]=hs(imgOf(x)));try{localStorage.setItem(FK,JSON.stringify(fl))}catch(e){}}
+      return {mode:'semua',ubah:+n||items.length,sama:0};
+    }
+    if(path==='pesanan'){
+      const rows=(await olRest('pesanan_web?status=eq.Baru&order=waktu.asc&limit=50'))||[];
+      return {pesanan:rows.map(r=>({id:r.no,no:r.no,tgl:fmtISO(new Date(r.waktu)),nama:r.nama,telp:r.telp,alamat:r.alamat||'',metode:r.kirim||'',total:r.total,catatan:r.catatan||'',items:(r.items||[]).map(it=>({sku:it.sku,nama:it.nama,qty:it.qty,harga:it.harga}))}))};
+    }
+    if(path==='ack'){
+      const ids=(data.ids||[]).map(x=>String(x).replace(/[^A-Za-z0-9-]/g,'')).filter(Boolean);
+      if(ids.length)await olRest('pesanan_web?no=in.('+ids.join(',')+')',{method:'PATCH',body:JSON.stringify({status:'Masuk ERP',diproses_oleh:(OL.nama||OL.role||''),diproses_at:new Date().toISOString()})});
+      return {ok:true};
+    }
+    throw new Error('Perintah tidak dikenal: '+path);
+  }
+
   async function webPost(path,data){
-    const w=webCfg();if(!w)throw new Error('Integrasi website belum aktif (login ERP online atau isi token)');let sb='';if(sesi()&&typeof olToken==='function'){try{sb=await olToken()}catch(e){}}
+    const w=webCfg();if(!w)throw new Error('Integrasi website belum aktif (login ERP online atau isi token)');
+    if(webSB())return webSBPost(path,data);let sb='';if(sesi()&&typeof olToken==='function'){try{sb=await olToken()}catch(e){}}
     const ctl=typeof AbortController!=='undefined'?new AbortController():null,to=setTimeout(()=>{if(ctl)ctl.abort()},60000);
     try{
       const r=await fetch(w.url.replace(/\/+$/,'')+'/wp-json/imerp/v1/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(Object.assign({tok:w.tok,sb},data||{})),signal:ctl?ctl.signal:undefined,cache:'no-store',credentials:'omit'});
@@ -13601,7 +13633,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   function webRender(){const el=document.getElementById('web-status');if(el)el.innerHTML=webStatusHTML()}
   function webCardHTML(){
     const w=(S.settings&&S.settings.web)||{},ad=isAdmin(),dis=ad?'':'disabled';
-    return `<div class="card" style="margin-top:12px" id="web-card"><h3>Integrasi Website (imagritama.com)</h3><p class="small muted">Harga jual, stok, harga promo, flash sale, dan SKU baru dari ERP dikirim otomatis ke toko online setiap ada perubahan. Pesanan dari website masuk ke <b>Kasir › Draft</b> untuk diproses. Website mengenali ERP dari akun login Anda (admin/kasir/gudang/keuangan); token hanya diperlukan bila ERP dipakai tanpa login online.</p>
+    return `<div class="card" style="margin-top:12px" id="web-card"><h3>Integrasi Website (imagritama.com)</h3><p class="small muted">Terhubung lewat database Supabase (tanpa WordPress). Harga jual, stok, harga promo, flash sale, dan SKU baru dari ERP dikirim otomatis ke toko online setiap ada perubahan. Pesanan dari website masuk ke <b>Kasir › Draft</b> untuk diproses. Website mengenali ERP dari akun login Anda (admin/kasir/gudang/keuangan); token hanya diperlukan bila ERP dipakai tanpa login online.</p>
 <div class="row"><div class="field" style="min-width:100%"><label class="lbl" for="web-url">Alamat website</label><input class="in" id="web-url" value="${esc(w.url||'https://imagritama.com')}" ${dis}></div><div class="field" style="min-width:100%"><label class="lbl" for="web-tok">Token (opsional)</label><input class="in" id="web-tok" type="password" autocomplete="off" spellcheck="false" value="${esc(w.tok||'')}" placeholder="kosongkan: cukup login ERP online" ${dis}></div><div class="field" style="min-width:100%"><label class="small"><input type="checkbox" id="web-on" ${w.off?'':'checked'} ${dis}> Integrasi aktif</label></div></div>
 <div class="row" style="margin-top:10px">${ad?'<button class="btn pri" data-act="web-save">Simpan</button>':''}<button class="btn" data-act="web-tes">Tes koneksi</button><button class="btn" data-act="web-kirim">Kirim katalog sekarang</button><button class="btn" data-act="web-psn">Ambil pesanan sekarang</button></div>
 <div id="web-status" class="small" style="margin-top:10px;line-height:1.7">${webStatusHTML()}</div></div>`;
