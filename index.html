@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-web12"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-web12b"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13521,7 +13521,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   const jam=iso=>{try{const d=new Date(iso);return fmtTgl(fmtISO(d))+' '+p2(d.getHours())+':'+p2(d.getMinutes())}catch(e){return iso}};
 
   /* ---- Mode Supabase (toko online ringan): katalog -> tabel katalog_web, pesanan dari tabel pesanan_web ---- */
-  const webSB=()=>{const w=S.settings&&S.settings.web;return typeof ONLINE!=='undefined'&&ONLINE&&typeof olRest==='function'&&!(w&&w.mode==='wp')};
+  const webSB=()=>{const w=S.settings&&S.settings.web;return !!(w&&w.mode==='sb')&&typeof ONLINE!=='undefined'&&ONLINE&&typeof olRest==='function'};
   const FK='imagritama.webfoto';
   async function webSBPost(path,data){
     if(!sesi())throw new Error('Login ERP online dulu');
@@ -13633,7 +13633,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   function webRender(){const el=document.getElementById('web-status');if(el)el.innerHTML=webStatusHTML()}
   function webCardHTML(){
     const w=(S.settings&&S.settings.web)||{},ad=isAdmin(),dis=ad?'':'disabled';
-    return `<div class="card" style="margin-top:12px" id="web-card"><h3>Integrasi Website (imagritama.com)</h3><p class="small muted">Terhubung lewat database Supabase (tanpa WordPress). Harga jual, stok, harga promo, flash sale, dan SKU baru dari ERP dikirim otomatis ke toko online setiap ada perubahan. Pesanan dari website masuk ke <b>Kasir › Draft</b> untuk diproses. Website mengenali ERP dari akun login Anda (admin/kasir/gudang/keuangan); token hanya diperlukan bila ERP dipakai tanpa login online.</p>
+    return `<div class="card" style="margin-top:12px" id="web-card"><h3>Integrasi Website (imagritama.com)</h3><p class="small muted">Harga jual, stok, harga promo, flash sale, dan SKU baru dari ERP dikirim otomatis ke toko online setiap ada perubahan. Pesanan dari website masuk ke <b>Kasir › Draft</b> untuk diproses. Website mengenali ERP dari akun login Anda (admin/kasir/gudang/keuangan); token hanya diperlukan bila ERP dipakai tanpa login online.</p>
 <div class="row"><div class="field" style="min-width:100%"><label class="lbl" for="web-url">Alamat website</label><input class="in" id="web-url" value="${esc(w.url||'https://imagritama.com')}" ${dis}></div><div class="field" style="min-width:100%"><label class="lbl" for="web-tok">Token (opsional)</label><input class="in" id="web-tok" type="password" autocomplete="off" spellcheck="false" value="${esc(w.tok||'')}" placeholder="kosongkan: cukup login ERP online" ${dis}></div><div class="field" style="min-width:100%"><label class="small"><input type="checkbox" id="web-on" ${w.off?'':'checked'} ${dis}> Integrasi aktif</label></div></div>
 <div class="row" style="margin-top:10px">${ad?'<button class="btn pri" data-act="web-save">Simpan</button>':''}<button class="btn" data-act="web-tes">Tes koneksi</button><button class="btn" data-act="web-kirim">Kirim katalog sekarang</button><button class="btn" data-act="web-psn">Ambil pesanan sekarang</button></div>
 <div id="web-status" class="small" style="margin-top:10px;line-height:1.7">${webStatusHTML()}</div></div>`;
