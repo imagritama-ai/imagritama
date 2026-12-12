@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-web12b"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-web13"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13593,6 +13593,24 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   }
   function webJadwal(){if(!webCfg())return;clearTimeout(WEB.timer);WEB.timer=setTimeout(()=>webKirim(false),5000)}
 
+  /* ---- Aturan pesanan online: cek stok ERP, jual otomatis bila lunas & cukup, beri tahu admin bila kurang ---- */
+  const webLunas=st=>/processing|completed|diproses|selesai|paid|lunas|settlement|capture/i.test(String(st||''));
+  function webCekStok(cart,pakai,kecuali){
+    const rsv={};(S.drafts||[]).forEach(d=>{if(d&&d.web&&d.id!==kecuali)(d.cart||[]).forEach(c=>{rsv[c.sku]=(rsv[c.sku]||0)+(+c.qty||0)})});
+    const butuh={};(cart||[]).forEach(c=>{butuh[c.sku]=(butuh[c.sku]||0)+(+c.qty||0)});
+    const kurang=[];
+    Object.keys(butuh).forEach(k=>{
+      const ada=Math.max(0,Math.floor(((D&&D.inv&&D.inv[k]?D.inv[k].qty:0)-(rsv[k]||0)-((pakai&&pakai[k])||0))+1e-6));
+      if(butuh[k]>ada){const s=skuOf(k)||{};
+        const sup=(S.hbeli||[]).filter(h=>h&&h.sku===k).map(h=>({sup:h.sup,nama:mitraNama(h.sup),harga:Math.round(typeof hbEfektif==='function'?hbEfektif(h):(+h.harga||0))})).sort((a,b)=>a.harga-b.harga).slice(0,3);
+        kurang.push({sku:k,nama:s.nama||k,butuh:butuh[k],ada,sup})}
+    });
+    return {ok:!kurang.length,kurang,waktu:new Date().toISOString()};
+  }
+  function webNotif(judul,isi){try{if(typeof Notification!=='undefined'){if(Notification.permission==='granted')new Notification(judul,{body:isi});else if(Notification.permission==='default')Notification.requestPermission()}}catch(e){}}
+  const TAHAP_WARNA={'Siap kirim':'ok','Siap diproses kasir':'ok','Menunggu pembayaran':'warn','Perlu sumber stok':'bad','Terkirim':'ok'};
+  const tahapBadge=t=>t?(typeof badge==='function'?badge(TAHAP_WARNA[t]||'warn',t):'<b>'+esc(t)+'</b>'):'';
+
   async function webPesanan(manual){
     if(!webCfg()||!bolehPsn()||sim())return 0;
     try{
@@ -13610,9 +13628,29 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
         ack.push(o.id);
       }
       if(baru.length){
-        baru.forEach(b=>S.drafts.push(b));
-        if(commit()===false){S.drafts=S.drafts.filter(d=>!baru.includes(d));throw new Error('Data terkunci, pesanan belum bisa disimpan')}
-        toast('Pesanan website baru: '+baru.length+'. Buka Kasir › Draft.');
+        const pakai={},jual=[],draf=[],tgs=[];
+        for(const b of baru){
+          const cek=webCekStok(b.cart,pakai);b.web.cek=cek;
+          const lunas=webLunas(b.web.status);
+          if(cek.ok&&lunas&&!(b.web.luar||[]).length&&b.cart.length){
+            const tgl=todayISO(),tot=calcTotals(b.cart,{tipe:b.dTipe,nilai:b.dNilai}).total;
+            const doc={no:noFor('Jual',tgl),jenis:'Jual',tgl,mitra:b.mitra||'CUS-0001',items:b.cart.map(c=>({sku:c.sku,qty:c.qty,harga:c.harga})),diskon:{tipe:b.dTipe,nilai:+b.dNilai||0},metode:b.metode,jt:null,
+              bayar:[{tgl,ket:'Pembayaran online website '+b.web.no,nilai:tot,metode:b.metode,ref:'WEB '+b.web.no,verif:true}],kasir:'Website (otomatis)',webId:b.web.id,web:Object.assign({},b.web,{tahap:'Siap kirim'})};
+            S.docs.push(doc);jual.push(doc);
+          }else{
+            b.web.tahap=cek.ok?(lunas?'Siap diproses kasir':'Menunggu pembayaran'):'Perlu sumber stok';
+            draf.push(b);S.drafts.push(b);
+            if(!cek.ok){S.tugas=S.tugas||[];const t={id:uid(),mitra:b.mitra||'CUS-0001',tgl:todayISO(),judul:'Cari stok pesanan website '+b.web.no+': '+cek.kurang.map(k=>k.nama+' kurang '+num(k.butuh-k.ada)).join(', '),sumber:'Website',selesai:false,ref:b.id};S.tugas.unshift(t);tgs.push(t)}
+          }
+          b.cart.forEach(c=>{pakai[c.sku]=(pakai[c.sku]||0)+(+c.qty||0)});
+        }
+        jual.forEach(d=>AUD('Transaksi','Penjualan otomatis pesanan website '+d.web.no+' → '+d.no,d.no));
+        draf.forEach(d=>AUD('Website','Pesanan '+d.web.no+' masuk: '+d.web.tahap,d.id));
+        if(commit()===false){S.drafts=S.drafts.filter(d=>!draf.includes(d));S.docs=S.docs.filter(d=>!jual.includes(d));if(S.tugas)S.tugas=S.tugas.filter(t=>!tgs.includes(t));throw new Error('Data terkunci, pesanan belum bisa disimpan')}
+        const nK=draf.filter(d=>d.web.tahap==='Perlu sumber stok').length,nB=draf.filter(d=>d.web.tahap==='Menunggu pembayaran').length,nP=draf.length-nK-nB;
+        const ring=[jual.length?jual.length+' siap kirim (otomatis tercatat)':'',nP?nP+' siap diproses kasir':'',nB?nB+' menunggu pembayaran':'',nK?nK+' PERLU SUMBER STOK':''].filter(Boolean).join(' · ');
+        toast('Pesanan website: '+ring+'. Buka Kasir › Draft.',nK>0);
+        webNotif(nK?'Pesanan website perlu sumber stok':'Pesanan website baru',ring);
         try{if(ui.page==='pos'&&typeof rCart==='function')rCart()}catch(e){}
       }
       if(ack.length){try{await webPost('ack',{ids:ack})}catch(e){}}
@@ -13651,6 +13689,19 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   ACT['web-tes']=async()=>{try{const j=await webPost('ping',{});toast('Terhubung ke '+(j.site||'website')+' · mode '+(j.mode==='semua'?'semua produk':'uji coba'))}catch(e){toast(e.message,true)}};
   ACT['web-kirim']=async()=>{if(!webCfg())return toast('Integrasi belum aktif',true);toast('Mengirim katalog…');const ok=await webKirim(true);toast(ok?'Katalog terkirim ke website':'Gagal: '+(WEB.err||'tidak diizinkan'),!ok)};
   ACT['web-psn']=async()=>{if(!webCfg())return toast('Integrasi belum aktif',true);const n=await webPesanan(true);if(n>=0)toast(n?n+' pesanan website masuk ke Kasir › Draft':'Tidak ada pesanan website baru')};
+
+  /* modal Draft: status pesanan online, kekurangan stok + pemasok, dan daftar siap kirim */
+  ACT['pos-drafts']=()=>{
+    const rows=(S.drafts||[]).map(d=>{const w=d.web,c=w&&w.cek;
+      return `<tr><td>${fmtTgl(d.tgl)}</td><td>${w?'<b>'+esc(w.no)+'</b> · '+esc(w.nama||'')+'<br><span class="small muted">'+esc(w.telp||'')+'</span>':esc(mitraNama(d.mitra))}</td><td>${w?tahapBadge(w.tahap||''):''}${c&&!c.ok?'<div class="small" style="margin-top:4px;line-height:1.5">'+c.kurang.map(k=>'• '+esc(k.nama)+': butuh '+num(k.butuh)+', ada '+num(k.ada)+(k.sup.length?'<br><span class="muted">&nbsp;&nbsp;Pemasok: '+k.sup.map(x=>esc(x.nama)+' '+rp(x.harga)).join(' · ')+'</span>':'<br><span class="muted">&nbsp;&nbsp;Belum ada data pemasok</span>')).join('<br>')+'</div>':''}</td><td class="r">${d.cart.length}</td><td class="r">${rp(calcTotals(d.cart,{tipe:d.dTipe,nilai:d.dNilai}).total)}</td><td class="r" style="white-space:nowrap">${w?`<button class="btn sm" data-act="web-cek" data-id="${d.id}">Cek stok</button> `:''}<button class="btn sm" data-act="pos-dload" data-id="${d.id}">Muat</button> <button class="btn sm danger" data-act="pos-ddel" data-id="${d.id}">Hapus</button></td></tr>`}).join('');
+    const kirim=(S.docs||[]).filter(d=>d.web&&d.web.tahap==='Siap kirim');
+    const kr=kirim.map(d=>`<tr><td>${fmtTgl(d.tgl)}</td><td><b>${esc(d.web.no)}</b> · ${esc(d.web.nama||'')}<br><span class="small muted">${esc(d.web.telp||'')} · ${esc(d.web.alamat||'Ambil di toko')}</span></td><td>${esc(d.no)}</td><td class="r">${rp(calcTotals(d.items,d.diskon).total)}</td><td class="r"><button class="btn sm pri" data-act="web-kirim-ok" data-no="${esc(d.no)}">Tandai terkirim</button></td></tr>`).join('');
+    openModal('Draft & Pesanan Online',(rows?`<table class="tbl"><thead><tr><th>Tanggal</th><th>Pelanggan / Pesanan</th><th>Status</th><th class="r">Item</th><th class="r">Total</th><th></th></tr></thead><tbody>${rows}</tbody></table>`:'<div class="empty">Belum ada draft.</div>')+(kr?`<h4 style="margin:16px 0 6px">Pesanan website siap kirim</h4><table class="tbl"><thead><tr><th>Tanggal</th><th>Pesanan</th><th>No. Jual</th><th class="r">Total</th><th></th></tr></thead><tbody>${kr}</tbody></table>`:''),'<button class="btn" data-act="close">Tutup</button>','md');
+  };
+  ACT['web-cek']=t=>{const d=(S.drafts||[]).find(x=>x.id===t.dataset.id);if(!d||!d.web)return;const c=webCekStok(d.cart,null,d.id);d.web.cek=c;d.web.tahap=c.ok?(webLunas(d.web.status)?'Siap diproses kasir':'Menunggu pembayaran'):'Perlu sumber stok';
+    if(c.ok&&S.tugas)S.tugas.forEach(x=>{if(x.ref===d.id&&!x.selesai)x.selesai=true});AUD('Website','Cek ulang stok '+d.web.no+': '+d.web.tahap,d.id);if(commit()===false)return;
+    toast(c.ok?'Stok cukup. Muat draft, proses di kasir, lalu konfirmasi ke pelanggan.':'Stok masih kurang',!c.ok);ACT['pos-drafts']()};
+  ACT['web-kirim-ok']=t=>{const d=(S.docs||[]).find(x=>x.no===t.dataset.no);if(!d||!d.web)return;d.web.tahap='Terkirim';d.web.dikirim=new Date().toISOString();AUD('Website','Pesanan '+d.web.no+' terkirim',d.no);if(commit()===false)return;toast('Pesanan '+d.web.no+' ditandai terkirim');ACT['pos-drafts']()};
 
   /* kartu di halaman Pengaturan */
   if(typeof PAGES!=='undefined'&&PAGES.pengaturan){const _pg=PAGES.pengaturan;PAGES.pengaturan=function(){const r=_pg.apply(this,arguments);if(r&&typeof r.html==='string')r.html+=webCardHTML();return r}}
