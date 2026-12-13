@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-etalase1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-stok2"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -14678,7 +14678,10 @@ ${o.gifts.length?`<div class="small" style="margin-top:6px"><b>Hadiah:</b> ${o.g
     if(h.includes(asli))h=h.replace(asli,kpi('green','wallet','Nilai Persediaan','<span id="nv-wrap">'+tombol()+'</span>'));
     h=h.replace('<div class="grid g4" style="margin-bottom:12px">','<div class="grid g4 stok-mini">');
     if(!document.getElementById('stok-mini-css'))h=CSS+h;p.html=h}catch(e){}return p}}
-  ACT['stok-nilai']=()=>{lihat=!lihat;clearTimeout(tm);if(lihat)tm=setTimeout(()=>{lihat=false;const w=document.getElementById('nv-wrap');if(w)w.innerHTML=tombol()},20000);const w=document.getElementById('nv-wrap');if(w)w.innerHTML=tombol()};
+  /* kolom "Nilai stok" per produk ikut tertutup (jumlahnya = Nilai Persediaan) */
+  if(typeof stokTable==='function'){const _st=stokTable;stokTable=function(){const h=_st.apply(this,arguments);if(lihat)return h;try{const t=document.createElement('template');t.innerHTML=h;const ths=[...t.content.querySelectorAll('thead th')];const ix=ths.findIndex(x=>/nilai stok/i.test(x.textContent));if(ix<0)return h;t.content.querySelectorAll('tbody tr').forEach(tr=>{const c=tr.children[ix];if(c&&tr.children.length===ths.length)c.innerHTML='<span class="muted" title="Klik Lihat di kartu Nilai Persediaan">Rp ••••</span>'});return t.innerHTML}catch(e){return h}}}
+  const segar=()=>{const w=document.getElementById('nv-wrap');if(w)w.innerHTML=tombol();try{if(typeof rStok==='function')rStok()}catch(e){}};
+  ACT['stok-nilai']=()=>{lihat=!lihat;clearTimeout(tm);if(lihat)tm=setTimeout(()=>{lihat=false;segar()},20000);segar()};
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
