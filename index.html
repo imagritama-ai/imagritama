@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa20"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261214-wa21"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13689,7 +13689,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 /* ====== INBOX WHATSAPP: pesan pelanggan dari WhatsApp Business (Cloud API + Coexistence) ====== */
 (function(){
   if(window.WAINBOX)return;window.WAINBOX=1;
-  const W={media:{},mload:{},detail:false,rows:[],sel:null,q:'',busy:false,err:'',last:0,unread:0,seen:{},timer:0,draft:{},kt:{},flag:{},f:'semua',lastFlag:0};
+  const W={media:{},mload:{},mtype:{},detail:false,rows:[],sel:null,q:'',busy:false,err:'',last:0,unread:0,seen:{},timer:0,draft:{},kt:{},flag:{},f:'semua',lastFlag:0};
   const okOnline=()=>typeof ONLINE!=='undefined'&&ONLINE&&typeof olRest==='function'&&typeof OL!=='undefined'&&OL.sess&&!OL.sim;
   const fmtNo=n=>{n=String(n||'');return n.startsWith('62')?'0'+n.slice(2).replace(/(\d{3})(\d{4})(\d+)/,'$1-$2-$3'):n};
   const jamW=iso=>{try{const d=new Date(iso),t=new Date();const hh=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return d.toDateString()===t.toDateString()?hh:fmtTgl(fmtISO(d))+' '+hh}catch(e){return ''}};
@@ -13736,17 +13736,9 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
       for(const [wa,id] of link){try{await olRest('kontak_wa?wa_id=eq.'+encodeURIComponent(wa),{method:'PATCH',body:JSON.stringify({mitra_id:id})});if(W.flag[wa])W.flag[wa].mitra_id=id}catch(e){}}
     }catch(e){}
   }
-  async function muat(manual){
-    if(!okOnline()){W.err='Login ERP online untuk melihat pesan WhatsApp.';return}
-    if(W.busy)return;W.busy=true;
-    try{
-      const penuh=ui.page==='wainbox';
-      /* ringan: di luar halaman Inbox hanya cek pesan baru; isi lengkap (300 pesan terakhir) dimuat saat Inbox dibuka */
-      const k24=new Date(Date.now()-864e5).toISOString();
-      const rows=(await olRest(penuh?'wa_pesan?select=id,waktu,arah,wa_id,nama,tipe,teks,status,sumber,nomor_bisnis,oleh:raw->>oleh,mi:raw->image->>id,md:raw->document->>id,mn:raw->document->>filename,mv:raw->video->>id,ma:raw->audio->>id&order=waktu.desc&limit=300':'wa_pesan?select=id,waktu,arah,wa_id,nama,tipe,teks,status,sumber&or=(status.eq.baru,status.in.(perlu-admin,warning,cek-kompetitor))&waktu=gte.'+k24+'&order=waktu.desc&limit=100'))||[];
-      if(penuh&&Date.now()-W.lastFlag>60000){W.lastFlag=Date.now();muatFlag()}
-      if(penuh){W.rows=rows;W.last=Date.now()}W.err='';
-      const baru=rows.filter(r=>r.arah==='masuk'&&r.status==='baru');
+  const KOLW='id,waktu,arah,wa_id,nama,tipe,teks,status,sumber,nomor_bisnis,oleh:raw->>oleh,mi:raw->image->>id,md:raw->document->>id,mn:raw->document->>filename,mv:raw->video->>id,ma:raw->audio->>id';
+  function notif(rows){
+    const baru=rows.filter(r=>r.arah==='masuk'&&r.status==='baru');
       const pent=rows.filter(r=>JNS(r)!=='pesan'&&r.waktu>new Date(Date.now()-864e5).toISOString());
       const naik=baru.concat(pent).filter(r=>!W.seen[r.id]);baru.concat(pent).forEach(r=>W.seen[r.id]=1);
       if(naik.length&&W.timer>1){
@@ -13757,6 +13749,30 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
           toast(jdl+': '+nm,jn==='warning');
           try{if('Notification' in window&&Notification.permission==='granted')new Notification(jdl,{body:nm+': '+String(isiPesan(r)).replace(/^\[[^\]]*\]\s*/,'').slice(0,120),tag:'wa-'+jn})}catch(e){}}
       }
+    return baru}
+  /* cepat seperti WhatsApp Web: saat Inbox terbuka, tiap 3 detik ambil pesan terbaru saja (ringan) */
+  async function muatBaru(){if(W.busy||!okOnline())return;W.busy=true;
+    try{const mx=W.rows.reduce((a,r)=>String(r.id).startsWith('tmp')?a:(r.waktu>a?r.waktu:a),'');const sejak=new Date((mx?new Date(mx).getTime():Date.now())-120000).toISOString();
+      const rows=(await olRest('wa_pesan?select='+KOLW+'&waktu=gte.'+sejak+'&order=waktu.desc&limit=100'))||[];
+      const idx=new Map(W.rows.map((r,i)=>[r.id,i]));let ubah=false;
+      for(const r of rows){if(idx.has(r.id)){const i=idx.get(r.id);if(W.rows[i].status!==r.status||W.rows[i].teks!==r.teks){W.rows[i]=r;ubah=true}}else{W.rows.push(r);ubah=true}}
+      if(ubah){W.rows=W.rows.filter(r=>!(String(r.id).startsWith('tmp')&&rows.some(x=>x.arah==='keluar'&&x.wa_id===r.wa_id&&(x.teks===r.teks||x.tipe===r.tipe)&&x.waktu>=new Date(new Date(r.waktu).getTime()-60000).toISOString())));
+        W.rows.sort((a,b)=>(b.waktu||'').localeCompare(a.waktu||''));const baru=notif(W.rows);W.unread=new Set(baru.map(r=>r.wa_id)).size;
+        if(W.sel&&document.visibilityState==='visible'&&rows.some(r=>r.wa_id===W.sel&&r.arah==='masuk'&&r.status==='baru'))bacaSemua(W.sel);
+        tandaNav();gambar()}
+      W.err='';
+    }catch(e){}finally{W.busy=false}}
+  async function muat(manual){
+    if(!okOnline()){W.err='Login ERP online untuk melihat pesan WhatsApp.';return}
+    if(W.busy)return;W.busy=true;
+    try{
+      const penuh=ui.page==='wainbox';
+      /* ringan: di luar halaman Inbox hanya cek pesan baru; isi lengkap (300 pesan terakhir) dimuat saat Inbox dibuka */
+      const k24=new Date(Date.now()-864e5).toISOString();
+      const rows=(await olRest(penuh?'wa_pesan?select='+KOLW+'&order=waktu.desc&limit=300':'wa_pesan?select=id,waktu,arah,wa_id,nama,tipe,teks,status,sumber&or=(status.eq.baru,status.in.(perlu-admin,warning,cek-kompetitor))&waktu=gte.'+k24+'&order=waktu.desc&limit=100'))||[];
+      if(penuh&&Date.now()-W.lastFlag>60000){W.lastFlag=Date.now();muatFlag()}
+      if(penuh){W.rows=rows;W.last=Date.now()}W.err='';
+      const baru=notif(rows);
       W.unread=new Set(baru.map(r=>r.wa_id)).size;
     }catch(e){W.err='Gagal memuat pesan: '+e.message;if(manual)toast(W.err,true)}
     finally{W.busy=false;W.timer++;tandaNav();if(ui.page==='wainbox')gambar()}
@@ -13875,15 +13891,23 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&W.emo)tutupEmo()});
   /* media kiriman pelanggan: foto tampil langsung, dokumen/suara/video dibuka saat diklik */
   function medHTML(r){const id=r.mi||r.md||r.mv||r.ma;if(!id)return '';const u=W.media[id],k=r.mi?'img':r.md?'doc':r.mv?'vid':'aud';
-    if(k==='img')return u?'<a href="'+u+'" target="_blank" rel="noopener" class="wa-mimg"><img src="'+u+'" alt="Foto"></a>':'<button type="button" class="wa-mph" data-act="wa-media" data-m="'+esc(id)+'">'+(W.mload[id]==='x'?'📷 Foto tidak tersedia':'📷 Memuat foto…')+'</button>';
+    if(k==='img')return u?'<button type="button" class="wa-mimg" data-act="wa-lihat" data-m="'+esc(id)+'" data-n="foto-'+esc(id)+'.jpg"><img src="'+u+'" alt="Foto"></button>':'<button type="button" class="wa-mph" data-act="wa-media" data-m="'+esc(id)+'">'+(W.mload[id]==='x'?'📷 Foto tidak tersedia':'📷 Memuat foto…')+'</button>';
     if(k==='aud')return u?'<audio controls src="'+u+'"></audio>':'<button type="button" class="wa-mph" data-act="wa-media" data-m="'+esc(id)+'">🎤 Putar pesan suara</button>';
     if(k==='vid')return u?'<video controls src="'+u+'"></video>':'<button type="button" class="wa-mph" data-act="wa-media" data-m="'+esc(id)+'">🎬 Putar video</button>';
-    return u?'<a class="wa-mph" href="'+u+'" download="'+esc(r.mn||'dokumen')+'">⬇️ Unduh '+esc(r.mn||'dokumen')+'</a>':'<button type="button" class="wa-mph" data-act="wa-media" data-m="'+esc(id)+'" data-n="'+esc(r.mn||'')+'">📄 Buka '+esc(r.mn||'dokumen')+'</button>'}
+    return '<button type="button" class="wa-mph" data-act="wa-media" data-m="'+esc(id)+'" data-n="'+esc(r.mn||'dokumen')+'">📄 '+esc(r.mn||'Dokumen')+' · <u>Lihat</u></button>'}
   async function ambilMedia(id){if(W.media[id]||W.mload[id]===1)return W.media[id];W.mload[id]=1;
     try{const tok=await olToken();const r=await fetch(SB_CFG.url+'/functions/v1/wa-kirim',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_CFG.key,Authorization:'Bearer '+tok},body:JSON.stringify({aksi:'unduh-media',media_id:id})});
-      if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('kode '+r.status))}W.media[id]=URL.createObjectURL(await r.blob());W.mload[id]=2;return W.media[id]}
+      if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('kode '+r.status))}const bl=await r.blob();W.mtype[id]=bl.type||r.headers.get('content-type')||'';W.media[id]=URL.createObjectURL(bl);W.mload[id]=2;return W.media[id]}
     catch(e){W.mload[id]='x';throw e}}
-  ACT['wa-media']=async t=>{const id=t.dataset.m;try{const u=await ambilMedia(id);gambar();if(t.dataset.n!==undefined&&u)window.open(u,'_blank')}catch(e){toast(e.message,true);gambar()}};
+  ACT['wa-media']=async t=>{const id=t.dataset.m;try{const u=await ambilMedia(id);if(t.dataset.n!==undefined&&u)pratinjau(id,t.dataset.n);else gambar()}catch(e){toast(e.message,true);gambar()}};
+  ACT['wa-lihat']=t=>pratinjau(t.dataset.m,t.dataset.n);
+  function pratinjau(id,nama){const u=W.media[id];if(!u)return;const ty=W.mtype[id]||'';tutupPv();
+    const isi=/^image\//.test(ty)?'<img src="'+u+'" alt="">':/pdf|^text\/|json|csv/.test(ty)?'<iframe src="'+u+'" title="Pratinjau"></iframe>':/^video\//.test(ty)?'<video controls src="'+u+'"></video>':/^audio\//.test(ty)?'<audio controls src="'+u+'"></audio>':'<div class="wa-pv-x">📄<b>'+esc(nama)+'</b><span>Pratinjau tidak tersedia untuk jenis berkas ini ('+esc(ty||'tidak diketahui')+').<br>Simpan dulu, lalu buka dengan aplikasinya (Word/Excel).</span></div>';
+    document.body.insertAdjacentHTML('beforeend','<div class="wa-pv" id="wa-pv"><div class="wa-pv-k"><div class="wa-pv-h"><b title="'+esc(nama)+'">'+esc(nama)+'</b><a class="btn sm pri" href="'+u+'" download="'+esc(nama)+'">⬇️ Simpan</a><button type="button" class="btn sm" data-act="wa-pv-tutup">Tutup ✕</button></div><div class="wa-pv-b">'+isi+'</div></div></div>')}
+  const tutupPv=()=>{const x=document.getElementById('wa-pv');if(x)x.remove()};
+  ACT['wa-pv-tutup']=()=>tutupPv();
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')tutupPv()});
+  document.addEventListener('click',e=>{if(e.target&&e.target.id==='wa-pv')tutupPv()});
   function fotoOtomatis(){if(!W.sel||!okOnline())return;const L=W.rows.filter(r=>r.wa_id===W.sel&&r.mi&&!W.media[r.mi]&&!W.mload[r.mi]).slice(0,12);if(!L.length)return;
     Promise.allSettled(L.map(r=>ambilMedia(r.mi))).then(()=>gambar())}
   function gambar(){
@@ -13957,6 +13981,12 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   .wa-b.med{padding:4px 4px 3px}.wa-b.med>small,.wa-b.med{white-space:pre-wrap}.wa-mimg img{display:block;max-width:min(320px,100%);max-height:320px;border-radius:8px;margin-bottom:3px;cursor:zoom-in}
   .wa-b audio{width:260px;max-width:100%;height:36px}.wa-b video{max-width:min(320px,100%);border-radius:8px;display:block}
   .wa-mph{display:inline-flex;align-items:center;gap:6px;border:1px dashed #c6d2e4;background:#f7f9fc;border-radius:8px;padding:7px 10px;margin:2px 0 3px;font-size:12.5px;color:#1f4f9b;cursor:pointer;text-decoration:none}
+  .wa-mimg{border:0;padding:0;background:none;cursor:zoom-in;display:block}
+  .wa-pv{position:fixed;inset:0;z-index:999;background:rgba(10,20,40,.55);display:grid;place-items:center;padding:16px}
+  .wa-pv-k{background:#fff;border-radius:14px;width:min(1000px,96vw);height:min(88vh,1000px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .wa-pv-h{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}.wa-pv-h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wa-pv-b{flex:1;min-height:0;background:#f3f5f9;display:grid;place-items:center;overflow:auto}.wa-pv-b iframe{width:100%;height:100%;border:0;background:#fff}.wa-pv-b img,.wa-pv-b video{max-width:100%;max-height:100%;object-fit:contain}
+  .wa-pv-x{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:40px;padding:20px}.wa-pv-x b{font-size:15px}.wa-pv-x span{font-size:13px;color:var(--mut)}
   .wa-att{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);z-index:44;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 26px rgba(10,27,68,.16);padding:8px 10px}
   .wa-att img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}.wa-ai{width:56px;height:56px;display:grid;place-items:center;font-size:28px;background:#f0f3f8;border-radius:8px;flex:none}
   .wa-an{flex:1;min-width:0}.wa-an b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wa-an small{color:var(--mut);font-size:11.5px}
@@ -13988,7 +14018,8 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   /* menu: setelah Smart POS; admin semua, kasir ikut melayani pelanggan */
   try{const i=NAV.findIndex(n=>n[0]==='pos');NAV.splice(i>=0?i+1:NAV.length,0,['wainbox','Inbox WhatsApp','chat'])}catch(e){}
   try{if(typeof ROLE_PAGES!=='undefined')['kasir','manager'].forEach(k=>{if(Array.isArray(ROLE_PAGES[k])&&!ROLE_PAGES[k].includes('wainbox'))ROLE_PAGES[k].push('wainbox')});setTimeout(()=>{try{if(Array.isArray(ROLE_PAGES.manager)&&!ROLE_PAGES.manager.includes('wainbox'))ROLE_PAGES.manager.push('wainbox')}catch(e){}},2000)}catch(e){}
-  setInterval(()=>{if(document.visibilityState==='visible'&&okOnline())muat(false)},30000);
+  let jejak=0;setInterval(()=>{if(document.visibilityState!=='visible'||!okOnline()||W.busy)return;const di=ui.page==='wainbox';if(Date.now()-jejak<(di?3000:15000))return;jejak=Date.now();
+    if(di&&W.rows.length&&Date.now()-W.last<60000)muatBaru();else muat(false)},1000);
   setTimeout(()=>{if(okOnline())muat(false)},8000);
   window.WAINBOXAPI={muat,state:W};
 })();
