@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-promo1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-stok1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -14648,6 +14648,21 @@ ${o.gifts.length?`<div class="small" style="margin-top:6px"><b>Hadiah:</b> ${o.g
   if(typeof PAGES!=='undefined'&&PAGES.promo){const _pp=PAGES.promo;PAGES.promo=function(){const r=_pp.apply(this,arguments);if(r&&typeof r.html==='string')r.html=cekHTML()+r.html;return r}}
   ACT['psel-ok']=t=>{const x=(S.promoCek||[]).find(v=>v.id===t.dataset.id);if(!x)return;x.ok=new Date().toISOString();if(commit()!==false)refresh()};
   ACT['psel-ok-all']=()=>{(S.promoCek||[]).forEach(x=>{if(!x.ok)x.ok=new Date().toISOString()});if(commit()!==false)refresh()};
+})();
+
+/* ====== STOK RINGKAS (20261213-stok1): kartu ringkasan stok dibuat ringkas & Nilai Persediaan disembunyikan (privasi pemilik) ====== */
+(function(){
+  if(window.STOKRINGKAS)return;window.STOKRINGKAS=1;
+  let lihat=false,tm=null;
+  const CSS='<style id="stok-mini-css">.stok-mini{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;margin-bottom:10px!important}.stok-mini .kpi{padding:7px 11px!important;gap:9px!important;min-height:0!important;border-radius:10px!important;box-shadow:none!important}.stok-mini .kpi .ic{width:28px!important;height:28px!important;border-radius:8px!important}.stok-mini .kpi .ic svg{width:15px!important;height:15px!important}.stok-mini .kpi .l{font-size:11.5px!important;font-weight:600!important;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stok-mini .kpi .v{font-size:16px!important;line-height:1.2!important}.stok-mini .kpi .spk{display:none!important}.nv-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;max-width:100%}.nv-btn .nv{letter-spacing:1px}.nv-btn .eye{font-size:10.5px;font-weight:700;letter-spacing:0;color:#1b7a3a;border:1px solid #9fd3b1;background:#fff;border-radius:999px;padding:1px 7px;white-space:nowrap}.nv-btn:focus-visible{outline:2px solid #1b7a3a;outline-offset:2px;border-radius:6px}@media (max-width:900px){.stok-mini{grid-template-columns:repeat(2,minmax(0,1fr))!important}}</style>';
+  const TUTUP='Rp ••••••';
+  const tombol=()=>`<button type="button" class="nv-btn" data-act="stok-nilai" aria-pressed="${lihat}" title="${lihat?'Klik untuk menyembunyikan':'Klik untuk melihat (hanya pemilik)'}"><span class="nv">${lihat?rp(D.invTotal):TUTUP}</span><span class="eye">${lihat?'Tutup':'Lihat'}</span></button>`;
+  if(typeof PAGES!=='undefined'&&PAGES.stok){const _s=PAGES.stok;PAGES.stok=function(){const p=_s.apply(this,arguments);try{
+    let h=p.html;const asli=kpi('green','wallet','Nilai Persediaan',rp(D.invTotal));
+    if(h.includes(asli))h=h.replace(asli,kpi('green','wallet','Nilai Persediaan','<span id="nv-wrap">'+tombol()+'</span>'));
+    h=h.replace('<div class="grid g4" style="margin-bottom:12px">','<div class="grid g4 stok-mini">');
+    if(!document.getElementById('stok-mini-css'))h=CSS+h;p.html=h}catch(e){}return p}}
+  ACT['stok-nilai']=()=>{lihat=!lihat;clearTimeout(tm);if(lihat)tm=setTimeout(()=>{lihat=false;const w=document.getElementById('nv-wrap');if(w)w.innerHTML=tombol()},20000);const w=document.getElementById('nv-wrap');if(w)w.innerHTML=tombol()};
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
