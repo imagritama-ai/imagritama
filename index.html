@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa9"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-kirim1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13905,12 +13905,12 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   async function webKirim(paksa){
     if(!webCfg()||!bolehKirim()||sim())return false;
     if(WEB.busy)return false;
-    const items=webKatalog(),hadiah=typeof hadiahUntukWeb==='function'?hadiahUntukWeb():[],paket=typeof paketUntukWeb==='function'?paketUntukWeb():[],h=hs(JSON.stringify(items)+JSON.stringify(hadiah)+JSON.stringify(paket)+'|'+webCfg().url+'|'+webCfg().tok);
+    const items=webKatalog(),hadiah=typeof hadiahUntukWeb==='function'?hadiahUntukWeb():[],paket=typeof paketUntukWeb==='function'?paketUntukWeb():[],tutup=(S.settings&&Array.isArray(S.settings.tutup)?S.settings.tutup:[]).filter(d=>d>=todayISO()).sort(),h=hs(JSON.stringify(items)+JSON.stringify(hadiah)+JSON.stringify(paket)+JSON.stringify(tutup)+'|'+webCfg().url+'|'+webCfg().tok);
     let lama='';try{lama=localStorage.getItem(HK)||''}catch(e){}
     if(!paksa&&h===lama)return false;
     WEB.busy=true;webRender();
     try{
-      const j=await webPost('katalog',{items,hadiah,paket,ts:new Date().toISOString()});
+      const j=await webPost('katalog',{items,hadiah,paket,tutup,kirimHari:3,ts:new Date().toISOString()});
       WEB.hasil=j;WEB.err='';WEB.last=new Date().toISOString();try{localStorage.setItem(HK,h)}catch(e){}
       return true;
     }catch(e){WEB.err=e.message;return false}
@@ -14682,6 +14682,24 @@ ${o.gifts.length?`<div class="small" style="margin-top:6px"><b>Hadiah:</b> ${o.g
   if(typeof stokTable==='function'){const _st=stokTable;stokTable=function(){const h=_st.apply(this,arguments);if(lihat)return h;try{const t=document.createElement('template');t.innerHTML=h;const ths=[...t.content.querySelectorAll('thead th')];const ix=ths.findIndex(x=>/nilai stok/i.test(x.textContent));if(ix<0)return h;t.content.querySelectorAll('tbody tr').forEach(tr=>{const c=tr.children[ix];if(c&&tr.children.length===ths.length)c.innerHTML='<span class="muted" title="Klik Lihat di kartu Nilai Persediaan">Rp ••••</span>'});return t.innerHTML}catch(e){return h}}}
   const segar=()=>{const w=document.getElementById('nv-wrap');if(w)w.innerHTML=tombol();try{if(typeof rStok==='function')rStok()}catch(e){}};
   ACT['stok-nilai']=()=>{lihat=!lihat;clearTimeout(tm);if(lihat)tm=setTimeout(()=>{lihat=false;segar()},20000);segar()};
+})();
+
+/* ====== HARI TOKO TUTUP & JANJI KIRIM (20261213-kirim1): toko buka setiap hari kecuali tanggal tutup yang ditandai pemilik.
+   "Diproses secepatnya, dikirim paling lambat 3 hari kerja" (hari kerja = hari toko buka). Tanggal tutup ikut dikirim ke website. ====== */
+(function(){
+  if(window.KIRIMJANJI)return;window.KIRIMJANJI=1;
+  const tutupL=()=>{if(!S.settings)S.settings={};if(!Array.isArray(S.settings.tutup))S.settings.tutup=[];return S.settings.tutup};
+  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  window.kirimPalingLambat=(dari)=>{const t=new Set(tutupL());const d=dari?new Date(dari+'T12:00:00'):new Date();let n=0;while(n<3){d.setDate(d.getDate()+1);if(!t.has(iso(d)))n++}return iso(d)};
+  const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  window.tglPanjang=s=>{const d=new Date(s+'T12:00:00');return HARI[d.getDay()]+', '+d.getDate()+' '+BLN[d.getMonth()]+' '+d.getFullYear()};
+  function kartu(){const L=tutupL().filter(d=>d>=todayISO()).sort();const adm=!(typeof OL!=='undefined'&&OL.sess)||OL.role==='admin';
+    return `<div class="card" style="margin-top:12px"><h3>Hari toko tutup & janji kirim</h3><p class="small muted">Toko dianggap buka setiap hari. Tandai tanggal tutup di sini; janji <b>"Diproses secepatnya, dikirim paling lambat 3 hari kerja"</b> di website & checkout otomatis melewati tanggal tutup. Pesanan hari ini: paling lambat <b>${esc(tglPanjang(kirimPalingLambat()))}</b>.</p>
+<div class="row" style="align-items:flex-end;margin-top:8px"><div class="field"><label class="lbl" for="ttp-tgl">Tanggal tutup</label><input class="in" id="ttp-tgl" type="date" min="${todayISO()}"></div>${adm?'<button class="btn pri" data-act="ttp-add">Tandai tutup</button>':'<span class="small muted">Hanya admin yang bisa mengubah.</span>'}</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${L.length?L.map(d=>`<span class="badge" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#fff4e5;border:1px solid #f3c46b;color:#7a4b00;font-weight:600">${esc(tglPanjang(d))}${adm?` <button class="btn ghost sm" style="padding:0 6px;min-height:0;height:20px" data-act="ttp-del" data-d="${esc(d)}" aria-label="Hapus tanggal tutup ${esc(d)}">✕</button>`:''}</span>`).join(''):'<span class="small muted">Belum ada tanggal tutup — toko buka setiap hari.</span>'}</div></div>`}
+  if(typeof PAGES!=='undefined'&&PAGES.pengaturan){const _p=PAGES.pengaturan;PAGES.pengaturan=function(){const r=_p.apply(this,arguments);if(r&&typeof r.html==='string')r.html+=kartu();return r}}
+  ACT['ttp-add']=()=>{const v=($('#ttp-tgl')||{}).value;if(!v)return toast('Pilih tanggal tutup dulu',true);if(v<todayISO())return toast('Tanggal sudah lewat',true);const L=tutupL();if(!L.includes(v))L.push(v);S.settings.tutup=L.filter(d=>d>=todayISO()).sort();try{AUD('Hari toko tutup','Tandai tutup '+v,'')}catch(e){}if(commit()!==false){refresh();toast('Toko ditandai tutup '+tglPanjang(v)+'. Janji kirim di website menyesuaikan otomatis.')}};
+  ACT['ttp-del']=t=>{const d=t.dataset.d;S.settings.tutup=tutupL().filter(x=>x!==d);try{AUD('Hari toko tutup','Hapus tanggal tutup '+d,'')}catch(e){}if(commit()!==false){refresh();toast('Tanggal tutup '+tglPanjang(d)+' dihapus')}};
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
