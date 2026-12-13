@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa4"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa5"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -4485,9 +4485,12 @@ function posScore(h,toks){
   }
   return sc;
 }
+/* urutan katalog: stok tersedia dulu (A-Z), lalu yang habis (A-Z) */
+const posCmp=new Intl.Collator('id',{sensitivity:'base',numeric:true});
+function posUrut(l){return l.map((s,i)=>[s,i]).sort((a,b)=>((D.inv[a[0].sku].qty>0?0:1)-(D.inv[b[0].sku].qty>0?0:1))||posCmp.compare(a[0].nama,b[0].nama)||a[1]-b[1]).map(x=>x[0])}
 posFiltered=function(){
   const p=P(),cat=p.cat,q=posNorm(p.q);
-  const base=S.sku.filter(s=>cat==='Semua'||grpOf(s.kategori)===cat);
+  const base=posUrut(S.sku.filter(s=>cat==='Semua'||grpOf(s.kategori)===cat));
   if(!q)return base;
   const toks=q.split(' ').filter(Boolean),r=[];
   base.forEach((s,i)=>{const sc=posScore(posHay(s),toks);if(sc>0)r.push([sc,i,s])});
