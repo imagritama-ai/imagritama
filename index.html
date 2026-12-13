@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-stok2"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa9"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13981,7 +13981,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     return {jual,draf};
   }
   /* Pesanan keranjang WhatsApp (dikirim pelanggan dari katalog) → disimpan webhook ke Supabase (pesanan_web, sumber whatsapp) → ditarik ke sini */
-  const skuKatalog=id=>{id=String(id||'');return skuOf(id)||(S.sku||[]).find(s=>s.pid===id)||(S.sku||[]).find(s=>s.barcode&&s.barcode===id)||null};
+  const skuKatalog=(id,h)=>{id=String(id||'');const d=skuOf(id);if(d)return d;const L=(S.sku||[]).filter(s=>s.pid===id);if(L.length>1&&+h>0){const r=Math.round(+h),m=L.find(s=>Math.round(+s.harga)===r||(s.promo&&Math.round(+s.promo.harga)===r));if(m)return m}return L[0]||(S.sku||[]).find(s=>s.barcode&&s.barcode===id)||null};
   let waBusy=false;
   async function waPesanan(manual){
     if(waBusy||typeof ONLINE==="undefined"||!ONLINE||typeof olRest!=="function"||!OL.sess||OL.readonly||!bolehPsn()||sim())return 0;
@@ -13993,7 +13993,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
         const id='WA-'+r.no;
         if(S.drafts.some(d=>d.id===id)||S.docs.some(d=>d.webId===r.no)){ack.push(r.no);continue}
         const cart=[],luar=[];
-        (r.items||[]).forEach(it=>{const s=skuKatalog(it.sku);if(s&&+it.qty>0)cart.push({sku:s.sku,qty:+it.qty,harga:Math.round(+it.harga||+s.harga||0)});else luar.push((it.nama||it.sku||'?')+' x'+(it.qty||0))});
+        (r.items||[]).forEach(it=>{const s=skuKatalog(it.sku,it.harga);if(s&&+it.qty>0)cart.push({sku:s.sku,qty:+it.qty,harga:Math.round(+it.harga||+s.harga||0)});else luar.push((it.nama||it.sku||'?')+' x'+(it.qty||0))});
         baru.push({id,tgl:fmtISO(new Date(r.waktu)),cart,dTipe:'Rp',dNilai:0,metode:'Transfer',mitra:'CUS-0001',
           web:{id:r.no,no:r.no,nama:r.nama||'',telp:r.telp||'',alamat:r.alamat||'',metode:'WhatsApp',ongkir:0,total:Math.round(+r.total||0),status:'baru',catatan:r.catatan||'',luar,hadiah:[],hadiahRaw:[],paket:[]}});
         ack.push(r.no);
