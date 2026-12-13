@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-stok1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-etalase1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13916,7 +13916,23 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     }catch(e){WEB.err=e.message;return false}
     finally{WEB.busy=false;webRender()}
   }
-  function webJadwal(){if(!webCfg())return;clearTimeout(WEB.timer);WEB.timer=setTimeout(()=>webKirim(false),5000)}
+  /* Etalase IMAGRITAMA (/toko/, katalog yang dibagikan lewat WhatsApp) ikut diperbarui dari ERP walau website memakai mode WordPress.
+     Harga, promo, nama & foto ikut ERP; stok Etalase dibiarkan seperti semula (keputusan pemilik: stok belum disinkron). */
+  const EK='imagritama.etalasehash';let etBusy=false;
+  async function etalaseKirim(paksa){
+    if(webSB()||!sesi()||!isAdmin()||sim()||etBusy||typeof ONLINE==='undefined'||!ONLINE||typeof olRest!=='function'||(typeof OL!=='undefined'&&OL.readonly))return false;
+    const items=webKatalog(),h=hs(todayISO()+JSON.stringify(items.map(i=>[i.sku,i.pid,i.nama,i.kategori,i.kemasan,i.harga,i.promo&&i.promo.harga,i.promo&&i.promo.selesai,i.web])));
+    let lama='';try{lama=localStorage.getItem(EK)||''}catch(e){}
+    if(!paksa&&h===lama)return false;
+    etBusy=true;
+    try{
+      const ada=(await olRest('katalog_web?select=sku,stok&limit=5000'))||[],st={};ada.forEach(r=>{st[r.sku]=Math.max(0,Math.floor(+r.stok||0))});
+      await webSBPost('katalog',{items:items.map(i=>Object.assign({},i,{stok:st[i.sku]!=null?st[i.sku]:0}))});
+      try{localStorage.setItem(EK,h)}catch(e){}WEB.etalase={ok:new Date().toISOString()};return true;
+    }catch(e){WEB.etalase={err:e.message};return false}
+    finally{etBusy=false}
+  }
+  function webJadwal(){if(!webCfg())return;clearTimeout(WEB.timer);WEB.timer=setTimeout(()=>{webKirim(false);etalaseKirim(false)},5000)}
 
   /* ---- Aturan pesanan online: cek stok ERP, jual otomatis bila lunas & cukup, beri tahu admin bila kurang ---- */
   const webLunas=st=>/processing|completed|diproses|selesai|paid|lunas|settlement|capture/i.test(String(st||''));
@@ -14073,10 +14089,10 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   /* pemicu: setiap commit (perubahan data) -> kirim katalog bila berubah; cek pesanan berkala */
   if(typeof commit==='function'){const _cm=commit;commit=function(){const r=_cm.apply(this,arguments);if(r!==false)webJadwal();return r}}
-  setTimeout(()=>{webKirim(false);webPesanan(false)},8000);
+  setTimeout(()=>{webKirim(false);webPesanan(false);etalaseKirim(false)},8000);
   if(typeof olStart==='function'){const _os=olStart;olStart=async function(){await _os.apply(this,arguments);setTimeout(()=>{webKirim(false);webPesanan(false)},5000)}}
   setInterval(()=>{if(document.visibilityState==='visible'){webPesanan(false);waPesanan(false)}},120000);setTimeout(()=>waPesanan(false),15000);
-  window.WEBINT={waPesanan,webKatalog,webKirim,webPesanan,webPost,WEB};
+  window.WEBINT={waPesanan,webKatalog,webKirim,webPesanan,webPost,WEB,etalaseKirim};
 })();
 
 /* ====== PROMO MASSAL TOKO ONLINE: pilih banyak produk, diskon % atau Rp (saling terhubung), kuota per produk ====== */
