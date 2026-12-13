@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261214-wa22"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261214-wa23"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13689,7 +13689,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 /* ====== INBOX WHATSAPP: pesan pelanggan dari WhatsApp Business (Cloud API + Coexistence) ====== */
 (function(){
   if(window.WAINBOX)return;window.WAINBOX=1;
-  const W={media:{},mload:{},mtype:{},detail:false,rows:[],sel:null,q:'',busy:false,err:'',last:0,unread:0,seen:{},timer:0,draft:{},kt:{},flag:{},f:'semua',lastFlag:0};
+  const W={pilih:false,terpilih:new Set(),msize:{},media:{},mload:{},mtype:{},detail:false,rows:[],sel:null,q:'',busy:false,err:'',last:0,unread:0,seen:{},timer:0,draft:{},kt:{},flag:{},f:'semua',lastFlag:0};
   const okOnline=()=>typeof ONLINE!=='undefined'&&ONLINE&&typeof olRest==='function'&&typeof OL!=='undefined'&&OL.sess&&!OL.sim;
   const fmtNo=n=>{n=String(n||'');return n.startsWith('62')?'0'+n.slice(2).replace(/(\d{3})(\d{4})(\d+)/,'$1-$2-$3'):n};
   const jamW=iso=>{try{const d=new Date(iso),t=new Date();const hh=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return d.toDateString()===t.toDateString()?hh:fmtTgl(fmtISO(d))+' '+hh}catch(e){return ''}};
@@ -13787,7 +13787,8 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   function daftarHTML(){
     const a=percakapan();
     if(!a.length)return `<div class="empty">${W.rows.length?(W.f!=='semua'?'Tidak ada percakapan di kelompok ini.':'Tidak ada yang cocok dengan pencarian.'):'Belum ada pesan WhatsApp masuk.<br><span class="small">Pesan pelanggan ke 0812-6000-6124 akan muncul di sini otomatis.</span>'}</div>`;
-    return a.map(c=>`<button class="wa-it${W.sel===c.wa_id?' on':''}" data-act="wa-buka" data-id="${esc(c.wa_id)}"><span class="wa-av">${esc((c.nama||'?').trim().charAt(0).toUpperCase()||'?')}</span><span class="wa-mid"><b>${tandaK(c.wa_id)}${esc(c.nama||fmtNo(c.wa_id))}</b><small>${c.akhir.tipe==='catatan'||c.akhir.tipe==='handoff'?'📌 ':c.akhir.arah==='keluar'?'Anda: ':''}${esc(isiPesan(c.akhir).slice(0,60))}</small></span><span class="wa-rt"><small>${chipSrc(c.akhir.sumber)} ${esc(jamW(c.akhir.waktu))}</small>${c.baru?`<b class="wa-dot">${c.baru}</b>`:''}</span></button>`).join('');
+    const bar=W.pilih?`<div class="wa-selbar"><span>${W.terpilih.size} dipilih</span><button type="button" class="btn sm" data-act="wa-sel-all">Pilih semua</button><button type="button" class="btn sm wa-del" data-act="wa-sel-hapus" ${W.terpilih.size?'':'disabled'}>🗑 Hapus</button><button type="button" class="btn sm ghost" data-act="wa-sel-mode">Batal</button></div>`:'';
+    return bar+a.map(c=>`<button class="wa-it${W.sel===c.wa_id&&!W.pilih?' on':''}${W.pilih&&W.terpilih.has(c.wa_id)?' pil':''}" data-act="${W.pilih?'wa-sel-tog':'wa-buka'}" data-id="${esc(c.wa_id)}"><span class="wa-av">${W.pilih?(W.terpilih.has(c.wa_id)?'✓':''):esc((c.nama||'?').trim().charAt(0).toUpperCase()||'?')}</span><span class="wa-mid"><b>${tandaK(c.wa_id)}${esc(c.nama||fmtNo(c.wa_id))}</b><small>${c.akhir.tipe==='catatan'||c.akhir.tipe==='handoff'?'📌 ':c.akhir.arah==='keluar'?'Anda: ':''}${esc(isiPesan(c.akhir).slice(0,60))}</small></span><span class="wa-rt"><small>${chipSrc(c.akhir.sumber)} ${esc(jamW(c.akhir.waktu))}</small>${c.baru?`<b class="wa-dot">${c.baru}</b>`:''}</span></button>`).join('');
   }
   function obrolanHTML(){
     const wa=W.sel;if(!wa)return `<div class="empty" style="margin:auto">Pilih percakapan di sebelah kiri.</div>`;
@@ -13820,6 +13821,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     else if(k.curiga)op.push(['pantau','👁️ Pantau khusus'],['lepas-pantau','✅ Bukan kompetitor']);
     if(k.minta_grosir)op.push(['grosir-ok','🏪 Reseller/grosir sudah ditindaklanjuti']);
     if(!m)op.push(['simpan-plg','➕ Simpan ke Pelanggan ERP']);
+    if(bolehHapus())op.push(['hapus-chat','🗑️ Hapus percakapan ini']);
     const sel=op.length?`<select class="in wa-act" data-chg="wa-tindak" data-id="${esc(wa)}" title="Pilih tindakan untuk nomor ini"><option value="">Tindakan ▾</option>${op.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`:'';
     const tanda=(k.minta_grosir?'<span class="wa-st kun" title="Minta daftar Reseller/Grosir">🏪</span>':'')+(k.minta_daftar?'<span class="wa-st kun">Minta didaftarkan</span>':'');
     const det=W.detail?`<div class="wa-kd">${mb?`<span>🪪 <b>${esc(k.no_member)}</b>${k.daftar_at?' · sejak '+esc(fmtTgl(fmtISO(new Date(k.daftar_at)))):''}</span>`:''}<span>👤 ${esc(k.nama_lengkap||k.nama||'-')}${k.panggilan?' ('+esc(k.panggilan)+')':''}${k.jenis_pelanggan?' · '+esc(k.jenis_pelanggan):''}</span>${tn.length?`<span>🌾 ${esc(tn.map(x=>x.nama+(x.luas?' '+x.luas:'')).join(', '))}</span>`:''}<span>📍 ${k.alamat?esc(k.alamat):'<i class="muted">alamat belum ada</i>'}</span><span>🛒 ${num(k.jml_pesanan||0)} pesanan · ${rp0(k.total_belanja)}</span>${(k.minat||[]).length?`<span title="${esc((k.minat||[]).join(', '))}">⭐ ${esc((k.minat||[]).slice(0,4).join(', '))}${k.minat.length>4?'…':''}</span>`:''}${(k.curiga||k.pantau)&&nw?`<span class="wa-alasan">⚠️ ${esc(alasan)}</span>`:''}<span>Harga: <select class="in wa-act" data-chg="wa-kelas" data-id="${esc(wa)}">${Object.keys(KLS).map(x=>`<option value="${x}" ${(k.kelas||'umum')===x?'selected':''}>${KLS[x]}</option>`).join('')}</select>${m?' · ERP: '+esc(m.nama):''}</span></div>`:'';
@@ -13830,7 +13832,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   document.addEventListener('keydown',e=>{if(e.key==='Escape')tutupDetail()});
   ACT['wa-detail']=()=>{W.detail=!W.detail;const el=document.getElementById('wa-kontak');if(el&&W.sel)el.innerHTML=kontakHTML(W.sel)};
   ACT['wa-tindak']=t=>{const v=t.value,wa=t.dataset.id;t.value='';if(!v)return;const k=W.kt[wa]||{};
-    if(v==='grosir-ok')return ACT['wa-grosir-ok']({dataset:{id:wa}});if(v==='simpan-plg')return ACT['wa-simpan-plg']({dataset:{id:wa}});
+    if(v==='hapus-chat')return hapusChat([wa]);if(v==='grosir-ok')return ACT['wa-grosir-ok']({dataset:{id:wa}});if(v==='simpan-plg')return ACT['wa-simpan-plg']({dataset:{id:wa}});
     t.dataset.a=v;t.dataset.info=v==='lepas-pantau'&&k.pantau?'Dikeluarkan dari pemantauan khusus (sementara dianggap bukan kompetitor)':'';return ACT['wa-aksi'](t)};
   ACT['wa-aksi']=async t=>{const wa=t.dataset.id,a=t.dataset.a;
     const tanya={tolak:'Tolak pendaftaran member nomor ini?',cabut:'Cabut status member nomor ini? Harga kembali ke harga umum dan nomor tetap di daftar pantauan.'}[a];if(tanya&&!confirm(tanya))return;
@@ -13897,7 +13899,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     return '<button type="button" class="wa-mph" data-act="wa-media" data-m="'+esc(id)+'" data-n="'+esc(r.mn||'dokumen')+'">📄 '+esc(r.mn||'Dokumen')+' · <u>Lihat</u></button>'}
   async function ambilMedia(id){if(W.media[id]||W.mload[id]===1)return W.media[id];W.mload[id]=1;
     try{const tok=await olToken();const r=await fetch(SB_CFG.url+'/functions/v1/wa-kirim',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_CFG.key,Authorization:'Bearer '+tok},body:JSON.stringify({aksi:'unduh-media',media_id:id})});
-      if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('kode '+r.status))}const bl=await r.blob();W.mtype[id]=bl.type||r.headers.get('content-type')||'';W.media[id]=URL.createObjectURL(bl);W.mload[id]=2;return W.media[id]}
+      if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('kode '+r.status))}const bl=await r.blob();W.mtype[id]=bl.type||r.headers.get('content-type')||'';W.msize[id]=bl.size;W.media[id]=URL.createObjectURL(bl);W.mload[id]=2;return W.media[id]}
     catch(e){W.mload[id]='x';throw e}}
   ACT['wa-media']=async t=>{const id=t.dataset.m;try{const u=await ambilMedia(id);if(t.dataset.n!==undefined&&u)pratinjau(id,t.dataset.n);else gambar()}catch(e){toast(e.message,true);gambar()}};
   ACT['wa-lihat']=t=>pratinjau(t.dataset.m,t.dataset.n);
@@ -13910,6 +13912,23 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   document.addEventListener('click',e=>{if(e.target&&e.target.id==='wa-pv')tutupPv()});
   function fotoOtomatis(){if(!W.sel||!okOnline())return;const L=W.rows.filter(r=>r.wa_id===W.sel&&r.mi&&!W.media[r.mi]&&!W.mload[r.mi]).slice(0,12);if(!L.length)return;
     Promise.allSettled(L.map(r=>ambilMedia(r.mi))).then(()=>gambar())}
+  /* hapus percakapan (seperti WhatsApp) & bersihkan cache */
+  const peranKu=()=>{try{return String((typeof ROLE!=='undefined'&&ROLE)||OL.role||OL.peran||'')}catch(e){return ''}};
+  const bolehHapus=()=>peranKu()==='admin';
+  ACT['wa-sel-mode']=()=>{if(!W.pilih&&!bolehHapus())return toast('Hapus percakapan hanya untuk admin',true);W.pilih=!W.pilih;W.terpilih.clear();gambar()};
+  ACT['wa-sel-tog']=t=>{const id=t.dataset.id;W.terpilih.has(id)?W.terpilih.delete(id):W.terpilih.add(id);gambar()};
+  ACT['wa-sel-all']=()=>{const a=percakapan();if(W.terpilih.size===a.length)W.terpilih.clear();else a.forEach(c=>W.terpilih.add(c.wa_id));gambar()};
+  async function hapusChat(ids){ids=[...ids].filter(Boolean);if(!ids.length)return;if(!bolehHapus())return toast('Hapus percakapan hanya untuk admin',true);
+    const nm=ids.length===1?((W.rows.find(r=>r.wa_id===ids[0]&&r.nama)||{}).nama||fmtNo(ids[0])):ids.length+' percakapan';
+    if(!confirm('Hapus '+nm+'?\n\nIsi chat dihapus permanen dari ERP dan tidak bisa dikembalikan.\nData pelanggan, member, dan pesanan tetap tersimpan.\nChat di HP / aplikasi WhatsApp Business tidak ikut terhapus.'))return;
+    try{for(let i=0;i<ids.length;i+=40){const g=ids.slice(i,i+40);await olRest('wa_pesan?wa_id=in.('+g.map(x=>String(x).replace(/[^0-9]/g,'')).join(',')+')',{method:'DELETE'})}
+      const st=new Set(ids);W.rows.filter(r=>st.has(r.wa_id)).forEach(r=>{['mi','md','mv','ma'].forEach(k=>{const m=r[k];if(m&&W.media[m]){URL.revokeObjectURL(W.media[m]);delete W.media[m]}})});
+      W.rows=W.rows.filter(r=>!st.has(r.wa_id));if(st.has(W.sel))W.sel=null;W.pilih=false;W.terpilih.clear();toast(nm+' dihapus');gambar()}
+    catch(e){toast('Gagal menghapus: '+e.message,true)}}
+  ACT['wa-sel-hapus']=()=>hapusChat(W.terpilih);
+  ACT['wa-cache']=()=>{let n=0,b=0;for(const id in W.media){try{URL.revokeObjectURL(W.media[id])}catch(e){}n++;b+=W.msize[id]||0}
+    W.media={};W.mload={};W.mtype={};W.msize={};W.kt={};W.flag={};W.lastFlag=0;W.seen={};W.timer=0;W.rows=[];W.last=0;
+    toast('Cache Inbox dibersihkan: '+n+' berkas'+(b?' ('+(b/1048576).toFixed(1).replace('.',',')+' MB)':'')+' dilepas dari memori');muat(true);if(W.sel)muatKontak(W.sel)};
   function gambar(){
     const l=document.getElementById('wa-list'),r=document.getElementById('wa-chat'),s=document.getElementById('wa-stat');
     const wr=document.querySelector('.wa-wrap');if(wr)wr.classList.toggle('buka',!!W.sel);ukur();
@@ -13923,8 +13942,8 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     if(s){s.innerHTML=W.err?badge('bad',W.err):'';s.style.display=W.err?'':'none'}const mu=document.querySelector('[data-act="wa-muat"]');if(mu)mu.title=info+' — klik untuk muat ulang';
   }
   PAGES.wainbox=()=>({title:'Inbox WhatsApp',sub:'Pesan pelanggan ke WhatsApp Business 0812-6000-6124',
-    right:`<button class="btn" data-act="wa-bisu" style="background:#fff" title="Suara: lembut = pesan masuk · 3 bunyi = perlu admin · alarm = WARNING">${bisu()?'🔕':'🔔'}</button><button class="btn" data-act="wa-uji" style="background:#fff" title="Tes 3 suara notifikasi">🎵 Tes</button><button class="btn" data-act="wa-muat" style="background:#fff" title="Muat ulang pesan">⟳</button>`,
-    html:`<div class="wa-wrap card"><div class="wa-left"><div class="wa-srch"><input class="in" id="wa-q" placeholder="Cari nama / nomor…" value="${esc(W.q)}"><select class="in" id="wa-filter" data-chg="wa-f2" title="Saring percakapan">${filterHTML()}</select></div><div class="wa-list" id="wa-list"></div><div class="small muted" id="wa-stat" style="padding:6px 2px"></div></div><div class="wa-right" id="wa-chat"></div></div>`,
+    right:`<button class="btn" data-act="wa-bisu" style="background:#fff" title="Suara: lembut = pesan masuk · 3 bunyi = perlu admin · alarm = WARNING">${bisu()?'🔕':'🔔'}</button><button class="btn" data-act="wa-uji" style="background:#fff" title="Tes 3 suara notifikasi">🎵 Tes</button><button class="btn" data-act="wa-muat" style="background:#fff" title="Muat ulang pesan">⟳</button><button class="btn" data-act="wa-cache" style="background:#fff" title="Bersihkan cache Inbox (foto/dokumen yang sudah dibuka & data sementara) agar ERP lebih ringan">🧹</button>`,
+    html:`<div class="wa-wrap card"><div class="wa-left"><div class="wa-srch"><input class="in" id="wa-q" placeholder="Cari nama / nomor…" value="${esc(W.q)}"><select class="in" id="wa-filter" data-chg="wa-f2" title="Saring percakapan">${filterHTML()}</select><button type="button" class="wa-ib" data-act="wa-sel-mode" title="Pilih percakapan untuk dihapus">☑</button></div><div class="wa-list" id="wa-list"></div><div class="small muted" id="wa-stat" style="padding:6px 2px"></div></div><div class="wa-right" id="wa-chat"></div></div>`,
     after:()=>{gambar();if(Date.now()-W.last>15000)muat(false);try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}});
   ACT['wa-buka']=t=>{W.detail=false;if(W.file&&t.dataset.id!==W.sel)lepasBerkas();W.sel=t.dataset.id;bacaSemua(W.sel);gambar();muatKontak(W.sel)};
   ACT['wa-muat']=()=>muat(true);
@@ -13987,6 +14006,10 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   .wa-pv-h{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}.wa-pv-h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wa-pv-b{flex:1;min-height:0;background:#f3f5f9;display:grid;place-items:center;overflow:auto}.wa-pv-b iframe{width:100%;height:100%;border:0;background:#fff}.wa-pv-b img,.wa-pv-b video{max-width:100%;max-height:100%;object-fit:contain}
   .wa-pv-x{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:40px;padding:20px}.wa-pv-x b{font-size:15px}.wa-pv-x span{font-size:13px;color:var(--mut)}
+  .wa-ib{flex:none;width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font-size:15px;color:#4a5568}.wa-ib:hover{background:#f0f4fa}
+  .wa-selbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:5px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 6px;margin-bottom:6px;font-size:12px}.wa-selbar span{flex:1;font-weight:700;white-space:nowrap}
+  .wa-del{background:#d93030!important;color:#fff!important;border-color:#d93030!important}.wa-del[disabled]{opacity:.45}
+  .wa-it.pil{background:#e4ecfb}.wa-it.pil .wa-av{background:#2fa866}
   .wa-att{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);z-index:44;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 26px rgba(10,27,68,.16);padding:8px 10px}
   .wa-att img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}.wa-ai{width:56px;height:56px;display:grid;place-items:center;font-size:28px;background:#f0f3f8;border-radius:8px;flex:none}
   .wa-an{flex:1;min-width:0}.wa-an b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wa-an small{color:var(--mut);font-size:11.5px}
