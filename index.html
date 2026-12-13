@@ -13920,7 +13920,8 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   ACT['wa-sel-all']=()=>{const a=percakapan();if(W.terpilih.size===a.length)W.terpilih.clear();else a.forEach(c=>W.terpilih.add(c.wa_id));gambar()};
   async function hapusChat(ids){ids=[...ids].filter(Boolean);if(!ids.length)return;if(!bolehHapus())return toast('Hapus percakapan hanya untuk admin',true);
     const nm=ids.length===1?((W.rows.find(r=>r.wa_id===ids[0]&&r.nama)||{}).nama||fmtNo(ids[0])):ids.length+' percakapan';
-    if(!confirm('Hapus '+nm+'?\n\nIsi chat dihapus permanen dari ERP dan tidak bisa dikembalikan.\nData pelanggan, member, dan pesanan tetap tersimpan.\nChat di HP / aplikasi WhatsApp Business tidak ikut terhapus.'))return;
+    const draf=W.rows.filter(r=>ids.includes(r.wa_id)&&r.tipe==='draf-pesanan'&&r.status==='draf').length;
+    if(!confirm((draf?'⚠️ Ada '+draf+' rincian pesanan dari asisten yang BELUM dikonfirmasi pelanggan di chat ini (pesanan yang sudah masuk ERP tidak terpengaruh).\n\n':'')+'Hapus '+nm+'?\n\nIsi chat dihapus permanen dari ERP dan tidak bisa dikembalikan.\nData pelanggan, member, dan pesanan tetap tersimpan.\nChat di HP / aplikasi WhatsApp Business tidak ikut terhapus.'))return;
     try{for(let i=0;i<ids.length;i+=40){const g=ids.slice(i,i+40);await olRest('wa_pesan?wa_id=in.('+g.map(x=>String(x).replace(/[^0-9]/g,'')).join(',')+')',{method:'DELETE'})}
       const st=new Set(ids);W.rows.filter(r=>st.has(r.wa_id)).forEach(r=>{['mi','md','mv','ma'].forEach(k=>{const m=r[k];if(m&&W.media[m]){URL.revokeObjectURL(W.media[m]);delete W.media[m]}})});
       W.rows=W.rows.filter(r=>!st.has(r.wa_id));if(st.has(W.sel))W.sel=null;W.pilih=false;W.terpilih.clear();toast(nm+' dihapus');gambar()}
