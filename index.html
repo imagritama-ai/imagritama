@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa2"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa3"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13448,6 +13448,95 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   NAV.splice(i<0?NAV.length:i,0,['sinkron','Pusat Sinkronisasi','shield']);
   for(const k of ['kasir','gudang','keuangan'])if(ROLE_PAGES[k]&&!ROLE_PAGES[k].includes('sinkron'))ROLE_PAGES[k].push('sinkron');
   window.PUSATSINKRON=1;
+})();
+
+/* ====== INBOX WHATSAPP: pesan pelanggan dari WhatsApp Business (Cloud API + Coexistence) ====== */
+(function(){
+  if(window.WAINBOX)return;window.WAINBOX=1;
+  const W={rows:[],sel:null,q:'',busy:false,err:'',last:0,unread:0,seen:{},timer:0};
+  const okOnline=()=>typeof ONLINE!=='undefined'&&ONLINE&&typeof olRest==='function'&&typeof OL!=='undefined'&&OL.sess&&!OL.sim;
+  const fmtNo=n=>{n=String(n||'');return n.startsWith('62')?'0'+n.slice(2).replace(/(\d{3})(\d{4})(\d+)/,'$1-$2-$3'):n};
+  const jamW=iso=>{try{const d=new Date(iso),t=new Date();const hh=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return d.toDateString()===t.toDateString()?hh:fmtTgl(fmtISO(d))+' '+hh}catch(e){return ''}};
+  const isiPesan=r=>{const t=r.teks;if(t)return t;const m={image:'📷 Foto',video:'🎬 Video',audio:'🎤 Pesan suara',document:'📄 Dokumen',sticker:'Stiker',location:'📍 Lokasi',contacts:'👤 Kontak',order:'🛒 Pesanan dari katalog',reaction:'Reaksi'};return m[r.tipe]||('['+(r.tipe||'pesan')+']')};
+  const percakapan=()=>{const g={};for(const r of W.rows){const k=r.wa_id;if(!k)continue;const c=g[k]||(g[k]={wa_id:k,nama:'',akhir:null,baru:0,n:0});c.n++;if(r.nama&&!c.nama)c.nama=r.nama;if(!c.akhir||r.waktu>c.akhir.waktu)c.akhir=r;if(r.arah==='masuk'&&r.status==='baru')c.baru++}
+    let a=Object.values(g).sort((x,y)=>(y.akhir.waktu||'').localeCompare(x.akhir.waktu||''));const q=W.q.trim().toLowerCase();
+    if(q)a=a.filter(c=>(c.nama||'').toLowerCase().includes(q)||c.wa_id.includes(q.replace(/^0/,'62'))||c.wa_id.includes(q));return a};
+  const pesananOf=wa=>(S.drafts||[]).filter(d=>d&&d.web&&String(d.web.telp||'')===wa);
+  async function muat(manual){
+    if(!okOnline()){W.err='Login ERP online untuk melihat pesan WhatsApp.';return}
+    if(W.busy)return;W.busy=true;
+    try{
+      const rows=(await olRest('wa_pesan?select=id,waktu,arah,wa_id,nama,tipe,teks,status&order=waktu.desc&limit=800'))||[];
+      W.rows=rows;W.err='';W.last=Date.now();
+      const baru=rows.filter(r=>r.arah==='masuk'&&r.status==='baru');
+      const naik=baru.filter(r=>!W.seen[r.id]);baru.forEach(r=>W.seen[r.id]=1);
+      if(naik.length&&W.unread>=0&&W.timer>1&&!(ui.page==='wainbox'&&W.sel&&naik.every(r=>r.wa_id===W.sel))){
+        const r=naik[0];toast('Pesan WhatsApp baru dari '+(r.nama||fmtNo(r.wa_id)));
+        try{if('Notification' in window&&Notification.permission==='granted')new Notification('Pesan WhatsApp baru',{body:(r.nama||fmtNo(r.wa_id))+': '+isiPesan(r).slice(0,120)})}catch(e){}
+      }
+      W.unread=new Set(baru.map(r=>r.wa_id)).size;
+    }catch(e){W.err='Gagal memuat pesan: '+e.message;if(manual)toast(W.err,true)}
+    finally{W.busy=false;W.timer++;tandaNav();if(ui.page==='wainbox')gambar()}
+  }
+  function tandaNav(){const a=document.querySelector('.nav[data-nav="wainbox"] span');if(a)a.innerHTML='Inbox WhatsApp'+(W.unread?` <b class="wa-dot">${W.unread}</b>`:'')}
+  async function bacaSemua(wa){
+    const ids=W.rows.filter(r=>r.wa_id===wa&&r.arah==='masuk'&&r.status==='baru').map(r=>r.id);if(!ids.length||!okOnline())return;
+    W.rows.forEach(r=>{if(ids.includes(r.id))r.status='dibaca'});W.unread=new Set(W.rows.filter(r=>r.arah==='masuk'&&r.status==='baru').map(r=>r.wa_id)).size;tandaNav();
+    try{await olRest('wa_pesan?id=in.('+ids.map(Number).join(',')+')',{method:'PATCH',body:JSON.stringify({status:'dibaca'})})}catch(e){}
+  }
+  function daftarHTML(){
+    const a=percakapan();
+    if(!a.length)return `<div class="empty">${W.rows.length?'Tidak ada yang cocok dengan pencarian.':'Belum ada pesan WhatsApp masuk.<br><span class="small">Pesan pelanggan ke 0812-6000-6124 akan muncul di sini otomatis.</span>'}</div>`;
+    return a.map(c=>`<button class="wa-it${W.sel===c.wa_id?' on':''}" data-act="wa-buka" data-id="${esc(c.wa_id)}"><span class="wa-av">${esc((c.nama||'?').trim().charAt(0).toUpperCase()||'?')}</span><span class="wa-mid"><b>${esc(c.nama||fmtNo(c.wa_id))}</b><small>${c.akhir.arah==='keluar'?'Anda: ':''}${esc(isiPesan(c.akhir).slice(0,60))}</small></span><span class="wa-rt"><small>${esc(jamW(c.akhir.waktu))}</small>${c.baru?`<b class="wa-dot">${c.baru}</b>`:''}</span></button>`).join('');
+  }
+  function obrolanHTML(){
+    const wa=W.sel;if(!wa)return `<div class="empty" style="margin:auto">Pilih percakapan di sebelah kiri.</div>`;
+    const ms=W.rows.filter(r=>r.wa_id===wa).sort((x,y)=>(x.waktu||'').localeCompare(y.waktu||''));
+    const nama=(ms.find(r=>r.nama)||{}).nama||'';const ps=pesananOf(wa);
+    const psn=ps.length?`<div class="wa-ord">${ic('cart')}<span>${ps.length} pesanan online dari nomor ini: ${ps.map(d=>esc(d.web.no)+' · '+esc(d.web.tahap||'')).join(', ')}</span><button class="btn sm" data-act="pos-drafts">Lihat pesanan</button></div>`:'';
+    let tgl='';const isi=ms.map(r=>{const d=fmtTgl(fmtISO(new Date(r.waktu)));const sep=d!==tgl?`<div class="wa-sep"><span>${esc(d)}</span></div>`:'';tgl=d;
+      return sep+`<div class="wa-b ${r.arah==='keluar'?'out':'in'}">${esc(isiPesan(r))}<small>${esc(jamW(r.waktu).slice(-5))}${r.arah==='keluar'?' · '+esc(r.status||'terkirim'):''}</small></div>`}).join('');
+    return `<div class="wa-hd"><span class="wa-av">${esc((nama||'?').charAt(0).toUpperCase())}</span><div><b>${esc(nama||fmtNo(wa))}</b><small>${esc(fmtNo(wa))}</small></div><a class="btn sm pri" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${ic('chat')}Balas di WhatsApp</a></div>${psn}<div class="wa-th" id="wa-th">${isi}</div>
+    <div class="wa-ft small muted">Balasan dikirim dari aplikasi WhatsApp Business (gratis, nomor yang sama). Balasan Anda otomatis ikut tercatat di sini.</div>`;
+  }
+  function gambar(){
+    const l=document.getElementById('wa-list'),r=document.getElementById('wa-chat'),s=document.getElementById('wa-stat');
+    if(l)l.innerHTML=daftarHTML();if(r){r.innerHTML=obrolanHTML();const th=document.getElementById('wa-th');if(th)th.scrollTop=th.scrollHeight}
+    if(s)s.innerHTML=W.err?badge('bad',W.err):W.last?`Diperbarui ${esc(jamW(new Date(W.last).toISOString()))} · otomatis tiap 30 detik`:'Memuat…';
+  }
+  PAGES.wainbox=()=>({title:'Inbox WhatsApp',sub:'Pesan pelanggan ke WhatsApp Business 0812-6000-6124',
+    right:`<button class="btn" data-act="wa-muat" style="background:#fff">${ic('chat')}Muat ulang</button>`,
+    html:`<div class="wa-wrap card"><div class="wa-left"><input class="in" id="wa-q" placeholder="Cari nama atau nomor…" value="${esc(W.q)}"><div class="wa-list" id="wa-list"></div><div class="small muted" id="wa-stat" style="padding:6px 2px"></div></div><div class="wa-right" id="wa-chat"></div></div>`,
+    after:()=>{gambar();if(Date.now()-W.last>15000)muat(false);try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}});
+  ACT['wa-buka']=t=>{W.sel=t.dataset.id;bacaSemua(W.sel);gambar()};
+  ACT['wa-muat']=()=>muat(true);
+  document.addEventListener('input',e=>{if(e.target&&e.target.id==='wa-q'){W.q=e.target.value;const l=document.getElementById('wa-list');if(l)l.innerHTML=daftarHTML()}});
+  const css=document.createElement('style');css.textContent=`
+  .wa-wrap{display:grid;grid-template-columns:minmax(240px,330px) minmax(0,1fr);gap:0;padding:0;height:calc(100vh - 190px);min-height:420px;overflow:hidden}
+  .wa-left{border-right:1px solid var(--line);display:flex;flex-direction:column;padding:10px;min-height:0}.wa-list{overflow:auto;flex:1;margin-top:8px;min-height:0}
+  .wa-it{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:9px 8px;border-radius:9px;cursor:pointer}
+  .wa-it:hover{background:#f4f8ff}.wa-it.on{background:var(--blue-s)}.wa-mid{min-width:0}.wa-mid b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wa-mid small{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wa-rt{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.wa-rt small{color:var(--mut);font-size:11px}
+  .wa-av{width:38px;height:38px;border-radius:50%;background:var(--navy2);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+  .wa-dot{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--green);color:#fff;font-size:11px;font-weight:800}
+  .nav .wa-dot{margin-left:6px}
+  .wa-right{display:flex;flex-direction:column;min-height:0;background:#f6f8fc}
+  .wa-hd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line)}.wa-hd>div{flex:1;min-width:0}.wa-hd b{display:block}.wa-hd small{color:var(--mut)}
+  .wa-ord{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--amber-s);font-size:12.5px;border-bottom:1px solid #f6dca6}.wa-ord svg{width:17px;height:17px;color:var(--amber);flex:none}.wa-ord span{flex:1}
+  .wa-th{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:6px;min-height:0}
+  .wa-b{max-width:72%;padding:8px 11px 5px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px 1px rgba(10,27,68,.08)}
+  .wa-b small{display:block;text-align:right;font-size:10.5px;opacity:.7;margin-top:2px}
+  .wa-b.in{background:#fff;align-self:flex-start;border-top-left-radius:4px}.wa-b.out{background:#dcf3e6;align-self:flex-end;border-top-right-radius:4px}
+  .wa-sep{align-self:center;margin:6px 0}.wa-sep span{background:#e3e9f4;color:var(--mut);font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px}
+  .wa-ft{padding:8px 14px;background:#fff;border-top:1px solid var(--line)}
+  @media (max-width:900px){.wa-wrap{grid-template-columns:minmax(0,1fr);height:auto}.wa-left{border-right:0;border-bottom:1px solid var(--line);max-height:300px}.wa-right{min-height:420px}.wa-b{max-width:88%}}`;
+  document.head.appendChild(css);
+  /* menu: setelah Smart POS; admin semua, kasir ikut melayani pelanggan */
+  try{const i=NAV.findIndex(n=>n[0]==='pos');NAV.splice(i>=0?i+1:NAV.length,0,['wainbox','Inbox WhatsApp','chat'])}catch(e){}
+  try{if(typeof ROLE_PAGES!=='undefined')['kasir','manager'].forEach(k=>{if(Array.isArray(ROLE_PAGES[k])&&!ROLE_PAGES[k].includes('wainbox'))ROLE_PAGES[k].push('wainbox')});setTimeout(()=>{try{if(Array.isArray(ROLE_PAGES.manager)&&!ROLE_PAGES.manager.includes('wainbox'))ROLE_PAGES.manager.push('wainbox')}catch(e){}},2000)}catch(e){}
+  setInterval(()=>{if(document.visibilityState==='visible'&&okOnline())muat(false)},30000);
+  setTimeout(()=>{if(okOnline())muat(false)},8000);
+  window.WAINBOXAPI={muat,state:W};
 })();
 
 /* ====== SALURAN PROMO: Website saja / Toko offline saja / Website & toko; promo otomatis di Smart POS ====== */
