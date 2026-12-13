@@ -13540,7 +13540,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
       return {mode:'semua',ubah:+n||items.length,sama:0};
     }
     if(path==='pesanan'){
-      const rows=(await olRest('pesanan_web?status=eq.Baru&order=waktu.asc&limit=50'))||[];
+      const rows=(await olRest('pesanan_web?status=eq.Baru&sumber=neq.whatsapp&order=waktu.asc&limit=50'))||[];
       return {pesanan:rows.map(r=>({id:r.no,no:r.no,tgl:fmtISO(new Date(r.waktu)),nama:r.nama,telp:r.telp,alamat:r.alamat||'',metode:r.kirim||'',total:r.total,catatan:r.catatan||'',items:(r.items||[]).map(it=>({sku:it.sku,nama:it.nama,qty:it.qty,harga:it.harga}))}))};
     }
     if(path==='ack'){
@@ -13643,7 +13643,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   const skuKatalog=id=>{id=String(id||'');return skuOf(id)||(S.sku||[]).find(s=>s.pid===id)||(S.sku||[]).find(s=>s.barcode&&s.barcode===id)||null};
   let waBusy=false;
   async function waPesanan(manual){
-    if(waBusy||typeof ONLINE==='undefined'||!ONLINE||typeof olRest!=='function'||!sesi()||!bolehPsn()||sim())return 0;
+    if(waBusy||typeof ONLINE==="undefined"||!ONLINE||typeof olRest!=="function"||!OL.sess||OL.readonly||!bolehPsn()||sim())return 0;
     waBusy=true;
     try{
       const rows=(await olRest('pesanan_web?sumber=eq.whatsapp&status=eq.Baru&order=waktu.asc&limit=50'))||[];
