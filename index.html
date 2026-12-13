@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-promo1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -14065,7 +14065,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     const ph=Math.round(+$('#sk-ph').value||0),pm=$('#sk-pm').value||'',ps=$('#sk-ps').value||'';
     if(ph>0&&ph>=v.harga)return toast('Harga promo harus lebih kecil dari harga jual',true),null;
     if(pm&&ps&&ps<pm)return toast('Tanggal selesai promo harus sama atau setelah tanggal mulai',true),null;
-    v.promo=ph>0?{harga:ph,mulai:pm,selesai:ps,flash:$('#sk-pf').checked}:null;const pk=Math.floor(+($('#sk-pk')||{}).value||0);if(v.promo&&pk>0)v.promo.kuota=pk;if(v.promo){const kn=typeof kanalBaca==='function'?kanalBaca('sk-pkan'):null;v.promo.kanal=kn||['web'];const old=base&&base.promo;const tp=($('#sk-pt')||{}).value;if(tp)v.promo.tampil=tp;else if(old&&old.tampil)v.promo.tampil=old.tampil;v.promo.sejak=old&&+old.harga===v.promo.harga&&(old.kuota||0)===(v.promo.kuota||0)&&old.sejak?old.sejak:todayISO()}v.web=$('#sk-web').checked;return v}}
+    v.promo=ph>0?{harga:ph,mulai:pm,selesai:ps,flash:$('#sk-pf').checked}:null;const pk=Math.floor(+($('#sk-pk')||{}).value||0);if(v.promo&&pk>0)v.promo.kuota=pk;if(v.promo){const kn=typeof kanalBaca==='function'?kanalBaca('sk-pkan'):null;v.promo.kanal=kn||['web'];const old=base&&base.promo;const tp=($('#sk-pt')||{}).value;if(tp)v.promo.tampil=tp;else if(old&&old.tampil)v.promo.tampil=old.tampil;v.promo.sejak=old&&+old.harga===v.promo.harga&&(old.kuota||0)===(v.promo.kuota||0)&&old.sejak?old.sejak:todayISO();if(old&&+old.harga===v.promo.harga&&old.potMode){['dasar','hppDasar','potMode','potNilai','bulat','terjualAwal'].forEach(f=>{if(old[f]!=null)v.promo[f]=old[f]})}else{v.promo.potMode='harga';v.promo.potNilai=v.promo.harga;v.promo.dasar=+v.harga||0;v.promo.bulat=100}}v.web=$('#sk-web').checked;return v}}
 
   /* draft dari website diberi tanda di daftar draft kasir */
   if(ACT['pos-drafts']){const _pd=ACT['pos-drafts'];ACT['pos-drafts']=function(){_pd.apply(this,arguments);(S.drafts||[]).forEach(d=>{if(!d||!d.web)return;const b=document.querySelector('[data-act="pos-dload"][data-id="'+d.id+'"]');const tr=b&&b.closest('tr');if(!tr)return;const ths=[...(tr.closest('table')||document).querySelectorAll('thead th')];let ci=ths.findIndex(th=>/pemesan|pelanggan/i.test(th.textContent));if(ci<0)ci=0;if(tr.children[ci])tr.children[ci].innerHTML='<b>'+(d.web.kanal==='WhatsApp'?'WhatsApp':'Web')+' #'+esc(d.web.no)+'</b> · '+esc(d.web.nama)+'<div class="small muted">'+esc([d.web.telp,d.web.metode,d.web.ongkir?'ongkir '+rp(d.web.ongkir):'',d.web.luar&&d.web.luar.length?'di luar ERP: '+d.web.luar.join(', '):'',d.web.hadiah&&d.web.hadiah.length?'🎁 '+d.web.hadiah.join(', '):''].filter(Boolean).join(' · '))+'</div>'})}}
@@ -14152,7 +14152,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     const rugi=sel.filter(s=>{const p=hitung(s);return p&&marginPromo(s,p,kan).net<0});let lewatRugi=false;
     if(rugi.length){const ya=confirm(rugi.length+' produk akan RUGI setelah HPP dan biaya saluran (mis. '+rugi.slice(0,3).map(s=>s.nama).join(', ')+').\n\nOK = lewati produk yang rugi (disarankan)\nBatal = tetap pasang promo untuk semua');lewatRugi=ya}
     let ok=0,gagal=0;
-    sel.forEach(s=>{const p=hitung(s);if(!p){gagal++;return}if(lewatRugi&&marginPromo(s,p,kan).net<0){gagal++;return}const kq=Math.max(0,Math.floor(+(PM.kq[s.sku]??PM.kqAll)||0));s.promo={harga:p,tampil:PM.tampil==='rp'||PM.tampil==='persen'?PM.tampil:(PM.mode==='Rp'?'rp':'persen'),mulai:PM.mulai,selesai:PM.selesai,flash:!!PM.flash,kanal:(kanalBaca('pm-kanal')||PM.kanal).slice(),sejak:todayISO()};if(kq>0)s.promo.kuota=kq;ok++});
+    sel.forEach(s=>{const p=hitung(s);if(!p){gagal++;return}if(lewatRugi&&marginPromo(s,p,kan).net<0){gagal++;return}const kq=Math.max(0,Math.floor(+(PM.kq[s.sku]??PM.kqAll)||0));s.promo={harga:p,tampil:PM.tampil==='rp'||PM.tampil==='persen'?PM.tampil:(PM.mode==='Rp'?'rp':'persen'),mulai:PM.mulai,selesai:PM.selesai,flash:!!PM.flash,kanal:(kanalBaca('pm-kanal')||PM.kanal).slice(),sejak:todayISO(),dasar:+s.harga||0,hppDasar:Math.round((typeof hppOf==='function'?hppOf(s):0)*100)/100,potMode:PM.mode==='%'?'persen':'rp',potNilai:+PM.nilai,bulat:+PM.bulat||1};if(kq>0)s.promo.kuota=kq;ok++});
     if(!ok)return toast('Tidak ada produk yang valid: harga promo harus di bawah harga jual',true);
     if(commit()===false)return;
     PM.sel={};refresh();toast('Promo diterapkan ke '+ok+' produk'+(gagal?' · '+gagal+' dilewati (tidak valid/rugi)':'')+'. Website diperbarui otomatis.');
@@ -14564,6 +14564,90 @@ ${o.gifts.length?`<div class="small" style="margin-top:6px"><b>Hadiah:</b> ${o.g
   ACT['sim-hitung']=()=>{simBaca();SIM.out=simHitung();if(!SIM.out)return toast('Pilih minimal satu produk',true);refresh()};
   /* pasang di halaman Promo & Diskon, sebelum laporan */
   if(PAGES.promo){const _pp=PAGES.promo;PAGES.promo=function(){const r=_pp.apply(this,arguments),i=r.html.indexOf('4. Laporan Promo');if(i>0){const j=r.html.lastIndexOf('<div class="card"',i);r.html=r.html.slice(0,j)+paketHTML()+simulasiHTML()+r.html.slice(j)}else r.html+=paketHTML()+simulasiHTML();return r}}
+})();
+
+/* ====== PROMO SELARAS HARGA (20261213-promo1): harga promo ikut menyesuaikan saat harga jual / HPP berubah ======
+   Setiap promo menyimpan dasar (harga jual saat dipasang), hppDasar, potMode (persen/rp/harga), potNilai.
+   Bila harga jual berubah -> harga promo dihitung ulang (% tetap atau potongan Rp tetap).
+   Bila di bawah batas aman HPP/(1-biaya saluran) -> dinaikkan ke batas; bila tidak ada ruang -> promo dihentikan.
+   Dicatat di Audit, muncul toast, dan kartu "promo perlu dicek" di halaman Promo & Diskon. */
+(function(){
+  if(window.PROMOSELARAS)return;window.PROMOSELARAS=1;
+  const r2=v=>Math.round(v*100)/100;
+  const hppNow=s=>typeof hppOf==='function'?(+hppOf(s)||0):(+s.hpp0||0);
+  const kanP=p=>typeof kanalList==='function'?kanalList(p):['web'];
+  const kom=k=>typeof komisiOf==='function'?komisiOf(k):0;
+  const batasAman=(s,p,hpp)=>{if(!(hpp>0))return 0;const k=Math.max(0,...kanP(p).map(kom));return hpp/(1-Math.min(.9,k/100))};
+  window.promoBatasAman=s=>s&&s.promo?Math.ceil(batasAman(s,s.promo,hppNow(s))):0;
+  const stepOf=p=>Math.max(1,+p.bulat||100);
+  /* kuota: penjualan pada harga promo lama tetap dihitung setelah harga promo berubah */
+  if(typeof window.promoTerjual==='function'){const _pt=window.promoTerjual;window.promoTerjual=s=>_pt(s)+((s&&s.promo&&+s.promo.terjualAwal)||0)}
+  function infer(p,hj){const ph=+p.harga||0;if(p.tampil==='rp'){p.potMode='rp';p.potNilai=Math.max(0,Math.round(hj-ph))}else{p.potMode='persen';const raw=hj>0?(1-ph/hj)*100:0,st=stepOf(p);let best=null;
+    /* cari persen "rapi" (1, 0,5, 0,1, 0,01) yang menghasilkan harga promo yang sama setelah pembulatan */
+    [1,0.5,0.1,0.01].some(q=>{const c=Math.round(raw/q)*q,c2=[c,c-q,c+q].filter(v=>v>0).sort((x,y)=>Math.abs(x-raw)-Math.abs(y-raw));const f=c2.find(v=>Math.round(hj*(1-v/100)/st)*st===Math.round(ph));if(f!=null){best=Math.round(f*100)/100;return true}return false});
+    p.potNilai=best!=null?best:Math.round(raw*100)/100}}
+  /* tahap 1 (sebelum simpan): lengkapi data dasar promo dari keadaan tersimpan sebelumnya */
+  function lengkapi(){
+    let prev=null;const butuh=(S.sku||[]).some(s=>s.promo&&+s.promo.harga>0&&!(+s.promo.dasar>0));if(!butuh)return;
+    try{prev=LASTGOOD?JSON.parse(LASTGOOD):null}catch(e){prev=null}
+    const pm={};if(prev&&prev.sku)prev.sku.forEach(x=>{pm[x.sku]=x});
+    S.sku.forEach(s=>{const p=s.promo;if(!p||!(+p.harga>0)||+p.dasar>0)return;const o=pm[s.sku],op=o&&o.promo;
+      if(op&&Math.round(+op.harga)===Math.round(+p.harga)){
+        if(+op.dasar>0){['dasar','hppDasar','potMode','potNilai','bulat','terjualAwal'].forEach(f=>{if(op[f]!=null&&p[f]==null)p[f]=op[f]})}
+        else{p.dasar=+o.harga||+s.harga;const inv=typeof D!=='undefined'&&D&&D.inv&&D.inv[s.sku];p.hppDasar=r2(inv&&inv.qty>0.000001&&inv.val>0?inv.val/inv.qty:(+o.hpp0||0));if(!p.potMode)infer(p,p.dasar)}
+      }else{p.dasar=+s.harga||0;p.hppDasar=null;if(!p.potMode)infer(p,p.dasar)}
+      if(!p.bulat)p.bulat=100});
+  }
+  /* tahap 2 (setelah simpan & hitung HPP): sesuaikan harga promo */
+  function selaras(){
+    const hasil=[];
+    (S.sku||[]).forEach(s=>{const p=s.promo;if(!p||!(+p.harga>0))return;
+      const hj=+s.harga||0,hpp=r2(hppNow(s));
+      if(!(+p.dasar>0)){p.dasar=hj;p.hppDasar=hpp;if(!p.potMode)infer(p,hj);if(!p.bulat)p.bulat=100;return}
+      if(p.hppDasar==null)p.hppDasar=hpp;
+      const ubahH=Math.round(hj)!==Math.round(+p.dasar),ubahHpp=Math.abs(hpp-(+p.hppDasar||0))>0.5;
+      if(!ubahH&&!ubahHpp)return;
+      const step=stepOf(p),lama=+p.harga,dasarLama=+p.dasar,hppLama=+p.hppDasar||0,n=+p.potNilai||0;let baru=lama,status='disesuaikan';
+      if(ubahH){let v;if(p.potMode==='rp')v=hj-n;else if(p.potMode==='harga')v=dasarLama>0?hj*(lama/dasarLama):lama;else v=hj*(1-n/100);baru=Math.round(v/step)*step}
+      const b=batasAman(s,p,hpp);
+      if(b>0&&baru<b){baru=Math.ceil(b/step)*step;status='dinaikkan'}
+      if(!(baru>0)||baru>=hj){
+        const terj=typeof promoTerjual==='function'?promoTerjual(s):0;
+        hasil.push({sku:s.sku,nama:s.nama,hjLama:dasarLama,hj,hppLama,hpp,lama,baru:0,status:'dihentikan',kuota:p.kuota||0,terjual:terj});
+        s.promo=null;return}
+      if(baru!==lama&&+p.kuota>0){try{const orig=+p.terjualAwal||0;p.terjualAwal=0;const t0=typeof promoTerjual==='function'?promoTerjual(s):0;p.terjualAwal=orig+t0}catch(e){}}
+      p.harga=baru;p.dasar=hj;p.hppDasar=hpp;if(p.potMode==='harga')p.potNilai=baru;
+      if(baru!==lama||status==='dinaikkan')hasil.push({sku:s.sku,nama:s.nama,hjLama:dasarLama,hj,hppLama,hpp,lama,baru,status})});
+    if(!hasil.length)return hasil;
+    if(!S.promoCek)S.promoCek=[];const ts=new Date().toISOString();
+    hasil.forEach(h=>{
+      const ket=h.nama+' ('+h.sku+'): harga jual '+rp(h.hjLama)+' → '+rp(h.hj)+', HPP '+rp(h.hpp)+'; promo '+rp(h.lama)+' → '+(h.status==='dihentikan'?'DIHENTIKAN (tidak ada ruang di atas batas aman)':rp(h.baru)+(h.status==='dinaikkan'?' (dinaikkan ke batas aman)':''));
+      try{AUD('Promo selaras harga',ket,h.sku)}catch(e){}
+      S.promoCek.unshift(Object.assign({id:typeof uid==='function'?uid():String(Date.now()+Math.random()),ts},h))});
+    if(S.promoCek.length>200)S.promoCek.length=200;
+    return hasil;
+  }
+  window.promoSelaras=selaras;
+  if(typeof commit==='function'){const _cm=commit;let jalan=false;commit=function(){
+    if(jalan)return _cm.apply(this,arguments);
+    jalan=true;try{
+      try{lengkapi()}catch(e){console.error('promoSelaras/lengkapi',e)}
+      const r=_cm.apply(this,arguments);if(r===false)return r;
+      let hasil=[];try{hasil=selaras()}catch(e){console.error('promoSelaras',e)}
+      if(hasil.length){const r2=_cm.apply(this,arguments);
+        const nH=hasil.filter(h=>h.status==='dihentikan').length,nN=hasil.filter(h=>h.status==='dinaikkan').length;
+        setTimeout(()=>{try{toast('Harga promo disesuaikan otomatis untuk '+num(hasil.length)+' produk karena harga jual/HPP berubah'+(nN?' · '+num(nN)+' dinaikkan ke batas aman':'')+(nH?' · '+num(nH)+' promo dihentikan':'')+'. Lihat Promo & Diskon → "Promo perlu dicek".',!!(nH||nN))}catch(e){}},400);
+        return r2}
+      return r}finally{jalan=false}}}
+  /* kartu "promo perlu dicek" di halaman Promo & Diskon */
+  function cekHTML(){const L=(S.promoCek||[]).filter(x=>!x.ok);if(!L.length)return '';
+    const lbl={disesuaikan:'Disesuaikan',dinaikkan:'Dinaikkan ke batas aman',dihentikan:'Dihentikan'};
+    return `<div class="card" style="margin-bottom:12px;border-left:4px solid #e67e22"><h3>⚠️ Promo perlu dicek (${num(L.length)})</h3><p class="small muted">Harga jual atau HPP produk berikut berubah, jadi harga promonya disesuaikan otomatis (persen/potongan Rp tetap, tidak di bawah batas aman HPP + biaya saluran). Periksa lalu tandai sudah dicek.</p>
+<div class="scroll" style="max-height:320px;overflow:auto"><table class="tbl"><thead><tr><th>Waktu</th><th>Produk</th><th class="r">Harga jual</th><th class="r">HPP</th><th class="r">Promo lama</th><th class="r">Promo baru</th><th>Status</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td class="small">${esc(x.ts?new Date(x.ts).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'}):'')}</td><td><b>${esc(x.nama||'')}</b><div class="small muted">${esc(x.sku)}</div></td><td class="r small">${rp(x.hjLama)} → <b>${rp(x.hj)}</b></td><td class="r small">${rp(x.hpp)}</td><td class="r">${rp(x.lama)}</td><td class="r"><b>${x.status==='dihentikan'?'–':rp(x.baru)}</b>${x.status!=='dihentikan'&&x.hj?'<div class="small muted">hemat '+rp(x.hj-x.baru)+'</div>':''}</td><td class="small"${x.status==='disesuaikan'?'':' style="color:#c0392b;font-weight:600"'}>${lbl[x.status]||esc(x.status)}</td><td><button class="btn ghost" data-act="psel-ok" data-id="${esc(x.id)}">Sudah dicek</button></td></tr>`).join('')}</tbody></table></div>
+<div class="row" style="margin-top:8px"><span style="flex:1"></span><button class="btn" data-act="psel-ok-all">Tandai semua sudah dicek</button></div></div>`}
+  if(typeof PAGES!=='undefined'&&PAGES.promo){const _pp=PAGES.promo;PAGES.promo=function(){const r=_pp.apply(this,arguments);if(r&&typeof r.html==='string')r.html=cekHTML()+r.html;return r}}
+  ACT['psel-ok']=t=>{const x=(S.promoCek||[]).find(v=>v.id===t.dataset.id);if(!x)return;x.ok=new Date().toISOString();if(commit()!==false)refresh()};
+  ACT['psel-ok-all']=()=>{(S.promoCek||[]).forEach(x=>{if(!x.ok)x.ok=new Date().toISOString()});if(commit()!==false)refresh()};
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
