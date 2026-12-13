@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa6"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa7"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13530,68 +13530,75 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
     const lain=[];(doc.hadiahLain||[]).forEach(x=>{const h=(S.promoHadiah||[]).find(y=>y.id===x.id);if(!h)return;lain.push(h.tipe==='voucher'?(x.qty+' × Voucher belanja '+rp(h.nilai)):(x.qty+' × '+(h.nama||'Hadiah')))});
     const dsc=R0(t.dsc),hemat=R0(hp)+dsc,normalTotal=R0(t.sub+hp);
     const bayar=sum(doc.bayar||[],p=>+p.nilai||0);
-    return {doc,no:doc.no,tgl:doc.tgl,jam:doc.jam||doc.waktu||'',kasir:doc.kasir||ST().kasir||'Kasir',
+    const totalR=R0(t.total);let paid,sisa;const rec=(typeof D!=='undefined'&&D.doc)?D.doc[doc.no]:null;
+    if(rec&&typeof rec.paid==='number'){paid=R0(rec.paid);sisa=R0(rec.sisa)}else{paid=R0(bayar);if(!paid&&doc.metode!=='Tempo')paid=totalR;paid=Math.min(paid,totalR);sisa=Math.max(0,totalR-paid)}
+    return {doc,no:doc.no,tgl:doc.tgl,pay:{paid,sisa,lunas:sisa<=0},jam:doc.jam||doc.waktu||'',kasir:doc.kasir||ST().kasir||'Kasir',
       pelanggan:mitraNama(doc.mitra),items,bonus,lain,sub:R0(t.sub),dsc,
       dscLabel:'Diskon total belanja'+(doc.diskon&&doc.diskon.tipe==='%'&&+doc.diskon.nilai>0?' ('+doc.diskon.nilai+'%)':''),
       hp:R0(hp),hemat,normalTotal,persen:normalTotal>0?Math.round(hemat/normalTotal*1000)/10:0,total:R0(t.total),
       metode:doc.metode,diterima:+extra.diterima||0,kembali:Math.max(0,(+extra.diterima||0)-R0(t.total)),
-      tempo:doc.metode==='Tempo'?{jt:doc.jt,dp:R0(bayar),sisa:R0(t.total-bayar)}:null,
+      tempo:doc.jt?{jt:doc.jt}:null,
       preview:!S.docs.some(x=>x.no===doc.no),kode:'',ser:Object.assign({},doc.serah||{})};
   }
   function serRows(d){const s=d.ser||{},r=[];
-    if(s.cara){let c=s.cara;if(s.cara==='Dikirim ekspedisi'&&s.ekspedisi)c+=' · '+s.ekspedisi;r.push(['Penyerahan barang',c])}
+    if(s.cara){let c=s.cara;if(s.cara==='Dikirim ekspedisi'&&s.ekspedisi)c+=' · '+s.ekspedisi;r.push(['Penyerahan',c])}
     if(s.resi)r.push(['No. resi',s.resi]);if(s.pembeli)r.push(['Nama pembeli',s.pembeli]);if(s.penerima)r.push([s.cara==='Diambil di toko'?'Diambil oleh':'Penerima barang',s.penerima]);
     if(s.catatan)r.push(['Catatan',s.catatan]);return r}
-  const ketBayar=d=>d.tempo?'BELUM LUNAS · tempo':'LUNAS · '+d.metode;
+  const ketBayar=d=>d.pay.sisa>0?(d.pay.paid>0?'BELUM LUNAS · sisa '+rp(d.pay.sisa):'BELUM LUNAS · '+rp(d.pay.sisa)):'LUNAS · '+d.metode;
   const hematRows=d=>{const r=[];if(d.hp>0)r.push(['Potongan harga produk',d.hp,'Harga promo / khusus pelanggan']);if(d.dsc>0)r.push([d.dscLabel,d.dsc,'Potongan atas total belanja']);return r};
   /* ---------- tampilan digital ---------- */
-  const CSS_D=`.svd{font-family:Inter,Segoe UI,Arial,sans-serif;color:#0f1f3d;background:#fff;border-radius:18px;overflow:hidden;max-width:380px;margin:0 auto;box-shadow:0 8px 28px #1a3c8f2e;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.svd *{box-sizing:border-box}.svd .h{background:#0a1a3c;color:#fff;padding:16px 18px 16px}.svd .tl{display:inline-block;border:1.5px solid #ffffffaa;border-radius:8px;padding:4px 11px;font-weight:700;font-size:11px;letter-spacing:3px;background:#ffffff14}
-.svd .lg{text-align:center}.svd .lg img{display:block;margin:0 auto}.svd .lg .mk{width:92px}.svd .lg .tx{width:230px;max-width:90%;margin-top:3px;mix-blend-mode:screen}.svd .ln{height:1px;background:linear-gradient(90deg,#fff0,#ffffff55,#fff0);margin:10px 0}
-.svd .no{font-size:12px;opacity:.85}.svd .am{font-size:28px;font-weight:800;margin-top:4px}.svd .ch{display:inline-block;margin-top:8px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:#2fbf71;color:#fff}.svd .ch.w{background:#e69a12}.svd .ch.p{background:#6b7a99}
-.svd .b{padding:14px 18px}.svd .mt{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11.5px;color:#5b6b87;margin-bottom:8px}.svd .mt b{display:block;color:#0f1f3d;font-size:12.5px}
-.svd .li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #e8edf6;font-size:12.5px}.svd .li small{display:block;color:#7a8aa5;font-size:11px}.svd .li s{color:#9aa7bd}.svd .li em{font-style:normal;color:#12804a;font-weight:700}
-.svd .bn{background:#f3fbf6;border-radius:8px;margin:0 -6px;padding:8px 6px;border:0}.svd .bn b{color:#12804a}
-.svd .sm{margin-top:8px;font-size:12.5px}.svd .sm div{display:flex;justify-content:space-between;padding:3px 0}.svd .sm .t{font-weight:800;font-size:16px;border-top:2px solid #0a1a3c;margin-top:5px;padding-top:7px}
-.svd .hm{background:linear-gradient(180deg,#e8f8ef,#f4fcf7);border:1.5px solid #b9e8cf;border-radius:14px;padding:11px 13px;margin:12px 0 2px;font-size:12.5px}.svd .hm .a{display:flex;justify-content:space-between;align-items:center;color:#12804a;font-weight:800;font-size:14px;margin-bottom:5px}.svd .hm .a b{font-size:20px}
-.svd .hm .r{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px dashed #b9e8cf}.svd .hm .r small{display:block;color:#5b8a70;font-size:10.5px}.svd .hm .r b{color:#12804a}.svd .hm .z{border-top:1px dashed #b9e8cf;padding-top:6px;font-size:11px;color:#4b6b5a;text-align:center}.svd .hm .z s{color:#8aa}
-.svd .f{text-align:center;font-size:10.5px;color:#7a8aa5;padding:6px 18px 16px;line-height:1.5}.svd .f svg{width:84px;height:84px;display:block;margin:6px auto 4px}.svd .f .ad{color:#5b6b87}`;
+  const CSS_D=`.svd{font-family:Inter,Segoe UI,Arial,sans-serif;font-size:13px;line-height:1.45;width:100%;text-align:left;color:#0f1f3d;background:#fff;border-radius:18px;overflow:hidden;max-width:380px;margin:0 auto;box-shadow:0 8px 28px #1a3c8f2e;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.svd *{box-sizing:border-box}.svd .sv_h{background:#0a1a3c;color:#fff;padding:16px 18px 16px}.svd .sv_tl{display:inline-block;border:1.5px solid #ffffffaa;border-radius:8px;padding:4px 11px;font-weight:700;font-size:11px;letter-spacing:3px;background:#ffffff14}
+.svd .sv_lg{text-align:center}.svd .sv_lg img{display:block;margin:0 auto;max-width:none}.svd .sv_lg .sv_mk{width:92px}.svd .sv_lg .sv_tx{width:230px;max-width:90%;margin-top:3px;mix-blend-mode:screen}.svd .sv_ln{height:1px;background:linear-gradient(90deg,#fff0,#ffffff55,#fff0);margin:10px 0}
+.svd .sv_no{font-size:12px;opacity:.85}.svd .sv_am{font-size:28px;font-weight:800;margin-top:4px}.svd .sv_ch{display:inline-block;margin-top:8px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:#2fbf71;color:#fff}.svd .sv_ch.sv_w{background:#e69a12}.svd .sv_ch.sv_p{background:#6b7a99}
+.svd .sv_b{padding:14px 18px}.svd .sv_mt{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11.5px;color:#5b6b87;margin-bottom:8px}.svd .sv_mt b{display:block;color:#0f1f3d;font-size:12.5px}
+.svd .sv_li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #e8edf6;font-size:12.5px}.svd .sv_li small{display:block;color:#7a8aa5;font-size:11px}.svd .sv_li s{color:#9aa7bd}.svd .sv_li em{font-style:normal;color:#12804a;font-weight:700}
+.svd .sv_bn{background:#f3fbf6;border-radius:8px;margin:0 -6px;padding:8px 6px;border:0}.svd .sv_bn b{color:#12804a}
+.svd .sv_sm{margin-top:8px;font-size:12.5px}.svd .sv_sm div{display:flex;justify-content:space-between;padding:3px 0}.svd .sv_sm .sv_t{font-weight:800;font-size:16px;border-top:2px solid #0a1a3c;margin-top:5px;padding-top:7px}
+.svd .sv_hm{background:linear-gradient(180deg,#e8f8ef,#f4fcf7);border:1.5px solid #b9e8cf;border-radius:14px;padding:11px 13px;margin:12px 0 2px;font-size:12.5px}.svd .sv_hm .sv_a{display:flex;justify-content:space-between;align-items:center;color:#12804a;font-weight:800;font-size:14px;margin-bottom:5px}.svd .sv_hm .sv_a b{font-size:20px}
+.svd .sv_hm .sv_r{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px dashed #b9e8cf}.svd .sv_hm .sv_r small{display:block;color:#5b8a70;font-size:10.5px}.svd .sv_hm .sv_r b{color:#12804a}.svd .sv_hm .sv_z{border-top:1px dashed #b9e8cf;padding-top:6px;font-size:11px;color:#4b6b5a;text-align:center}.svd .sv_hm .sv_z s{color:#8aa}
+.svd .sv_f{text-align:center;font-size:10.5px;color:#7a8aa5;padding:6px 18px 16px;line-height:1.5}.svd .sv_f svg{width:84px;height:84px;display:block;margin:6px auto 4px}.svd .sv_f .sv_ad{color:#5b6b87}`;
   function serBox(d){const r=serRows(d);return r.length?`<div style="margin:10px 0;padding:9px 11px;border:1px solid #c9d5ef;border-left:4px solid #0a1a3c;border-radius:10px;background:#f4f7fd;font-size:12px;line-height:1.5"><div style="font-weight:700;color:#0a1a3c;margin-bottom:3px">📦 Keterangan Penyerahan</div>${r.map(x=>`<div style="display:flex;justify-content:space-between;gap:10px"><span style="color:#55627f">${E(x[0])}</span><b style="text-align:right">${E(x[1])}</b></div>`).join('')}</div>`:''}
+  function payD(d){const p=d.pay;let h=`<div><span>Metode</span><span>${E(d.metode)}</span></div><div><span>Status pembayaran</span><b style="color:${p.lunas?'#0a8a4a':'#c0392b'}">${p.lunas?'LUNAS':'BELUM LUNAS'}</b></div><div><span>Dibayar</span><span>${rp(p.paid)}</span></div>`;
+    if(!p.lunas)h+=`<div style="color:#c0392b;font-weight:700"><span>Kurang / Piutang</span><span>${rp(p.sisa)}</span></div>`+(d.tempo&&d.tempo.jt?`<div><span>Jatuh tempo</span><span>${E(fmtTgl(d.tempo.jt))}</span></div>`:'');
+    if(d.diterima>d.total&&p.lunas)h+=`<div><span>Uang diterima</span><span>${num(d.diterima)}</span></div><div><span>Kembalian</span><span>${num(d.kembali)}</span></div>`;return h}
   function digitalHTML(d,inner){
     const hr=hematRows(d),adaH=hr.length||d.bonus.length||d.lain.length;
-    const rows=d.items.map(i=>`<div class="li"><div>${E(i.nama)}<small>${num(i.qty)} × ${rp(i.harga)}${i.hemat>0?` <s>${rp(i.normal)}</s> <em>hemat ${rp(i.hemat)}</em>`:''}</small></div><b>${num(i.sub)}</b></div>`).join('')+
-      d.bonus.map(b=>`<div class="li bn"><div>🎁 ${E(b.nama)}<small>${E(b.promo)}</small></div><b>GRATIS</b></div>`).join('');
-    const hem=adaH?`<div class="hm"><div class="a"><span>🎉 Anda Hemat</span><b>${d.hemat>0?rp(d.hemat):'Bonus'}</b></div>`+hr.map(x=>`<div class="r"><span>${E(x[0])}<small>${E(x[2])}</small></span><b>${num(x[1])}</b></div>`).join('')+
-      (d.bonus.length||d.lain.length?`<div class="r"><span>Promo / program<small>${E(d.bonus.map(b=>num(b.qty)+' × '+b.nama).concat(d.lain).join(', '))}</small></span><b>Bonus</b></div>`:'')+
-      (d.hemat>0?`<div class="z">Harga normal <s>${rp(d.normalTotal)}</s> → Anda bayar <b>${rp(d.total)}</b> (hemat ${String(d.persen).replace('.',',')}%)</div>`:'')+`</div>`:'';
-    const pay=`<div class="sm"><div><span>Subtotal</span><span>${num(d.sub)}</span></div>${d.dsc>0?`<div><span>${E(d.dscLabel)}</span><span>-${num(d.dsc)}</span></div>`:''}<div class="t"><span>Total</span><span>${rp(d.total)}</span></div><div><span>Metode</span><span>${E(d.metode)}</span></div>${d.tempo?`<div><span>Dibayar (DP)</span><span>${num(d.tempo.dp)}</span></div><div><span>Sisa tagihan</span><span>${num(d.tempo.sisa)}</span></div><div><span>Jatuh tempo</span><span>${E(fmtTgl(d.tempo.jt))}</span></div>`:(d.diterima>0?`<div><span>Dibayar</span><span>${num(d.diterima)}</span></div><div><span>Kembalian</span><span>${num(d.kembali)}</span></div>`:'')}</div>`;
+    const rows=d.items.map(i=>`<div class="sv_li"><div>${E(i.nama)}<small>${num(i.qty)} × ${rp(i.harga)}${i.hemat>0?` <s>${rp(i.normal)}</s> <em>hemat ${rp(i.hemat)}</em>`:''}</small></div><b>${num(i.sub)}</b></div>`).join('')+
+      d.bonus.map(b=>`<div class="sv_li sv_bn"><div>🎁 ${E(b.nama)}<small>${E(b.promo)}</small></div><b>GRATIS</b></div>`).join('');
+    const hem=adaH?`<div class="sv_hm"><div class="sv_a"><span>🎉 Anda Hemat</span><b>${d.hemat>0?rp(d.hemat):'Bonus'}</b></div>`+hr.map(x=>`<div class="sv_r"><span>${E(x[0])}<small>${E(x[2])}</small></span><b>${num(x[1])}</b></div>`).join('')+
+      (d.bonus.length||d.lain.length?`<div class="sv_r"><span>Promo / program<small>${E(d.bonus.map(b=>num(b.qty)+' × '+b.nama).concat(d.lain).join(', '))}</small></span><b>Bonus</b></div>`:'')+
+      (d.hemat>0?`<div class="sv_z">Harga normal <s>${rp(d.normalTotal)}</s> → Anda bayar <b>${rp(d.total)}</b> (hemat ${String(d.persen).replace('.',',')}%)</div>`:'')+`</div>`:'';
+    const pay=`<div class="sv_sm"><div><span>Subtotal</span><span>${num(d.sub)}</span></div>${d.dsc>0?`<div><span>${E(d.dscLabel)}</span><span>-${num(d.dsc)}</span></div>`:''}<div class="sv_t"><span>Total</span><span>${rp(d.total)}</span></div>${payD(d)}</div>`;
     const qr=d.kode&&!d.preview?QRX.svg(tautan(d.no,d.kode),84,'#0a1a3c','#fff'):'';
     const s=ST();
-    const body=`<div class="svd"><div class="h"><span class="tl">TOKO PERTANIAN</span><div class="lg"><img class="mk" src="${LOGO_K}" alt=""><img class="tx" src="${LOGO_T}" alt="IMAGRITAMA"></div><div class="ln"></div><div class="no">Struk Pembelian · ${E(d.no)}</div><div class="am">${rp(d.total)}</div><span class="ch ${d.tempo?'w':''}">${E(ketBayar(d))}</span>${d.preview?' <span class="ch p">PRATINJAU</span>':''}</div>
-<div class="b"><div class="mt"><div>Tanggal<b>${E(fmtTgl(d.tgl))}${d.jam?' · '+E(d.jam):''}</b></div><div>Kasir<b>${E(d.kasir)}</b></div><div>Pelanggan<b>${E(d.pelanggan)}</b></div></div>${serBox(d)}${rows}${pay}${hem}</div>
-<div class="f">${qr?qr+'Pindai untuk memeriksa keaslian struk<br>':''}${s.alamat?`<span class="ad">${E(s.alamat)}</span><br>`:''}${s.telp?`<span class="ad">WhatsApp / Telp ${E(s.telp)}</span><br>`:''}${E(s.strukPesan||'Terima kasih sudah berbelanja · Selamat bertani!')}</div></div>`;
+    const body=`<div class="svd"><div class="sv_h"><span class="sv_tl">TOKO PERTANIAN</span><div class="sv_lg"><img class="sv_mk" src="${LOGO_K}" alt=""><img class="sv_tx" src="${LOGO_T}" alt="IMAGRITAMA"></div><div class="sv_ln"></div><div class="sv_no">Struk Pembelian · ${E(d.no)}</div><div class="sv_am">${rp(d.total)}</div><span class="sv_ch ${d.tempo?'sv_w':''}">${E(ketBayar(d))}</span>${d.preview?' <span class="sv_ch sv_p">PRATINJAU</span>':''}</div>
+<div class="sv_b"><div class="sv_mt"><div>Tanggal<b>${E(fmtTgl(d.tgl))}${d.jam?' · '+E(d.jam):''}</b></div><div>Kasir<b>${E(d.kasir)}</b></div><div>Pelanggan<b>${E(d.pelanggan)}</b></div></div>${serBox(d)}${rows}${pay}${hem}</div>
+<div class="sv_f">${qr?qr+'Pindai untuk memeriksa keaslian struk<br>':''}${s.alamat?`<span class="sv_ad">${E(s.alamat)}</span><br>`:''}${s.telp?`<span class="sv_ad">WhatsApp / Telp ${E(s.telp)}</span><br>`:''}${E(s.strukPesan||'Terima kasih sudah berbelanja · Selamat bertani!')}</div></div>`;
     return body;
   }
   /* ---------- tampilan thermal ---------- */
   function thermalCSS(w){const p=w==='58'?'48mm':'72mm',fs=w==='58'?'10px':'11.5px';return `.svt{font-family:'Courier New',Consolas,monospace;font-size:${fs};line-height:1.4;color:#000;background:#fff;width:${p};margin:0 auto;padding:2mm 0}.svt *{box-sizing:border-box}
-.svt .c{text-align:center}.svt .b{font-weight:700}.svt hr{border:0;border-top:1px dashed #000;margin:5px 0}.svt .r{display:flex;justify-content:space-between;gap:6px}.svt .r span:last-child{text-align:right;white-space:nowrap}
-.svt img{width:62%;display:block;margin:0 auto 3px}.svt .tp{font-family:Arial,sans-serif;font-weight:800;letter-spacing:2px;border-top:2px solid #000;border-bottom:2px solid #000;padding:2px 0;margin:3px 4px 4px;font-size:1.25em}
-.svt .big{font-size:1.5em;font-weight:700}.svt .sm{font-size:.88em}.svt .hb{border:2px solid #000;padding:4px 5px;margin-top:6px}.svt .ht{text-align:center;font-weight:700;letter-spacing:1px}.svt .hr2{text-align:center;font-size:1.7em;font-weight:700;margin:1px 0 3px}
+.svt .sv_c{text-align:center}.svt .sv_b{font-weight:700}.svt hr{border:0;border-top:1px dashed #000;margin:5px 0}.svt .sv_r{display:flex;justify-content:space-between;gap:6px}.svt .sv_r span:last-child{text-align:right;white-space:nowrap}
+.svt img{width:62%;display:block;margin:0 auto 3px}.svt .sv_tp{font-family:Arial,sans-serif;font-weight:800;letter-spacing:2px;border-top:2px solid #000;border-bottom:2px solid #000;padding:2px 0;margin:3px 4px 4px;font-size:1.25em}
+.svt .sv_big{font-size:1.5em;font-weight:700}.svt .sv_sm{font-size:.88em}.svt .sv_hb{border:2px solid #000;padding:4px 5px;margin-top:6px}.svt .sv_ht{text-align:center;font-weight:700;letter-spacing:1px}.svt .sv_hr2{text-align:center;font-size:1.7em;font-weight:700;margin:1px 0 3px}
 .svt svg{width:${w==='58'?'28mm':'30mm'};height:${w==='58'?'28mm':'30mm'};display:block;margin:4px auto}`}
-  function serT(d){const r=serRows(d);return r.length?`<div class="b c">KETERANGAN PENYERAHAN</div>${r.map(x=>`<div class="r"><span>${E(x[0])}</span><span class="b">${E(x[1])}</span></div>`).join('')}<hr>`:''}
+  function serT(d){const r=serRows(d);return r.length?`<div class="sv_b sv_c">KETERANGAN PENYERAHAN</div>${r.map(x=>`<div class="sv_r"><span>${E(x[0])}</span><span class="sv_b">${E(x[1])}</span></div>`).join('')}<hr>`:''}
+  function payT(d){const p=d.pay;let h=`<div class="sv_r"><span>Metode</span><span>${E(d.metode)}</span></div><div class="sv_r sv_b"><span>STATUS</span><span>${p.lunas?'LUNAS':'BELUM LUNAS'}</span></div><div class="sv_r"><span>Dibayar</span><span>${num(p.paid)}</span></div>`;
+    if(!p.lunas)h+=`<div class="sv_r sv_b"><span>KURANG/PIUTANG</span><span>${num(p.sisa)}</span></div>`+(d.tempo&&d.tempo.jt?`<div class="sv_r"><span>Jatuh tempo</span><span>${E(fmtTgl(d.tempo.jt))}</span></div>`:'');
+    if(d.diterima>d.total&&p.lunas)h+=`<div class="sv_r"><span>Diterima</span><span>${num(d.diterima)}</span></div><div class="sv_r"><span>Kembali</span><span>${num(d.kembali)}</span></div>`;return h}
   function thermalHTML(d,w){
     const s=ST(),hr=hematRows(d);
-    const it=d.items.map(i=>`<div class="b">${E(i.nama)}</div><div class="r"><span>${num(i.qty)} x ${num(i.harga)}</span><span>${num(i.sub)}</span></div>${i.hemat>0?`<div class="sm">Harga normal ${num(i.normal)} · hemat ${num(i.hemat)}</div>`:''}`).join('')+
-      d.bonus.map(b=>`<div class="b">${E(b.nama)}</div><div class="r"><span>${num(b.qty)} x GRATIS</span><span>0</span></div><div class="sm">${E(b.promo)}</div>`).join('');
-    const hem=(hr.length||d.bonus.length||d.lain.length)?`<div class="hb"><div class="ht">*** ANDA HEMAT ***</div><div class="hr2">${d.hemat>0?rp(d.hemat):'BONUS'}</div>`+hr.map(x=>`<div class="r"><span>${E(x[0])}</span><span>${num(x[1])}</span></div>`).join('')+
-      d.bonus.concat(d.lain.map(x=>({nama:x,qty:'',x:1}))).map(b=>`<div class="r"><span>Bonus: ${b.x?E(b.nama):num(b.qty)+' '+E(b.nama)}</span><span>GRATIS</span></div>`).join('')+
-      (d.hemat>0?`<div class="sm c" style="margin-top:2px">Normal ${num(d.normalTotal)} → Bayar ${num(d.total)} (hemat ${String(d.persen).replace('.',',')}%)</div>`:'')+`</div>`:'';
+    const it=d.items.map(i=>`<div class="sv_b">${E(i.nama)}</div><div class="sv_r"><span>${num(i.qty)} x ${num(i.harga)}</span><span>${num(i.sub)}</span></div>${i.hemat>0?`<div class="sv_sm">Harga normal ${num(i.normal)} · hemat ${num(i.hemat)}</div>`:''}`).join('')+
+      d.bonus.map(b=>`<div class="sv_b">${E(b.nama)}</div><div class="sv_r"><span>${num(b.qty)} x GRATIS</span><span>0</span></div><div class="sv_sm">${E(b.promo)}</div>`).join('');
+    const hem=(hr.length||d.bonus.length||d.lain.length)?`<div class="sv_hb"><div class="sv_ht">*** ANDA HEMAT ***</div><div class="sv_hr2">${d.hemat>0?rp(d.hemat):'BONUS'}</div>`+hr.map(x=>`<div class="sv_r"><span>${E(x[0])}</span><span>${num(x[1])}</span></div>`).join('')+
+      d.bonus.concat(d.lain.map(x=>({nama:x,qty:'',x:1}))).map(b=>`<div class="sv_r"><span>Bonus: ${b.x?E(b.nama):num(b.qty)+' '+E(b.nama)}</span><span>GRATIS</span></div>`).join('')+
+      (d.hemat>0?`<div class="sv_sm sv_c" style="margin-top:2px">Normal ${num(d.normalTotal)} → Bayar ${num(d.total)} (hemat ${String(d.persen).replace('.',',')}%)</div>`:'')+`</div>`:'';
     const qr=d.kode&&!d.preview?QRX.svg(tautan(d.no,d.kode),120,'#000','#fff'):'';
-    return `<div class="svt"><div class="c"><img src="${LOGO_M}" alt="IMAGRITAMA"><div class="tp">TOKO PERTANIAN</div>${s.alamat?`<div class="sm">${E(s.alamat)}</div>`:''}${s.telp?`<div class="sm">WA/Telp ${E(s.telp)}</div>`:''}</div><hr>
-<div class="r"><span>No</span><span class="b">${E(d.no)}</span></div><div class="r"><span>Tanggal</span><span>${E(fmtTgl(d.tgl))}${d.jam?' '+E(d.jam):''}</span></div><div class="r"><span>Kasir</span><span>${E(d.kasir)}</span></div><div class="r"><span>Pelanggan</span><span>${E(d.pelanggan)}</span></div><hr>
-${serT(d)}${it}<hr><div class="r"><span>Subtotal</span><span>${num(d.sub)}</span></div>${d.dsc>0?`<div class="r"><span>${E(d.dscLabel)}</span><span>-${num(d.dsc)}</span></div>`:''}<div class="r big"><span>TOTAL</span><span>${num(d.total)}</span></div><div class="r"><span>Metode</span><span>${E(d.metode)}</span></div>
-${d.tempo?`<div class="r"><span>Dibayar (DP)</span><span>${num(d.tempo.dp)}</span></div><div class="r"><span>Sisa</span><span>${num(d.tempo.sisa)}</span></div><div class="r"><span>Jatuh tempo</span><span>${E(fmtTgl(d.tempo.jt))}</span></div>`:(d.diterima>0?`<div class="r"><span>Diterima</span><span>${num(d.diterima)}</span></div><div class="r"><span>Kembali</span><span>${num(d.kembali)}</span></div>`:'')}
-${hem}<hr>${qr?`<div class="c sm">Pindai: periksa keaslian struk</div>${qr}`:''}<div class="c sm">${E(s.strukPesan||'Terima kasih · Selamat bertani!')}</div>${d.preview?'<div class="c b">— PRATINJAU —</div>':''}</div>`}
+    return `<div class="svt"><div class="sv_c"><img src="${LOGO_M}" alt="IMAGRITAMA"><div class="sv_tp">TOKO PERTANIAN</div>${s.alamat?`<div class="sv_sm">${E(s.alamat)}</div>`:''}${s.telp?`<div class="sv_sm">WA/Telp ${E(s.telp)}</div>`:''}</div><hr>
+<div class="sv_r"><span>No</span><span class="sv_b">${E(d.no)}</span></div><div class="sv_r"><span>Tanggal</span><span>${E(fmtTgl(d.tgl))}${d.jam?' '+E(d.jam):''}</span></div><div class="sv_r"><span>Kasir</span><span>${E(d.kasir)}</span></div><div class="sv_r"><span>Pelanggan</span><span>${E(d.pelanggan)}</span></div><hr>
+${serT(d)}${it}<hr><div class="sv_r"><span>Subtotal</span><span>${num(d.sub)}</span></div>${d.dsc>0?`<div class="sv_r"><span>${E(d.dscLabel)}</span><span>-${num(d.dsc)}</span></div>`:''}<div class="sv_r sv_big"><span>TOTAL</span><span>${num(d.total)}</span></div>${payT(d)}
+${hem}<hr>${qr?`<div class="sv_c sv_sm">Pindai: periksa keaslian struk</div>${qr}`:''}<div class="sv_c sv_sm">${E(s.strukPesan||'Terima kasih · Selamat bertani!')}</div>${d.preview?'<div class="sv_c sv_b">— PRATINJAU —</div>':''}</div>`}
   /* ---------- teks (WhatsApp / email / salin) ---------- */
   function teksStruk(d,untukWA){
     const s=ST(),L=[];const T=untukWA;
@@ -13599,8 +13606,9 @@ ${hem}<hr>${qr?`<div class="c sm">Pindai: periksa keaslian struk</div>${qr}`:''}
     L.push('Struk: '+d.no,'Tanggal: '+fmtTgl(d.tgl)+(d.jam?' '+d.jam:''),'Pelanggan: '+d.pelanggan);{const r=serRows(d);if(r.length){L.push('',(T?'*Keterangan penyerahan*':'Keterangan penyerahan'));r.forEach(x=>L.push(x[0]+': '+x[1]))}}L.push('');
     d.items.forEach(i=>L.push('• '+i.nama+'\n   '+num(i.qty)+' x '+num(i.harga)+' = '+num(i.sub)+(i.hemat>0?' (hemat '+num(i.hemat)+')':'')));
     d.bonus.forEach(b=>L.push('• '+b.nama+'\n   '+num(b.qty)+' x GRATIS ('+b.promo+')'));
-    L.push('','Subtotal: '+rp(d.sub));if(d.dsc>0)L.push(d.dscLabel+': -'+rp(d.dsc));L.push((T?'*TOTAL: ':'TOTAL: ')+rp(d.total)+(T?'*':'')+' ('+ketBayar(d)+')');
-    if(d.tempo)L.push('Sisa tagihan: '+rp(d.tempo.sisa)+', jatuh tempo '+fmtTgl(d.tempo.jt));
+    L.push('','Subtotal: '+rp(d.sub));if(d.dsc>0)L.push(d.dscLabel+': -'+rp(d.dsc));L.push((T?'*TOTAL: ':'TOTAL: ')+rp(d.total)+(T?'*':''));
+    L.push('Status pembayaran: '+(d.pay.lunas?'LUNAS':'BELUM LUNAS')+' ('+d.metode+')','Dibayar: '+rp(d.pay.paid));
+    if(!d.pay.lunas){L.push((T?'*Kurang / Piutang: ':'Kurang / Piutang: ')+rp(d.pay.sisa)+(T?'*':''));if(d.tempo&&d.tempo.jt)L.push('Jatuh tempo: '+fmtTgl(d.tempo.jt))}
     const hr=hematRows(d);if(hr.length||d.bonus.length||d.lain.length){L.push('',(T?'🎉 *Anda hemat ':'Anda hemat ')+(d.hemat>0?rp(d.hemat):'bonus')+(T&&d.hemat>0?'*':''));hr.forEach(x=>L.push('  - '+x[0]+': '+rp(x[1])));d.bonus.forEach(b=>L.push('  - Bonus gratis: '+num(b.qty)+' '+b.nama));d.lain.forEach(x=>L.push('  - Bonus: '+x));if(d.hemat>0)L.push('  Harga normal '+rp(d.normalTotal)+' → bayar '+rp(d.total)+' (hemat '+String(d.persen).replace('.',',')+'%)')}
     if(d.kode&&!d.preview)L.push('','Periksa keaslian struk:',tautan(d.no,d.kode));
     L.push('',s.strukPesan||'Terima kasih sudah berbelanja · Selamat bertani!');return L.join('\n')}
