@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa11"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa12"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13707,14 +13707,15 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   const JNS=r=>(r.status==='warning'||r.status==='cek-kompetitor')?'warning':r.status==='perlu-admin'?'admin':'pesan';
   /* 3 suara: pesan masuk (lembut), perlu admin (jelas), WARNING (tegas). Bisu disimpan per perangkat. */
   const SK='imagritama.wa.bisu';let AC=null;const bisu=()=>{try{return localStorage.getItem(SK)==='1'}catch(e){return false}};
-  document.addEventListener('pointerdown',()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}},{passive:true});
+  const siapSuara=()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}};
+  ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,siapSuara,{passive:true}));
   function nada(f,t0,d,tipe,vol){const o=AC.createOscillator(),g=AC.createGain();o.type=tipe;o.frequency.value=f;g.gain.setValueAtTime(0.0001,AC.currentTime+t0);g.gain.exponentialRampToValueAtTime(vol,AC.currentTime+t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+t0+d);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+t0);o.stop(AC.currentTime+t0+d+0.05)}
-  function bunyi(j){if(bisu()||!AC)return;try{
+  function bunyi(j){if(bisu())return;siapSuara();if(!AC)return;try{
     if(j==='warning'){for(let i=0;i<4;i++){nada(880,i*0.36,0.16,'square',0.12);nada(520,i*0.36+0.18,0.16,'square',0.12)}}
     else if(j==='admin'){[0,0.22,0.44].forEach(t=>nada(740,t,0.15,'triangle',0.22))}
     else{nada(880,0,0.18,'sine',0.14);nada(1320,0.16,0.28,'sine',0.11)}}catch(e){}}
   ACT['wa-bisu']=()=>{try{localStorage.setItem(SK,bisu()?'0':'1')}catch(e){}toast(bisu()?'Suara notifikasi WhatsApp dimatikan':'Suara notifikasi WhatsApp aktif');if(!bisu())bunyi('pesan');gambar()};
-  ACT['wa-uji']=t=>bunyi(t.dataset.j);
+  ACT['wa-uji']=()=>{siapSuara();const o=bisu();try{localStorage.setItem(SK,'0')}catch(e){}bunyi('pesan');toast('Tes suara: 1) pesan masuk');setTimeout(()=>{bunyi('admin');toast('Tes suara: 2) perlu dijawab admin')},1600);setTimeout(()=>{bunyi('warning');toast('Tes suara: 3) WARNING',true);try{localStorage.setItem(SK,o?'1':'0')}catch(e){}},3400)};
   /* status member per kontak (untuk filter & tanda di daftar) */
   async function muatFlag(){try{const r=(await olRest('kontak_wa?select=wa_id,status_member,pantau,curiga,no_member,minta_grosir,mitra_id,nama_lengkap,panggilan,alamat,tanaman,jenis_pelanggan&or=(status_member.not.is.null,curiga.eq.true,minta_grosir.eq.true)&limit=2000'))||[];
     const f={};r.forEach(k=>f[k.wa_id]=k);W.flag=f;sinkronMember(r);const l=document.getElementById('wa-list');if(l)l.innerHTML=daftarHTML();const fl=document.getElementById('wa-filter');if(fl)fl.innerHTML=filterHTML()}catch(e){}}
@@ -13782,7 +13783,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
       const oleh=r.arah!=='keluar'?'':r.nomor_bisnis?(r.oleh?'ERP · '+r.oleh:'Admin (HP)'):'Asisten';
       return sep+`<div class="wa-b ${r.arah==='keluar'?'out':'in'}${oleh==='Asisten'?' bot':''}">${esc(isiPesan(r))}<small>${oleh?esc(oleh)+' · ':''}${esc(jamW(r.waktu).slice(-5))}${r.arah==='keluar'?' · '+esc(({sent:'terkirim',delivered:'sampai',read:'dibaca',failed:'gagal'})[r.status]||'terkirim'):''}</small></div>`}).join('');
     return `<div class="wa-hd"><span class="wa-av">${esc((nama||'?').charAt(0).toUpperCase())}</span><div><b>${tandaK(wa)}${esc(nama||fmtNo(wa))}</b><small>${chipSrc((ms[ms.length-1]||{}).sumber)} ${esc(fmtNo(wa))}</small></div><a class="btn sm" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" title="Buka di aplikasi WhatsApp">${ic('chat')}WhatsApp</a></div><div id="wa-kontak" class="wa-kt">${kontakHTML(wa)}</div>${psn}<div class="wa-th" id="wa-th">${isi}</div>
-    <div class="wa-ft"><textarea class="in" id="wa-txt" rows="2" placeholder="Tulis balasan… (Enter kirim, Shift+Enter baris baru)">${esc(W.draft[wa]||'')}</textarea><button class="btn pri" data-act="wa-kirim">Kirim</button><div class="small muted" style="grid-column:1/-1">Terkirim dari nomor toko 0812-6000-6124. Asisten otomatis menahan diri 1 menit setelah Anda membalas, lalu membantu lagi untuk pertanyaan yang bisa ia jawab.</div></div>`;
+    <div class="wa-ft"><textarea class="in" id="wa-txt" rows="2" placeholder="Tulis balasan… (Enter kirim, Shift+Enter baris baru)">${esc(W.draft[wa]||'')}</textarea><button class="btn pri" data-act="wa-kirim">Kirim</button><div class="small muted" style="grid-column:1/-1">Terkirim dari nomor toko 0812-6000-6124. Setelah Anda membalas, asisten menunggu 1 menit. Bila pelanggan chat lagi dan Anda belum membalas, asisten langsung menanggapi.</div></div>`;
   }
   /* ---- kontak pelanggan WhatsApp (tabel kontak_wa; dimuat hanya saat percakapan dibuka) ---- */
   const KLS={umum:'Umum',langganan:'Terdaftar',grosir:'Grosir/Retailer'};
@@ -13828,7 +13829,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     if(s)s.innerHTML=W.err?badge('bad',W.err):W.last?`Diperbarui ${esc(jamW(new Date(W.last).toISOString()))} · otomatis tiap 30 detik`:'Memuat…';
   }
   PAGES.wainbox=()=>({title:'Inbox WhatsApp',sub:'Pesan pelanggan ke WhatsApp Business 0812-6000-6124',
-    right:`<button class="btn" data-act="wa-bisu" style="background:#fff" title="Suara: lembut = pesan masuk · 3 bunyi = perlu admin · alarm = WARNING">${bisu()?'🔕 Suara mati':'🔔 Suara aktif'}</button><button class="btn" data-act="wa-muat" style="background:#fff">${ic('chat')}Muat ulang</button>`,
+    right:`<button class="btn" data-act="wa-bisu" style="background:#fff" title="Suara: lembut = pesan masuk · 3 bunyi = perlu admin · alarm = WARNING">${bisu()?'🔕 Suara mati':'🔔 Suara aktif'}</button><button class="btn" data-act="wa-uji" style="background:#fff">Tes suara</button><button class="btn" data-act="wa-muat" style="background:#fff">${ic('chat')}Muat ulang</button>`,
     html:`<div class="wa-wrap card"><div class="wa-left"><input class="in" id="wa-q" placeholder="Cari nama atau nomor…" value="${esc(W.q)}"><div class="wa-filter" id="wa-filter">${filterHTML()}</div><div class="wa-list" id="wa-list"></div><div class="small muted" id="wa-stat" style="padding:6px 2px"></div></div><div class="wa-right" id="wa-chat"></div></div>`,
     after:()=>{gambar();if(Date.now()-W.last>15000)muat(false);try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}});
   ACT['wa-buka']=t=>{W.sel=t.dataset.id;bacaSemua(W.sel);gambar();muatKontak(W.sel)};
