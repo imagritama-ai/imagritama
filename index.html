@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa7"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13534,7 +13534,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
     if(rec&&typeof rec.paid==='number'){paid=R0(rec.paid);sisa=R0(rec.sisa)}else{paid=R0(bayar);if(!paid&&doc.metode!=='Tempo')paid=totalR;paid=Math.min(paid,totalR);sisa=Math.max(0,totalR-paid)}
     return {doc,no:doc.no,tgl:doc.tgl,pay:{paid,sisa,lunas:sisa<=0},jam:doc.jam||doc.waktu||'',kasir:doc.kasir||ST().kasir||'Kasir',
       pelanggan:mitraNama(doc.mitra),items,bonus,lain,sub:R0(t.sub),dsc,
-      dscLabel:'Diskon total belanja'+(doc.diskon&&doc.diskon.tipe==='%'&&+doc.diskon.nilai>0?' ('+doc.diskon.nilai+'%)':''),
+      dscLabel:'Diskon total belanja',
       hp:R0(hp),hemat,normalTotal,persen:normalTotal>0?Math.round(hemat/normalTotal*1000)/10:0,total:R0(t.total),
       metode:doc.metode,diterima:+extra.diterima||0,kembali:Math.max(0,(+extra.diterima||0)-R0(t.total)),
       tempo:doc.jt?{jt:doc.jt}:null,
@@ -13568,7 +13568,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
       d.bonus.map(b=>`<div class="sv_li sv_bn"><div>🎁 ${E(b.nama)}<small>${E(b.promo)}</small></div><b>GRATIS</b></div>`).join('');
     const hem=adaH?`<div class="sv_hm"><div class="sv_a"><span>🎉 Anda Hemat</span><b>${d.hemat>0?rp(d.hemat):'Bonus'}</b></div>`+hr.map(x=>`<div class="sv_r"><span>${E(x[0])}<small>${E(x[2])}</small></span><b>${num(x[1])}</b></div>`).join('')+
       (d.bonus.length||d.lain.length?`<div class="sv_r"><span>Promo / program<small>${E(d.bonus.map(b=>num(b.qty)+' × '+b.nama).concat(d.lain).join(', '))}</small></span><b>Bonus</b></div>`:'')+
-      (d.hemat>0?`<div class="sv_z">Harga normal <s>${rp(d.normalTotal)}</s> → Anda bayar <b>${rp(d.total)}</b> (hemat ${String(d.persen).replace('.',',')}%)</div>`:'')+`</div>`:'';
+      (d.hemat>0?`<div class="sv_z">Harga normal <s>${rp(d.normalTotal)}</s> → Anda bayar <b>${rp(d.total)}</b></div>`:'')+`</div>`:'';
     const pay=`<div class="sv_sm"><div><span>Subtotal</span><span>${num(d.sub)}</span></div>${d.dsc>0?`<div><span>${E(d.dscLabel)}</span><span>-${num(d.dsc)}</span></div>`:''}<div class="sv_t"><span>Total</span><span>${rp(d.total)}</span></div>${payD(d)}</div>`;
     const qr=d.kode&&!d.preview?QRX.svg(tautan(d.no,d.kode),84,'#0a1a3c','#fff'):'';
     const s=ST();
@@ -13593,7 +13593,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
       d.bonus.map(b=>`<div class="sv_b">${E(b.nama)}</div><div class="sv_r"><span>${num(b.qty)} x GRATIS</span><span>0</span></div><div class="sv_sm">${E(b.promo)}</div>`).join('');
     const hem=(hr.length||d.bonus.length||d.lain.length)?`<div class="sv_hb"><div class="sv_ht">*** ANDA HEMAT ***</div><div class="sv_hr2">${d.hemat>0?rp(d.hemat):'BONUS'}</div>`+hr.map(x=>`<div class="sv_r"><span>${E(x[0])}</span><span>${num(x[1])}</span></div>`).join('')+
       d.bonus.concat(d.lain.map(x=>({nama:x,qty:'',x:1}))).map(b=>`<div class="sv_r"><span>Bonus: ${b.x?E(b.nama):num(b.qty)+' '+E(b.nama)}</span><span>GRATIS</span></div>`).join('')+
-      (d.hemat>0?`<div class="sv_sm sv_c" style="margin-top:2px">Normal ${num(d.normalTotal)} → Bayar ${num(d.total)} (hemat ${String(d.persen).replace('.',',')}%)</div>`:'')+`</div>`:'';
+      (d.hemat>0?`<div class="sv_sm sv_c" style="margin-top:2px">Normal ${num(d.normalTotal)} → Bayar ${num(d.total)}</div>`:'')+`</div>`:'';
     const qr=d.kode&&!d.preview?QRX.svg(tautan(d.no,d.kode),120,'#000','#fff'):'';
     return `<div class="svt"><div class="sv_c"><img src="${LOGO_M}" alt="IMAGRITAMA"><div class="sv_tp">TOKO PERTANIAN</div>${s.alamat?`<div class="sv_sm">${E(s.alamat)}</div>`:''}${s.telp?`<div class="sv_sm">WA/Telp ${E(s.telp)}</div>`:''}</div><hr>
 <div class="sv_r"><span>No</span><span class="sv_b">${E(d.no)}</span></div><div class="sv_r"><span>Tanggal</span><span>${E(fmtTgl(d.tgl))}${d.jam?' '+E(d.jam):''}</span></div><div class="sv_r"><span>Kasir</span><span>${E(d.kasir)}</span></div><div class="sv_r"><span>Pelanggan</span><span>${E(d.pelanggan)}</span></div><hr>
@@ -13609,7 +13609,7 @@ ${hem}<hr>${qr?`<div class="sv_c sv_sm">Pindai: periksa keaslian struk</div>${qr
     L.push('','Subtotal: '+rp(d.sub));if(d.dsc>0)L.push(d.dscLabel+': -'+rp(d.dsc));L.push((T?'*TOTAL: ':'TOTAL: ')+rp(d.total)+(T?'*':''));
     L.push('Status pembayaran: '+(d.pay.lunas?'LUNAS':'BELUM LUNAS')+' ('+d.metode+')','Dibayar: '+rp(d.pay.paid));
     if(!d.pay.lunas){L.push((T?'*Kurang / Piutang: ':'Kurang / Piutang: ')+rp(d.pay.sisa)+(T?'*':''));if(d.tempo&&d.tempo.jt)L.push('Jatuh tempo: '+fmtTgl(d.tempo.jt))}
-    const hr=hematRows(d);if(hr.length||d.bonus.length||d.lain.length){L.push('',(T?'🎉 *Anda hemat ':'Anda hemat ')+(d.hemat>0?rp(d.hemat):'bonus')+(T&&d.hemat>0?'*':''));hr.forEach(x=>L.push('  - '+x[0]+': '+rp(x[1])));d.bonus.forEach(b=>L.push('  - Bonus gratis: '+num(b.qty)+' '+b.nama));d.lain.forEach(x=>L.push('  - Bonus: '+x));if(d.hemat>0)L.push('  Harga normal '+rp(d.normalTotal)+' → bayar '+rp(d.total)+' (hemat '+String(d.persen).replace('.',',')+'%)')}
+    const hr=hematRows(d);if(hr.length||d.bonus.length||d.lain.length){L.push('',(T?'🎉 *Anda hemat ':'Anda hemat ')+(d.hemat>0?rp(d.hemat):'bonus')+(T&&d.hemat>0?'*':''));hr.forEach(x=>L.push('  - '+x[0]+': '+rp(x[1])));d.bonus.forEach(b=>L.push('  - Bonus gratis: '+num(b.qty)+' '+b.nama));d.lain.forEach(x=>L.push('  - Bonus: '+x));if(d.hemat>0)L.push('  Harga normal '+rp(d.normalTotal)+' → bayar '+rp(d.total))}
     if(d.kode&&!d.preview)L.push('','Periksa keaslian struk:',tautan(d.no,d.kode));
     L.push('',s.strukPesan||'Terima kasih sudah berbelanja · Selamat bertani!');return L.join('\n')}
   /* ---------- cetak ---------- */
