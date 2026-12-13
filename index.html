@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-web13"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13611,6 +13611,59 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   const TAHAP_WARNA={'Siap kirim':'ok','Siap diproses kasir':'ok','Menunggu pembayaran':'warn','Perlu sumber stok':'bad','Terkirim':'ok'};
   const tahapBadge=t=>t?(typeof badge==='function'?badge(TAHAP_WARNA[t]||'warn',t):'<b>'+esc(t)+'</b>'):'';
 
+  /* Pemrosesan bersama pesanan online (website, WhatsApp, nanti marketplace): cek stok, jual otomatis bila lunas & cukup, beri tahu admin bila kurang */
+  function prosesMasuk(baru,label){
+    const pakai={},jual=[],draf=[],tgs=[],KAN=label==='whatsapp'?'WhatsApp':'Website',ref=label==='whatsapp'?'WA ':'WEB ';
+    for(const b of baru){
+      const cek=webCekStok(b.cart,pakai);b.web.cek=cek;b.web.kanal=KAN;
+      const lunas=webLunas(b.web.status);
+      if(cek.ok&&lunas&&!(b.web.luar||[]).length&&b.cart.length){
+        const tgl=todayISO(),tot=calcTotals(b.cart,{tipe:b.dTipe,nilai:b.dNilai}).total;
+        const doc={no:noFor('Jual',tgl),jenis:'Jual',tgl,mitra:b.mitra||'CUS-0001',items:b.cart.map(c=>({sku:c.sku,qty:c.qty,harga:c.harga})),diskon:{tipe:b.dTipe,nilai:+b.dNilai||0},metode:b.metode,jt:null,
+          bayar:[{tgl,ket:'Pembayaran online '+KAN.toLowerCase()+' '+b.web.no,nilai:tot,metode:b.metode,ref:ref+b.web.no,verif:true}],kasir:KAN+' (otomatis)',webId:b.web.id,web:Object.assign({},b.web,{tahap:'Siap kirim'})};
+        S.docs.push(doc);jual.push(doc);
+      }else{
+        b.web.tahap=cek.ok?(lunas?'Siap diproses kasir':'Menunggu pembayaran'):'Perlu sumber stok';
+        draf.push(b);S.drafts.push(b);
+        if(!cek.ok){S.tugas=S.tugas||[];const t={id:uid(),mitra:b.mitra||'CUS-0001',tgl:todayISO(),judul:'Cari stok pesanan '+KAN+' '+b.web.no+': '+cek.kurang.map(k=>k.nama+' kurang '+num(k.butuh-k.ada)).join(', '),sumber:KAN,selesai:false,ref:b.id};S.tugas.unshift(t);tgs.push(t)}
+      }
+      b.cart.forEach(c=>{pakai[c.sku]=(pakai[c.sku]||0)+(+c.qty||0)});
+    }
+    jual.forEach(d=>AUD('Transaksi','Penjualan otomatis pesanan '+KAN+' '+d.web.no+' → '+d.no,d.no));
+    draf.forEach(d=>AUD(KAN,'Pesanan '+d.web.no+' masuk: '+d.web.tahap,d.id));
+    if(commit()===false){S.drafts=S.drafts.filter(d=>!draf.includes(d));S.docs=S.docs.filter(d=>!jual.includes(d));if(S.tugas)S.tugas=S.tugas.filter(t=>!tgs.includes(t));throw new Error('Data terkunci, pesanan belum bisa disimpan')}
+    const nK=draf.filter(d=>d.web.tahap==='Perlu sumber stok').length,nB=draf.filter(d=>d.web.tahap==='Menunggu pembayaran').length,nP=draf.length-nK-nB;
+    const ring=[jual.length?jual.length+' siap kirim (otomatis tercatat)':'',nP?nP+' siap diproses kasir':'',nB?nB+' menunggu pembayaran':'',nK?nK+' PERLU SUMBER STOK':''].filter(Boolean).join(' · ');
+    toast('Pesanan '+KAN+': '+ring+'. Buka Kasir › Draft.',nK>0);
+    webNotif(nK?'Pesanan '+KAN+' perlu sumber stok':'Pesanan '+KAN+' baru',ring);
+    try{if(ui.page==='pos'&&typeof rCart==='function')rCart()}catch(e){}
+    return {jual,draf};
+  }
+  /* Pesanan keranjang WhatsApp (dikirim pelanggan dari katalog) → disimpan webhook ke Supabase (pesanan_web, sumber whatsapp) → ditarik ke sini */
+  const skuKatalog=id=>{id=String(id||'');return skuOf(id)||(S.sku||[]).find(s=>s.pid===id)||(S.sku||[]).find(s=>s.barcode&&s.barcode===id)||null};
+  let waBusy=false;
+  async function waPesanan(manual){
+    if(waBusy||typeof ONLINE==='undefined'||!ONLINE||typeof olRest!=='function'||!sesi()||!bolehPsn()||sim())return 0;
+    waBusy=true;
+    try{
+      const rows=(await olRest('pesanan_web?sumber=eq.whatsapp&status=eq.Baru&order=waktu.asc&limit=50'))||[];
+      S.drafts=S.drafts||[];const ack=[],baru=[];
+      for(const r of rows){
+        const id='WA-'+r.no;
+        if(S.drafts.some(d=>d.id===id)||S.docs.some(d=>d.webId===r.no)){ack.push(r.no);continue}
+        const cart=[],luar=[];
+        (r.items||[]).forEach(it=>{const s=skuKatalog(it.sku);if(s&&+it.qty>0)cart.push({sku:s.sku,qty:+it.qty,harga:Math.round(+it.harga||+s.harga||0)});else luar.push((it.nama||it.sku||'?')+' x'+(it.qty||0))});
+        baru.push({id,tgl:fmtISO(new Date(r.waktu)),cart,dTipe:'Rp',dNilai:0,metode:'Transfer',mitra:'CUS-0001',
+          web:{id:r.no,no:r.no,nama:r.nama||'',telp:r.telp||'',alamat:r.alamat||'',metode:'WhatsApp',ongkir:0,total:Math.round(+r.total||0),status:'baru',catatan:r.catatan||'',luar,hadiah:[],hadiahRaw:[],paket:[]}});
+        ack.push(r.no);
+      }
+      if(baru.length)prosesMasuk(baru,'whatsapp');
+      if(ack.length)await olRest('pesanan_web?no=in.('+ack.map(x=>String(x).replace(/[^A-Za-z0-9-]/g,'')).join(',')+')',{method:'PATCH',body:JSON.stringify({status:'Masuk ERP',diproses_oleh:(OL.nama||OL.role||''),diproses_at:new Date().toISOString()})});
+      return baru.length;
+    }catch(e){if(manual)toast('Gagal mengambil pesanan WhatsApp: '+e.message,true);return -1}
+    finally{waBusy=false}
+  }
+
   async function webPesanan(manual){
     if(!webCfg()||!bolehPsn()||sim())return 0;
     try{
@@ -13627,32 +13680,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
           web:{id:o.id,no:String(o.no||o.id),nama:o.nama||'',telp:o.telp||'',alamat:o.alamat||'',metode:o.metode||'',ongkir:Math.round(+o.ongkir||0),total:Math.round(+o.total||0),status:o.status||'',catatan:o.catatan||'',luar,hadiah:hd,hadiahRaw:Array.isArray(o.hadiah)?o.hadiah:[],paket:Array.isArray(o.paket)?o.paket:[]}});
         ack.push(o.id);
       }
-      if(baru.length){
-        const pakai={},jual=[],draf=[],tgs=[];
-        for(const b of baru){
-          const cek=webCekStok(b.cart,pakai);b.web.cek=cek;
-          const lunas=webLunas(b.web.status);
-          if(cek.ok&&lunas&&!(b.web.luar||[]).length&&b.cart.length){
-            const tgl=todayISO(),tot=calcTotals(b.cart,{tipe:b.dTipe,nilai:b.dNilai}).total;
-            const doc={no:noFor('Jual',tgl),jenis:'Jual',tgl,mitra:b.mitra||'CUS-0001',items:b.cart.map(c=>({sku:c.sku,qty:c.qty,harga:c.harga})),diskon:{tipe:b.dTipe,nilai:+b.dNilai||0},metode:b.metode,jt:null,
-              bayar:[{tgl,ket:'Pembayaran online website '+b.web.no,nilai:tot,metode:b.metode,ref:'WEB '+b.web.no,verif:true}],kasir:'Website (otomatis)',webId:b.web.id,web:Object.assign({},b.web,{tahap:'Siap kirim'})};
-            S.docs.push(doc);jual.push(doc);
-          }else{
-            b.web.tahap=cek.ok?(lunas?'Siap diproses kasir':'Menunggu pembayaran'):'Perlu sumber stok';
-            draf.push(b);S.drafts.push(b);
-            if(!cek.ok){S.tugas=S.tugas||[];const t={id:uid(),mitra:b.mitra||'CUS-0001',tgl:todayISO(),judul:'Cari stok pesanan website '+b.web.no+': '+cek.kurang.map(k=>k.nama+' kurang '+num(k.butuh-k.ada)).join(', '),sumber:'Website',selesai:false,ref:b.id};S.tugas.unshift(t);tgs.push(t)}
-          }
-          b.cart.forEach(c=>{pakai[c.sku]=(pakai[c.sku]||0)+(+c.qty||0)});
-        }
-        jual.forEach(d=>AUD('Transaksi','Penjualan otomatis pesanan website '+d.web.no+' → '+d.no,d.no));
-        draf.forEach(d=>AUD('Website','Pesanan '+d.web.no+' masuk: '+d.web.tahap,d.id));
-        if(commit()===false){S.drafts=S.drafts.filter(d=>!draf.includes(d));S.docs=S.docs.filter(d=>!jual.includes(d));if(S.tugas)S.tugas=S.tugas.filter(t=>!tgs.includes(t));throw new Error('Data terkunci, pesanan belum bisa disimpan')}
-        const nK=draf.filter(d=>d.web.tahap==='Perlu sumber stok').length,nB=draf.filter(d=>d.web.tahap==='Menunggu pembayaran').length,nP=draf.length-nK-nB;
-        const ring=[jual.length?jual.length+' siap kirim (otomatis tercatat)':'',nP?nP+' siap diproses kasir':'',nB?nB+' menunggu pembayaran':'',nK?nK+' PERLU SUMBER STOK':''].filter(Boolean).join(' · ');
-        toast('Pesanan website: '+ring+'. Buka Kasir › Draft.',nK>0);
-        webNotif(nK?'Pesanan website perlu sumber stok':'Pesanan website baru',ring);
-        try{if(ui.page==='pos'&&typeof rCart==='function')rCart()}catch(e){}
-      }
+      if(baru.length)prosesMasuk(baru,'website');
       if(ack.length){try{await webPost('ack',{ids:ack})}catch(e){}}
       WEB.psn=new Date().toISOString();WEB.psnErr='';webRender();
       return baru.length;
@@ -13722,8 +13750,8 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   if(typeof commit==='function'){const _cm=commit;commit=function(){const r=_cm.apply(this,arguments);if(r!==false)webJadwal();return r}}
   setTimeout(()=>{webKirim(false);webPesanan(false)},8000);
   if(typeof olStart==='function'){const _os=olStart;olStart=async function(){await _os.apply(this,arguments);setTimeout(()=>{webKirim(false);webPesanan(false)},5000)}}
-  setInterval(()=>{if(document.visibilityState==='visible')webPesanan(false)},120000);
-  window.WEBINT={webKatalog,webKirim,webPesanan,webPost,WEB};
+  setInterval(()=>{if(document.visibilityState==='visible'){webPesanan(false);waPesanan(false)}},120000);setTimeout(()=>waPesanan(false),15000);
+  window.WEBINT={waPesanan,webKatalog,webKirim,webPesanan,webPost,WEB};
 })();
 
 /* ====== PROMO MASSAL TOKO ONLINE: pilih banyak produk, diskon % atau Rp (saling terhubung), kuota per produk ====== */
