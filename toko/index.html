@@ -304,7 +304,7 @@ async function load(){
     if(!r.ok)throw new Error(r.status);
     const rows=await r.json();
     P=rows.map(x=>{const k=kelompok(x.kategori),kv=String(x.kemasan||''),kms=KMS[kv]||(/^\d+$/.test(kv)?'':kv);
-      return {sku:x.sku,pid:x.pid,nama:x.nama,k,jenis:x.sub||x.kategori||'',kms,harga:+x.harga,promo:x.harga_promo_aktif!=null?+x.harga_promo_aktif:null,stok:+x.stok||0,foto:!!x.ada_foto,urut:+x.urut||0,form:formOf(x.nama),uk:ukGroup(x.nama)}});
+      return {sku:x.sku,pid:x.pid,nama:x.nama,k,jenis:x.sub||x.kategori||'',kms,harga:+x.harga,promo:x.harga_promo_aktif!=null?+x.harga_promo_aktif:null,stok:9999,/* strategi 13 Des: semua produk bisa dipesan; dipenuhi dari stok toko atau pemasok, dikirim paling lambat 3 hari kerja */foto:!!x.ada_foto,urut:+x.urut||0,form:formOf(x.nama),uk:ukGroup(x.nama)}});
     Object.keys(cart).forEach(s=>{if(!P.some(p=>p.sku===s))delete cart[s]});store.set('imt.cart',cart);
     setup();render();updCart();
   }catch(e){$('#grid').innerHTML='<div class="empty">Etalase belum bisa dimuat. Periksa koneksi internet lalu muat ulang halaman, atau tanya kami lewat WhatsApp.</div>'}
@@ -377,7 +377,7 @@ function thumb(p){const f=FOTO[p.pid];return f?`<img src="${f}" alt="">`:`<span 
 function drawCart(){
   $('#dTitle').textContent='Keranjang';const L=cartList();
   if(!L.length){$('#dBody').innerHTML='<div class="empty" style="margin-top:20px">Keranjang masih kosong.</div>';$('#dFoot').innerHTML='<button class="btn ghost" data-close>Lanjut belanja</button>';return}
-  $('#dBody').innerHTML=L.map(({p,q})=>`<div class="li"><span class="th">${thumb(p)}</span><div><div class="n">${esc(p.nama)}</div><div class="s">${esc(p.kms||p.jenis)} · ${rp(harga(p))}</div><div class="q"><button data-dec="${esc(p.sku)}" aria-label="Kurangi">−</button><span>${q}</span><button data-inc="${esc(p.sku)}" aria-label="Tambah">+</button></div></div><b>${rp(harga(p)*q)}</b></div>`).join('')+`<div class="tot"><span>Total sementara</span><b>${rp(cartTot())}</b></div><div class="info">Belum termasuk ongkos antar. Harga akhir, stok, dan cara bayar dikonfirmasi admin lewat WhatsApp.</div>`;
+  $('#dBody').innerHTML=L.map(({p,q})=>`<div class="li"><span class="th">${thumb(p)}</span><div><div class="n">${esc(p.nama)}</div><div class="s">${esc(p.kms||p.jenis)} · ${rp(harga(p))}</div><div class="q"><button data-dec="${esc(p.sku)}" aria-label="Kurangi">−</button><span>${q}</span><button data-inc="${esc(p.sku)}" aria-label="Tambah">+</button></div></div><b>${rp(harga(p)*q)}</b></div>`).join('')+`<div class="small" style="margin:10px 0 4px;padding:8px 12px;border-radius:10px;background:#eef6ff;border:1px solid #cfe0fb;color:#0b2559;font-weight:600">🚚 Diproses secepatnya, dikirim paling lambat 3 hari kerja.</div><div class="tot"><span>Total sementara</span><b>${rp(cartTot())}</b></div><div class="info">Belum termasuk ongkos antar. Harga akhir, stok, dan cara bayar dikonfirmasi admin lewat WhatsApp.</div>`;
   $('#dFoot').innerHTML='<button class="btn" data-go="form">Lanjut pesan</button><button class="btn ghost" data-close>Lanjut belanja</button>';
 }
 function drawForm(){
@@ -387,7 +387,7 @@ function drawForm(){
 <label class="fl">Pengambilan</label><div class="seg"><label><input type="radio" name="kr" value="Ambil di toko" ${f.kirim!=='Diantar'?'checked':''}> Ambil di toko</label><label><input type="radio" name="kr" value="Diantar" ${f.kirim==='Diantar'?'checked':''}> Diantar</label></div>
 <div id="alw" style="display:${f.kirim==='Diantar'?'block':'none'}"><label class="fl" for="fa">Alamat pengantaran</label><textarea class="in" id="fa" rows="2" maxlength="300">${esc(f.alamat||'')}</textarea></div>
 <label class="fl" for="fc">Catatan (opsional)</label><textarea class="in" id="fc" rows="2" maxlength="500" placeholder="Contoh: untuk lahan cabai 1/4 ha"></textarea>
-<div class="tot"><span>Total sementara</span><b>${rp(cartTot())}</b></div><div class="err" id="ferr"></div>`;
+<div class="small" style="margin:10px 0 4px;padding:8px 12px;border-radius:10px;background:#eef6ff;border:1px solid #cfe0fb;color:#0b2559;font-weight:600">🚚 Diproses secepatnya, dikirim paling lambat 3 hari kerja.</div><div class="tot"><span>Total sementara</span><b>${rp(cartTot())}</b></div><div class="err" id="ferr"></div>`;
   $('#dFoot').innerHTML='<button class="btn" id="kirim">Kirim pesanan</button><button class="btn ghost" data-go="cart">Kembali ke keranjang</button>';
 }
 function drawKonsul(){
