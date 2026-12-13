@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-kirim1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-libur1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13905,12 +13905,12 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   async function webKirim(paksa){
     if(!webCfg()||!bolehKirim()||sim())return false;
     if(WEB.busy)return false;
-    const items=webKatalog(),hadiah=typeof hadiahUntukWeb==='function'?hadiahUntukWeb():[],paket=typeof paketUntukWeb==='function'?paketUntukWeb():[],tutup=(S.settings&&Array.isArray(S.settings.tutup)?S.settings.tutup:[]).filter(d=>d>=todayISO()).sort(),h=hs(JSON.stringify(items)+JSON.stringify(hadiah)+JSON.stringify(paket)+JSON.stringify(tutup)+'|'+webCfg().url+'|'+webCfg().tok);
+    const items=webKatalog(),hadiah=typeof hadiahUntukWeb==='function'?hadiahUntukWeb():[],paket=typeof paketUntukWeb==='function'?paketUntukWeb():[],tutup=(S.settings&&Array.isArray(S.settings.tutup)?S.settings.tutup:[]).filter(d=>d>=todayISO()).sort(),h=hs(JSON.stringify(items)+JSON.stringify(hadiah)+JSON.stringify(paket)+JSON.stringify(tutup)+JSON.stringify(typeof liburAktifKirim==='function'?liburAktifKirim():[])+'|'+webCfg().url+'|'+webCfg().tok);
     let lama='';try{lama=localStorage.getItem(HK)||''}catch(e){}
     if(!paksa&&h===lama)return false;
     WEB.busy=true;webRender();
     try{
-      const j=await webPost('katalog',{items,hadiah,paket,tutup,kirimHari:3,ts:new Date().toISOString()});
+      const libur=typeof liburAktifKirim==='function'?liburAktifKirim():[];const j=await webPost('katalog',{items,hadiah,paket,tutup,libur,kirimHari:3,ts:new Date().toISOString()});
       WEB.hasil=j;WEB.err='';WEB.last=new Date().toISOString();try{localStorage.setItem(HK,h)}catch(e){}
       return true;
     }catch(e){WEB.err=e.message;return false}
@@ -14684,22 +14684,27 @@ ${o.gifts.length?`<div class="small" style="margin-top:6px"><b>Hadiah:</b> ${o.g
   ACT['stok-nilai']=()=>{lihat=!lihat;clearTimeout(tm);if(lihat)tm=setTimeout(()=>{lihat=false;segar()},20000);segar()};
 })();
 
-/* ====== HARI TOKO TUTUP & JANJI KIRIM (20261213-kirim1): toko buka setiap hari kecuali tanggal tutup yang ditandai pemilik.
-   "Diproses secepatnya, dikirim paling lambat 3 hari kerja" (hari kerja = hari toko buka). Tanggal tutup ikut dikirim ke website. ====== */
+/* ====== HARI TOKO TUTUP / LIBUR & JANJI KIRIM (20261213-libur1): toko buka setiap hari kecuali periode libur yang ditandai pemilik.
+   Libur = rentang tanggal + keterangan (mis. "Libur Hari Raya Idul Fitri"). "Diproses secepatnya, dikirim paling lambat 3 hari kerja" (hari kerja = hari toko buka).
+   Periode libur + tanggal tutup ikut dikirim ke website (pengumuman di website, Etalase, katalog WhatsApp). ====== */
 (function(){
   if(window.KIRIMJANJI)return;window.KIRIMJANJI=1;
-  const tutupL=()=>{if(!S.settings)S.settings={};if(!Array.isArray(S.settings.tutup))S.settings.tutup=[];return S.settings.tutup};
   const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  window.kirimPalingLambat=(dari)=>{const t=new Set(tutupL());const d=dari?new Date(dari+'T12:00:00'):new Date();let n=0;while(n<3){d.setDate(d.getDate()+1);if(!t.has(iso(d)))n++}return iso(d)};
+  const liburL=()=>{if(!S.settings)S.settings={};let L=S.settings.libur;if(!Array.isArray(L)){L=(Array.isArray(S.settings.tutup)?S.settings.tutup:[]).map(d=>({id:'LB-'+d,dari:d,sampai:d,ket:''}));S.settings.libur=L}return L};
+  const turunkan=()=>{const t=todayISO(),set=new Set();S.settings.libur=liburL().filter(x=>x&&x.sampai>=t).sort((a,b)=>a.dari.localeCompare(b.dari));S.settings.libur.forEach(x=>{const d=new Date(x.dari+'T12:00:00'),e=new Date(x.sampai+'T12:00:00');let g=0;while(d<=e&&g<400){set.add(iso(d));d.setDate(d.getDate()+1);g++}});S.settings.tutup=[...set].sort()};
+  window.liburAktifKirim=()=>{liburL();return S.settings.libur.filter(x=>x.sampai>=todayISO()).map(x=>({dari:x.dari,sampai:x.sampai,ket:String(x.ket||'').slice(0,120)}))};
+  window.kirimPalingLambat=(dari)=>{liburL();const t=new Set(S.settings.tutup||[]);const d=dari?new Date(dari+'T12:00:00'):new Date();let n=0,g=0;while(n<3&&g<400){d.setDate(d.getDate()+1);g++;if(!t.has(iso(d)))n++}return iso(d)};
   const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
   window.tglPanjang=s=>{const d=new Date(s+'T12:00:00');return HARI[d.getDay()]+', '+d.getDate()+' '+BLN[d.getMonth()]+' '+d.getFullYear()};
-  function kartu(){const L=tutupL().filter(d=>d>=todayISO()).sort();const adm=!(typeof OL!=='undefined'&&OL.sess)||OL.role==='admin';
-    return `<div class="card" style="margin-top:12px"><h3>Hari toko tutup & janji kirim</h3><p class="small muted">Toko dianggap buka setiap hari. Tandai tanggal tutup di sini; janji <b>"Diproses secepatnya, dikirim paling lambat 3 hari kerja"</b> di website & checkout otomatis melewati tanggal tutup. Pesanan hari ini: paling lambat <b>${esc(tglPanjang(kirimPalingLambat()))}</b>.</p>
-<div class="row" style="align-items:flex-end;margin-top:8px"><div class="field"><label class="lbl" for="ttp-tgl">Tanggal tutup</label><input class="in" id="ttp-tgl" type="date" min="${todayISO()}"></div>${adm?'<button class="btn pri" data-act="ttp-add">Tandai tutup</button>':'<span class="small muted">Hanya admin yang bisa mengubah.</span>'}</div>
-<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${L.length?L.map(d=>`<span class="badge" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#fff4e5;border:1px solid #f3c46b;color:#7a4b00;font-weight:600">${esc(tglPanjang(d))}${adm?` <button class="btn ghost sm" style="padding:0 6px;min-height:0;height:20px" data-act="ttp-del" data-d="${esc(d)}" aria-label="Hapus tanggal tutup ${esc(d)}">✕</button>`:''}</span>`).join(''):'<span class="small muted">Belum ada tanggal tutup — toko buka setiap hari.</span>'}</div></div>`}
+  const rentang=x=>{const a=new Date(x.dari+'T12:00:00'),b=new Date(x.sampai+'T12:00:00');if(x.dari===x.sampai)return tglPanjang(x.dari);return a.getMonth()===b.getMonth()&&a.getFullYear()===b.getFullYear()?a.getDate()+'–'+b.getDate()+' '+BLN[b.getMonth()]+' '+b.getFullYear():a.getDate()+' '+BLN[a.getMonth()]+' – '+b.getDate()+' '+BLN[b.getMonth()]+' '+b.getFullYear()};
+  function kartu(){turunkan();const L=S.settings.libur,adm=!(typeof OL!=='undefined'&&OL.sess)||OL.role==='admin',t=todayISO();
+    return `<div class="card" style="margin-top:12px"><h3>Libur toko & janji kirim</h3><p class="small muted">Toko dianggap buka setiap hari. Tambahkan periode libur beserta keterangannya; pengumuman tampil otomatis di website, Etalase & katalog WhatsApp (mulai 7 hari sebelum libur), dan janji <b>"Diproses secepatnya, dikirim paling lambat 3 hari kerja"</b> melewati hari libur. Pesanan hari ini: paling lambat <b>${esc(tglPanjang(kirimPalingLambat()))}</b>.</p>
+${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="field"><label class="lbl" for="lb-dari">Libur mulai</label><input class="in" id="lb-dari" type="date" min="${t}"></div><div class="field"><label class="lbl" for="lb-sampai">Sampai</label><input class="in" id="lb-sampai" type="date" min="${t}"></div><div class="field" style="flex:2;min-width:220px"><label class="lbl" for="lb-ket">Keterangan (tampil ke pelanggan)</label><input class="in" id="lb-ket" maxlength="120" placeholder="mis. Libur Hari Raya Idul Fitri 1448 H"></div><button class="btn pri" data-act="lb-add">Tambah libur</button></div>`:'<p class="small muted">Hanya admin yang bisa mengubah.</p>'}
+<div style="display:grid;gap:6px;margin-top:10px">${L.length?L.map(x=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:${x.dari<=t?'#fff1f0':'#fff8eb'};border:1px solid ${x.dari<=t?'#f5c2bd':'#f3d29b'}"><span aria-hidden="true">🗓️</span><div style="flex:1;min-width:0"><b>${esc(rentang(x))}</b>${x.dari<=t?' <span class="small" style="color:#c0392b;font-weight:700">· sedang libur</span>':''}<div class="small muted">${esc(x.ket||'Toko libur')}</div></div>${adm?`<button class="btn ghost sm" data-act="lb-del" data-id="${esc(x.id)}" aria-label="Hapus libur ${esc(rentang(x))}">Hapus</button>`:''}</div>`).join(''):'<span class="small muted">Belum ada jadwal libur — toko buka setiap hari.</span>'}</div></div>`}
   if(typeof PAGES!=='undefined'&&PAGES.pengaturan){const _p=PAGES.pengaturan;PAGES.pengaturan=function(){const r=_p.apply(this,arguments);if(r&&typeof r.html==='string')r.html+=kartu();return r}}
-  ACT['ttp-add']=()=>{const v=($('#ttp-tgl')||{}).value;if(!v)return toast('Pilih tanggal tutup dulu',true);if(v<todayISO())return toast('Tanggal sudah lewat',true);const L=tutupL();if(!L.includes(v))L.push(v);S.settings.tutup=L.filter(d=>d>=todayISO()).sort();try{AUD('Hari toko tutup','Tandai tutup '+v,'')}catch(e){}if(commit()!==false){refresh();toast('Toko ditandai tutup '+tglPanjang(v)+'. Janji kirim di website menyesuaikan otomatis.')}};
-  ACT['ttp-del']=t=>{const d=t.dataset.d;S.settings.tutup=tutupL().filter(x=>x!==d);try{AUD('Hari toko tutup','Hapus tanggal tutup '+d,'')}catch(e){}if(commit()!==false){refresh();toast('Tanggal tutup '+tglPanjang(d)+' dihapus')}};
+  ACT['lb-add']=()=>{const a=($('#lb-dari')||{}).value,b=($('#lb-sampai')||{}).value||a,k=(($('#lb-ket')||{}).value||'').trim();if(!a)return toast('Isi tanggal mulai libur',true);if(b<a)return toast('Tanggal selesai harus sama atau setelah tanggal mulai',true);if(b<todayISO())return toast('Tanggal sudah lewat',true);liburL().push({id:typeof uid==='function'?uid():'LB-'+Date.now(),dari:a,sampai:b,ket:k.slice(0,120)});turunkan();try{AUD('Libur toko','Tambah libur '+a+' s/d '+b+(k?' ('+k+')':''),'')}catch(e){}if(commit()!==false){refresh();toast('Libur '+rentang({dari:a,sampai:b})+' disimpan. Website, Etalase & katalog WhatsApp menyesuaikan otomatis.')}};
+  ACT['lb-del']=t=>{const x=liburL().find(v=>v.id===t.dataset.id);if(!x)return;if(!confirm('Hapus libur '+rentang(x)+'?'))return;S.settings.libur=liburL().filter(v=>v!==x);turunkan();try{AUD('Libur toko','Hapus libur '+x.dari+' s/d '+x.sampai,'')}catch(e){}if(commit()!==false){refresh();toast('Libur dihapus')}};
+  try{turunkan()}catch(e){}
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
