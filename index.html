@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa3"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261213-wa4"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13495,7 +13495,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
     const nama=(ms.find(r=>r.nama)||{}).nama||'';const ps=pesananOf(wa);
     const psn=ps.length?`<div class="wa-ord">${ic('cart')}<span>${ps.length} pesanan online dari nomor ini: ${ps.map(d=>esc(d.web.no)+' · '+esc(d.web.tahap||'')).join(', ')}</span><button class="btn sm" data-act="pos-drafts">Lihat pesanan</button></div>`:'';
     let tgl='';const isi=ms.map(r=>{const d=fmtTgl(fmtISO(new Date(r.waktu)));const sep=d!==tgl?`<div class="wa-sep"><span>${esc(d)}</span></div>`:'';tgl=d;
-      return sep+`<div class="wa-b ${r.arah==='keluar'?'out':'in'}">${esc(isiPesan(r))}<small>${esc(jamW(r.waktu).slice(-5))}${r.arah==='keluar'?' · '+esc(r.status||'terkirim'):''}</small></div>`}).join('');
+      return sep+`<div class="wa-b ${r.arah==='keluar'?'out':'in'}">${esc(isiPesan(r))}<small>${esc(jamW(r.waktu).slice(-5))}${r.arah==='keluar'?' · '+esc(({sent:'terkirim',delivered:'sampai',read:'dibaca',failed:'gagal'})[r.status]||'terkirim'):''}</small></div>`}).join('');
     return `<div class="wa-hd"><span class="wa-av">${esc((nama||'?').charAt(0).toUpperCase())}</span><div><b>${esc(nama||fmtNo(wa))}</b><small>${esc(fmtNo(wa))}</small></div><a class="btn sm pri" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">${ic('chat')}Balas di WhatsApp</a></div>${psn}<div class="wa-th" id="wa-th">${isi}</div>
     <div class="wa-ft small muted">Balasan dikirim dari aplikasi WhatsApp Business (gratis, nomor yang sama). Balasan Anda otomatis ikut tercatat di sini.</div>`;
   }
