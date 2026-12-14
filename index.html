@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261214-ai2"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261214-ai3"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -15013,7 +15013,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
       const r=await olRest('ai_setelan?kunci=eq.utama&select=nilai,updated_at,oleh');A.s=(r&&r[0]&&r[0].nilai)||{};A.s._u=r&&r[0]?r[0].updated_at:'';
       try{A.st=await fn({aksi:'status'})}catch(e){A.st={error:e.message}}
       const w=(await olRest('wa_pesan?select=id&arah=eq.keluar&waktu=gte.'+awalBulan()+'&wamid=not.like.lokal-*&wamid=not.like.web*&status=neq.dari-aplikasi&limit=20000'))||[];A.wa=w.length;
-    }catch(e){A.err=e.message}A.busy=false;if(ui.page==='aiset')gambar()}
+    }catch(e){A.err=e.message}A.busy=false;if((ui.page==='aiset'||(ui.page==='aicore'&&ui.ai&&ui.ai.tab==='aianggaran')))gambar()}
   const bar=(v,m)=>{const p=Math.min(100,m>0?v/m*100:0);return '<div class="ai-bar"><span style="width:'+p.toFixed(1)+'%;background:'+(p>=90?'#d93030':p>=70?'#e0a22a':'#2fa866')+'"></span></div>'};
   const opt=(v,L)=>L.map(x=>'<option value="'+x[0]+'"'+(v===x[0]?' selected':'')+'>'+x[1]+'</option>').join('');
   function html(){
@@ -15060,7 +15060,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   function gambar(){const el=document.getElementById('ai-isi');if(el)el.innerHTML=html()}
   function baca(){const S=JSON.parse(JSON.stringify(A.s||{}));document.querySelectorAll('[data-ai]').forEach(el=>{const k=el.dataset.ai;let v=el.type==='checkbox'?el.checked:el.type==='number'?(+el.value||0):el.value.trim();
       if(k.startsWith('saluran.')){S.saluran=S.saluran||{};S.saluran[k.slice(8)]=v}else S[k]=v});delete S._u;return S}
-  document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||el.dataset.ai!=='penyedia'||ui.page!=='aiset')return;const pr=PRE[el.value]||{};A.s=Object.assign(baca(),{penyedia:el.value,model:pr.model,harga_in:pr.i,harga_out:pr.o});gambar();toast('Penyedia diganti ke '+pr.n+' — periksa model & harga, lalu Simpan')});
+  document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||el.dataset.ai!=='penyedia'||!(ui.page==='aiset'||(ui.page==='aicore'&&ui.ai&&ui.ai.tab==='aianggaran')))return;const pr=PRE[el.value]||{};A.s=Object.assign(baca(),{penyedia:el.value,model:pr.model,harga_in:pr.i,harga_out:pr.o});gambar();toast('Penyedia diganti ke '+pr.n+' — periksa model & harga, lalu Simpan')});
   ACT['ai-muat']=()=>muat();
   ACT['ai-simpan']=async()=>{if(!admin())return;const S=baca();if(S.batas_bulan<0||S.batas_hari<0)return toast('Batas anggaran tidak valid',true);if(S.batas_hari>S.batas_bulan)S.batas_hari=S.batas_bulan;
     try{await olRest('ai_setelan?kunci=eq.utama',{method:'PATCH',body:JSON.stringify({nilai:S,updated_at:new Date().toISOString(),oleh:OL.nama||''})});toast('Pengaturan AI tersimpan (berlaku ±1 menit)');muat()}catch(e){toast('Gagal menyimpan: '+e.message,true)}};
@@ -15081,6 +15081,310 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   try{const i=NAV.findIndex(n=>n[0]==='wainbox');NAV.splice(i>=0?i+1:NAV.length,0,['aiset','AI & Anggaran','bot'])}catch(e){}
   try{if(typeof ROLE_PAGES!=='undefined'&&Array.isArray(ROLE_PAGES.manager)&&!ROLE_PAGES.manager.includes('aiset'))ROLE_PAGES.manager.push('aiset')}catch(e){}
 })();
+/* ====== AI & ANGGARAN DI DALAM OFFICE AI (20261214-ai3): kontribusi AI, per platform, mesin AI, kesimpulan, laporan ke email induk ====== */
+(function(){
+  if(window.AI2)return;window.AI2=1;
+  try{
+  const EMAIL='immitraagricompany@gmail.com',WIB=7*36e5,LS='imagritama.ai2';
+  const wd=ms=>new Date(ms+WIB).toISOString().slice(0,10),wh=ms=>new Date(ms+WIB).getUTCHours();
+  const hari0=()=>wd(Date.now());
+  const addD=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+  const dow=iso=>(new Date(iso+'T00:00:00Z').getUTCDay()+6)%7;
+  const t0=iso=>Date.parse(iso+'T00:00:00+07:00');
+  const nDays=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5)+1;
+  const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const fT=iso=>{const p=iso.split('-');return (+p[2])+' '+BLN[+p[1]-1]+' '+p[0]};
+  const adm=()=>String(OL&&OL.role||'')==='admin';
+  const E=x=>esc(String(x==null?'':x));
+  const pc=v=>v==null||!isFinite(v)?'–':(Math.round(v*10)/10+'').replace('.',',')+'%';
+  const nf=n=>Math.round(+n||0).toLocaleString('id-ID');
+  const rs=n=>{n=+n||0;const a=Math.abs(n);return a>=1e6?'Rp'+(Math.round(n/1e5)/10+'').replace('.',',')+' jt':a>=1e4?'Rp'+nf(n/1e3)+' rb':'Rp'+nf(n)};
+  const PRESET=[['hari','Hari ini'],['minggu','Minggu ini'],['bulan','Bulan ini'],['3bln','3 bulan'],['tahun','Tahun ini']];
+  function rentang(p,dr,sp){
+    const t=hari0(),y=+t.slice(0,4),m=+t.slice(5,7);
+    if(p==='hari')return [t,t];
+    if(p==='minggu'){const s=addD(t,-dow(t));return [s,addD(s,6)]}
+    if(p==='bulan')return [t.slice(0,7)+'-01',new Date(Date.UTC(y,m,0)).toISOString().slice(0,10)];
+    if(p==='3bln')return [new Date(Date.UTC(y,m-3,1)).toISOString().slice(0,10),new Date(Date.UTC(y,m,0)).toISOString().slice(0,10)];
+    if(p==='tahun')return [y+'-01-01',y+'-12-31'];
+    return [dr||t,sp||dr||t];
+  }
+  const Z={p:'minggu',dr:'',sp:'',cmp:true,d:null,busy:false,err:'',key:'',at:0,set:false,kal:false,mode:'auto'};
+  try{const o=JSON.parse(localStorage.getItem(LS)||'{}');if(o.p)Z.p=o.p;if(o.dr)Z.dr=o.dr;if(o.sp)Z.sp=o.sp;if(o.cmp===false)Z.cmp=false}catch(e){}
+  const simpan=()=>{try{localStorage.setItem(LS,JSON.stringify({p:Z.p,dr:Z.dr,sp:Z.sp,cmp:Z.cmp}))}catch(e){}};
+  const ENG=[['anthropic','Claude (Anthropic)','#d97757'],['openai','OpenAI','#10a37f'],['lain','Meta (Llama) / lainnya','#1877f2'],['deepseek','DeepSeek','#4d6bfe']];
+  const TOPIK=[['hama','Hama & penyakit',/hama|ulat|wereng|kutu|thrips|jamur|penyakit|busuk|layu|kuning|bercak|serang|gulma|rumput|keriting|trips/i],['dosis','Dosis & cara pakai',/dosis|takaran|campur|per tangki|tangki|semprot|aplikasi|cara pakai|aturan pakai|ml|gram/i],['stok','Stok & ketersediaan',/stok|stock|ready|tersedia|kosong|ada (nggak|gak|ga|tidak)/i],['harga','Harga & promo',/harga|berapa|diskon|promo|murah|grosir|nego/i],['kirim','Pengiriman',/kirim|ongkir|ekspedisi|antar|resi|alamat/i]];
+  async function paged(q){let out=[],off=0;for(let i=0;i<30;i++){const r=await olRest(q+'&limit=1000&offset='+off);if(!Array.isArray(r))break;out=out.concat(r);if(r.length<1000)break;off+=1000}return out}
+  async function fnStatus(){const tok=await olToken();const r=await fetch(SB_CFG.url+'/functions/v1/ai-core',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_CFG.key,Authorization:'Bearer '+tok},body:JSON.stringify({aksi:'status'})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||('kode '+r.status));return j}
+  const kls=r=>r.status==='perlu-admin'?'tim':(r.oleh||['dari-aplikasi','dari-erp','keputusan'].includes(r.status))?'manusia':r.status==='draf'?'draf':['bot','read','delivered','sent'].includes(r.status)?'ai':'lain';
+  const ch=r=>r.sumber==='web'?'web':'wa';
+  function netS(v){try{return typeof netSalesAmount==='function'?netSalesAmount(v):v}catch(e){return v}}
+  function rekam(st,set){
+    try{if(!adm()||OL.readonly||OL.sim||!st||!st.pakai)return;const p=st.pakai,t=hari0();
+      S.settings.aiRiwayat=S.settings.aiRiwayat||{};const R=S.settings.aiRiwayat;const x=R[t]||(R[t]={t:{rp:0,c:0},e:{}});
+      const dr=Math.max(0,(+p.hari||0)-x.t.rp),dc=Math.max(0,(+p.hariPanggilan||0)-x.t.c);if(!dr&&!dc)return;
+      const pv=(set&&set.penyedia)||'anthropic';const e=x.e[pv]||(x.e[pv]={rp:0,c:0,m:''});e.rp+=dr;e.c+=dc;e.m=(set&&set.model)||e.m;x.t.rp=+p.hari||0;x.t.c=+p.hariPanggilan||0;
+      const ks=Object.keys(R).sort();while(ks.length>400)delete R[ks.shift()];commit()}catch(e){}
+  }
+  async function muat(force){
+    const [dr,sp]=rentang(Z.p,Z.dr,Z.sp);const key=Z.p+'|'+dr+'|'+sp;
+    if(Z.busy){if(force)Z.pend=true;return}if(!force&&Z.key===key&&Date.now()-Z.at<12e4)return;
+    Z.busy=true;Z.err='';Z.key=key;
+    try{
+      const L=nDays(dr,sp),pd=addD(dr,-L),ps=addD(dr,-1);const from=addD(pd,-14);
+      const A=new Date(t0(from)).toISOString(),B=new Date(t0(addD(sp,1))).toISOString();
+      const [kel,mas,kon,pro,st,cfg]=await Promise.all([
+        paged('wa_pesan?select=waktu,wa_id,sumber,status,oleh:raw->>oleh&arah=eq.keluar&waktu=gte.'+A+'&waktu=lt.'+B+'&order=waktu.asc'),
+        paged('wa_pesan?select=waktu,wa_id,sumber,teks&arah=eq.masuk&waktu=gte.'+A+'&waktu=lt.'+B+'&order=waktu.asc'),
+        paged('kontak_wa?select=wa_id,pertama_chat,updated_at,mitra_id,tanaman,alamat,profil_ai,sumber&order=wa_id.asc'),
+        paged('prospek_web?select=sesi,tanaman,luas,nomor_wa,masalah,minat,pertama&order=sesi.asc'),
+        fnStatus().catch(e=>({error:e.message})),
+        olRest('ai_setelan?kunci=eq.utama&select=nilai').catch(()=>null)
+      ]);
+      const set=(cfg&&cfg[0]&&cfg[0].nilai)||(st&&st.setelan)||{};
+      rekam(st,set);
+      Z.d=hitung({dr,sp,pd,ps,kel,mas,kon,pro,st,set});Z.at=Date.now();
+    }catch(e){Z.err=e.message||String(e);Z.at=Date.now()}
+    Z.busy=false;if(Z.pend){Z.pend=false;Z.key='';return muat(true)}try{if(ui.page==='aicore'&&ui.ai.tab==='aianggaran'&&!Z.set)refresh()}catch(e){}
+  }
+  function hitung(o){
+    const {dr,sp,pd,ps,kel,mas,kon,pro,st,set}=o;
+    const inP=(d,a,b)=>d>=a&&d<=b;
+    const mk=()=>({msg:0,chat:new Set(),ai:0,tim:0,man:0,draf:0,baru:0,calon:0,omz:0,omzAI:0,ord:0,ordAI:0});
+    const per=(a,b)=>({wa:mk(),web:mk(),topik:{},jam:Array(24).fill(0),hari:{},tot:0,totAI:0,nDoc:0,sal:{}});
+    const P={now:per(),prev:per()};
+    const win=d=>inP(d,dr,sp)?P.now:inP(d,pd,ps)?P.prev:null;
+    const aiDates={};
+    kel.forEach(r=>{const ms=Date.parse(r.waktu),d=wd(ms),W=win(d),k=kls(r);
+      if(k==='ai'){(aiDates[r.wa_id]=aiDates[r.wa_id]||[]).push(d)}
+      if(!W)return;const c=W[ch(r)];c.chat.add(r.wa_id);
+      if(k==='ai')c.ai++;else if(k==='tim')c.tim++;else if(k==='manusia')c.man++;else if(k==='draf')c.draf++;
+      const h=W.hari[d]=W.hari[d]||{ai:0,tim:0,om:0,oa:0};if(k==='ai')h.ai++;else if(k==='tim')h.tim++});
+    mas.forEach(r=>{const ms=Date.parse(r.waktu),d=wd(ms),W=win(d);if(!W)return;const c=W[ch(r)];c.msg++;c.chat.add(r.wa_id);
+      if(W===P.now){W.jam[wh(ms)]++;const t=String(r.teks||'');let k='lain';for(const x of TOPIK){if(x[2].test(t)){k=x[0];break}}W.topik[k]=(W.topik[k]||0)+1}});
+    const kontakBy={};kon.forEach(k=>{kontakBy[k.wa_id]=k});
+    const mitraAI={};kon.forEach(k=>{if(k.mitra_id&&aiDates[k.wa_id])mitraAI[k.mitra_id]=(mitraAI[k.mitra_id]||[]).concat(aiDates[k.wa_id])});
+    kon.forEach(k=>{if(!k.pertama_chat)return;const d=wd(Date.parse(k.pertama_chat)),W=win(d);if(W)W[(k.sumber==='web')?'web':'wa'].baru++});
+    pro.forEach(r=>{if(!r.pertama)return;const d=wd(Date.parse(r.pertama)),W=win(d);if(W){W.web.calon++;if(r.nomor_wa)W.web.baru++}});
+    const dbk={profil:0,tanam:0,nKon:kon.length};
+    kon.forEach(k=>{if(k.tanaman||k.profil_ai)dbk.tanam++;if(k.updated_at&&(k.tanaman||k.alamat||k.profil_ai)&&inP(wd(Date.parse(k.updated_at)),dr,sp))dbk.profil++});
+    pro.forEach(r=>{if(r.tanaman&&r.pertama&&inP(wd(Date.parse(r.pertama)),dr,sp))dbk.profil++});
+    // omzet dari dokumen penjualan
+    const SALM={'WhatsApp Business':'wa','Website imagritama':'web','Shopee':'shopee','Tokopedia':'tokopedia','TikTok Shop':'tiktok','Offline Store':'off'};
+    (S.docs||[]).forEach(d=>{if(d.jenis!=='Jual'||d.status==='BATAL')return;const W=win(d.tgl);if(!W)return;
+      let tot=0;try{tot=netS(D.doc[d.no].total)}catch(e){tot=0}
+      const k=SALM[d.saluran]||'off';const ds=mitraAI[d.mitra]||[];const lo=addD(d.tgl,-14);
+      const ai=!!d.webId||ds.some(x=>x>=lo&&x<=d.tgl);
+      W.tot+=tot;W.nDoc++;const s=W.sal[k]=W.sal[k]||{omz:0,omzAI:0,ord:0,ordAI:0};s.omz+=tot;s.ord++;
+      const h=W.hari[d.tgl]=W.hari[d.tgl]||{ai:0,tim:0,om:0,oa:0};h.om+=tot;if(ai){W.totAI+=tot;s.omzAI+=tot;s.ordAI++;h.oa+=tot}});
+    // anggaran & biaya
+    const R=(S.settings&&S.settings.aiRiwayat)||{};const kR=Object.keys(R).sort();
+    const sumR=(a,b)=>{const r={rp:0,c:0,e:{}};kR.forEach(d=>{if(!inP(d,a,b))return;const x=R[d];Object.keys(x.e||{}).forEach(k=>{const e=r.e[k]=r.e[k]||{rp:0,c:0};e.rp+=x.e[k].rp||0;e.c+=x.e[k].c||0;r.rp+=x.e[k].rp||0;r.c+=x.e[k].c||0})});return r};
+    const cNow=sumR(dr,sp),cPrev=sumR(pd,ps);
+    const dayEng=d=>{const x=R[d];if(!x||!x.e)return null;let b=null,m=-1;Object.keys(x.e).forEach(k=>{const v=(x.e[k].c||0)*1e6+(x.e[k].rp||0);if(v>m){m=v;b=k}});return b};
+    const engMsg={};kel.forEach(r=>{const d=wd(Date.parse(r.waktu));if(!inP(d,dr,sp))return;const k=kls(r);if(k!=='ai'&&k!=='tim')return;const e=dayEng(d);if(!e)return;const x=engMsg[e]=engMsg[e]||{ai:0,tim:0};x[k]++});
+    const apr=(S.approval||[]).filter(a=>a.ts&&inP(wd(Date.parse(a.ts)),dr,sp));
+    return {dr,sp,pd,ps,P,dbk,cNow,cPrev,engMsg,st:st||{},set,firstR:kR[0]||'',apr,aprOk:apr.filter(a=>a.status==='Disetujui').length,nKon:kon.length,nPro:pro.length};
+  }
+  // ---------- ringkasan angka ----------
+  function ring(D0){
+    const {P}=D0,N=P.now,V=P.prev;const sum=(W,f)=>f(W.wa)+f(W.web);
+    const R={};
+    R.chat=sum(N,c=>c.chat.size);R.chatP=sum(V,c=>c.chat.size);
+    R.ai=sum(N,c=>c.ai);R.tim=sum(N,c=>c.tim);R.man=sum(N,c=>c.man);R.draf=sum(N,c=>c.draf);
+    R.tuntas=(R.ai+R.tim)>0?R.ai/(R.ai+R.tim)*100:null;
+    R.tuntasP=(sum(V,c=>c.ai)+sum(V,c=>c.tim))>0?sum(V,c=>c.ai)/(sum(V,c=>c.ai)+sum(V,c=>c.tim))*100:null;
+    R.baru=sum(N,c=>c.baru);R.baruP=sum(V,c=>c.baru);R.calon=N.web.calon;
+    R.tot=N.tot;R.totP=V.tot;R.omAI=N.totAI;R.omAIP=V.totAI;
+    R.kontribusi=R.tot>0?R.omAI/R.tot*100:null;
+    R.tumbuh=R.totP>0?(R.tot-R.totP)/R.totP*100:null;
+    R.naikAI=R.totP>0?(R.omAI-R.omAIP)/R.totP*100:null;
+    R.biaya=D0.cNow.rp;R.panggil=D0.cNow.c;R.biayaP=D0.cPrev.rp;
+    const pk=(D0.st&&D0.st.pakai)||{};if(!R.biaya&&D0.dr<=hari0()&&D0.sp>=hari0()){R.biaya=+pk.hari||0;R.panggil=+pk.hariPanggilan||0}
+    R.perJawab=R.panggil>0?R.biaya/R.panggil:null;
+    R.rasio=R.biaya>0&&R.omAI>0?R.omAI/R.biaya:null;
+    R.bulan=+pk.bulan||0;R.batasB=+(D0.set&&D0.set.batas_bulan)||0;
+    return R;
+  }
+  function insights(D0,R){
+    const L=[],N=D0.P.now;
+    const kan=[['WhatsApp',N.wa],['Website',N.web]].map(([n,c])=>({n,c,t:(c.ai+c.tim)>0?c.ai/(c.ai+c.tim)*100:null,v:c.ai+c.tim+c.man})).filter(x=>x.t!=null&&x.v>=3);
+    if(kan.length){kan.sort((a,b)=>b.t-a.t||b.v-a.v);const b=kan[0];L.push({t:'g',x:b.n+' paling efektif periode ini: '+pc(b.t)+' pertanyaan tuntas oleh AI ('+b.c.ai+' dijawab, '+b.c.tim+' diteruskan ke tim), '+b.c.baru+' pelanggan/calon baru.'})}
+    else L.push({t:'b',x:'Data percakapan periode ini belum cukup untuk membandingkan platform. Perbandingan muncul otomatis saat percakapan bertambah.'});
+    const jm=Math.max.apply(null,N.jam);if(jm>0){const h=N.jam.indexOf(jm);L.push({t:'p',x:'Pengunjung paling ramai bertanya sekitar jam '+String(h).padStart(2,'0')+'.00–'+String((h+1)%24).padStart(2,'0')+'.00 ('+jm+' pesan). Pastikan stok dan jawaban siap di jam itu.'})}
+    const tk=Object.entries(N.topik).sort((a,b)=>b[1]-a[1]);const tot=tk.reduce((s,x)=>s+x[1],0);
+    if(tot>0){const nm=k=>(TOPIK.find(x=>x[0]===k)||[0,'Lainnya'])[1];L.push({t:'o',x:'Kendala terbanyak pengunjung: '+tk.slice(0,3).filter(x=>x[0]!=='lain').map(x=>nm(x[0])+' ('+pc(x[1]/tot*100)+')').join(', ')+'. '+(R.tim>0?R.tim+' pertanyaan diteruskan ke tim — tambahkan jawabannya ke Pengetahuan agar AI bisa tuntas sendiri.':'Belum ada pertanyaan yang diteruskan ke tim.')})}
+    if(R.tot>0)L.push({t:'g',x:'Omzet yang dibantu AI '+rs(R.omAI)+' ('+pc(R.kontribusi)+' dari total '+rs(R.tot)+')'+(R.tumbuh!=null?'; omzet '+(R.tumbuh>=0?'naik ':'turun ')+pc(Math.abs(R.tumbuh))+' dibanding periode sebelumnya.':'.')});
+    else L.push({t:'b',x:'Belum ada penjualan tercatat di periode ini, jadi kontribusi AI terhadap omzet terisi otomatis begitu transaksi masuk.'});
+    if(R.batasB>0)L.push({t:R.bulan/R.batasB>=.7?'o':'g',x:'Biaya AI bulan ini '+rs(R.bulan)+' ('+pc(R.bulan/R.batasB*100)+' dari batas '+rs(R.batasB)+')'+(R.perJawab!=null?'; rata-rata '+rs(R.perJawab)+' per jawaban.':'.')});
+    if(D0.dbk.nKon>0){const pt=D0.dbk.tanam/D0.dbk.nKon*100;L.push({t:pt<50?'o':'g',x:pt.toFixed(0)+'% kontak WhatsApp sudah punya data tanaman/lahan'+(pt<50?' — minta AI menanyakan tanaman saat chat agar rekomendasi makin tepat.':'.')})}
+    L.push({t:'b',x:'Shopee, TikTok Shop, dan Tokopedia belum menyumbang data percakapan AI; kinerjanya otomatis tampil di tabel setelah terhubung.'});
+    return L;
+  }
+  function mesin(D0,R){
+    const rows=ENG.map(([k,n,w])=>{const key=(D0.st.kunci||{})[k],act=(D0.set.penyedia||'anthropic')===k;
+      const e=D0.cNow.e[k]||{rp:0,c:0},m=D0.engMsg[k]||{ai:0,tim:0};const tun=(m.ai+m.tim)>0?m.ai/(m.ai+m.tim)*100:null;const pj=e.c>0?e.rp/e.c:null;
+      return {k,n,w,key,act,c:e.c,rp:e.rp,pj,tun,msg:m.ai+m.tim}});
+    const ok=rows.filter(x=>x.msg>=10&&x.tun!=null);let best=null,note='';
+    if(ok.length>=2){const mn=Math.min.apply(null,ok.filter(x=>x.pj).map(x=>x.pj).concat([1e9]));ok.forEach(x=>x.skor=x.tun*.7+(x.pj&&mn<1e9?mn/x.pj*100*.3:15));best=ok.slice().sort((a,b)=>b.skor-a.skor)[0];note=best.n+' mesin terbaik periode ini (tuntas '+pc(best.tun)+(best.pj!=null?', '+rs(best.pj)+'/jawaban':'')+').'}
+    else if(ok.length===1){best=ok[0];note=ok[0].n+' satu-satunya mesin dengan data cukup (tuntas '+pc(ok[0].tun)+'). Pasang kunci mesin lain lalu pakai bergantian agar bisa dibandingkan.'}
+    else note='Belum ada mesin dengan data cukup (min. 10 jawaban). Skor muncul otomatis seiring pemakaian.';
+    return {rows,best,note};
+  }
+  // ---------- tampilan ----------
+  const GAYA=`<style>
+  .a2{display:flex;flex-direction:column;gap:8px;min-width:0}.a2 *{box-sizing:border-box}.a2 .c{background:#fff;border:1px solid #e6eaf1;border-radius:12px;padding:9px 12px;min-width:0}
+  .a2 h4{margin:0 0 6px;font-size:13px;color:#0f2a5c;display:flex;align-items:center;gap:6px}.a2 h4:before{content:"";width:9px;height:9px;border-radius:3px;background:var(--c,#1f5fd6)}.a2 h4 small{margin-left:auto;font-weight:400;color:#6b7686;font-size:11px}
+  .a2 .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:relative}.a2 .seg{display:flex;background:#fff;border:1px solid #e6eaf1;border-radius:9px;overflow:hidden;flex-wrap:wrap}.a2 .seg button{border:0;background:none;padding:5px 10px;font-size:12px;color:#47536a;cursor:pointer;font-family:inherit}.a2 .seg .on{background:linear-gradient(90deg,#1f5fd6,#5b8def);color:#fff}
+  .a2 .chip{padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:600;background:#e6f6ee;color:#16774a}.a2 .chip.m{background:#eef1f6;color:#47536a}.a2 .chip.w{background:#fff3df;color:#9a6700}
+  .a2 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.a2 .k{position:relative;overflow:hidden;padding-left:15px}.a2 .k:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+  .a2 .k small{display:block;color:#6b7686;font-size:11.5px;padding-right:30px}.a2 .k b{display:block;font-size:19px;color:var(--c);line-height:1.25}.a2 .k em{font-style:normal;font-size:11.5px;color:#6b7686}.a2 .k em.u{color:#16a35a}.a2 .k em.d{color:#d6336c}
+  .a2 .k>i{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:13px;background:var(--cs)}
+  .a2 .g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:8px}.a2 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:8px}
+  .a2 .rw{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid #f0f2f7;font-size:12.3px}.a2 .rw:last-child{border:0}.a2 .rw span{color:#6b7686}
+  .a2 .hb{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px}.a2 .hb span{width:118px;color:#47536a;flex:none}.a2 .hb div{flex:1;height:8px;background:#edf0f5;border-radius:9px;overflow:hidden}.a2 .hb i{display:block;height:100%}.a2 .hb b{width:42px;text-align:right}
+  .a2 .tw{overflow-x:auto}.a2 table{width:100%;border-collapse:collapse;font-size:12px}.a2 th{text-align:right;color:#6b7686;font-weight:500;padding:3px 5px;background:#f4f7fc;white-space:nowrap}.a2 td{text-align:right;padding:4px 5px;border-bottom:1px solid #f0f2f7;white-space:nowrap}.a2 th:first-child,.a2 td:first-child{text-align:left}.a2 tr.of td{color:#9aa4b5;background:#fafbfd}
+  .a2 .pl{font-size:10.5px;padding:1px 7px;border-radius:99px;background:#eef1f6;color:#6b7686}.a2 .pl.g{background:#d9f3e4;color:#16774a}.a2 .pl.o{background:#fff0d6;color:#9a6700}
+  .a2 .dt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+  .a2 .in{border-left:3px solid #1f5fd6;background:#f1f6ff;border-radius:6px;padding:4px 8px;font-size:12px;margin-bottom:4px;line-height:1.35}.a2 .in.g{border-color:#2fa866;background:#eefaf3}.a2 .in.o{border-color:#e0a22a;background:#fff6e8}.a2 .in.p{border-color:#7c4dff;background:#f5f0ff}
+  .a2 .lg{display:flex;gap:10px;font-size:11px;color:#6b7686;margin-top:2px;flex-wrap:wrap}.a2 .lg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+  .a2 .pr{background:linear-gradient(90deg,#fff8e6,#fff);border:1px solid #f3d998;border-radius:10px;padding:5px 11px;font-size:11.5px;color:#5b4a14}
+  .a2 .bt{border:1px solid #e6eaf1;background:#fff;border-radius:9px;padding:5px 11px;font-size:12px;color:#33405a;cursor:pointer;font-family:inherit}.a2 .bt.p{background:#1f5fd6;color:#fff;border-color:#1f5fd6}.a2 .bt[disabled]{opacity:.5;cursor:not-allowed}
+  .a2 .kal{position:absolute;top:34px;left:0;z-index:20;background:#fff;border:1px solid #e6eaf1;border-radius:12px;box-shadow:0 8px 24px #0f2a5c22;padding:10px 12px;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.a2 .kal label{font-size:11px;color:#6b7686;display:flex;flex-direction:column;gap:2px}
+  .a2-gear{border:0;background:#e8f0fe;color:#1f5fd6;width:32px;height:32px;border-radius:9px;font-size:17px;cursor:pointer;line-height:1}.a2-gear:hover{background:#d6e4fc}
+  .a2 .ld{padding:30px;text-align:center;color:#6b7686}
+  </style>`;
+  const KP=[['#1f5fd6','#e4eeff','💰'],['#2fa866','#e3f6ec','📈'],['#7c4dff','#efe8ff','💬'],['#e0832a','#fff0e0','👥'],['#d6336c','#ffe6ef','🧾'],['#0b9aa8','#dff5f7','⚖']];
+  const kpi=(i,l,v,s,cl)=>{const c=KP[i];return `<div class="c k" style="--c:${c[0]};--cs:${c[1]}"><i>${c[2]}</i><small>${l}</small><b>${v}</b><em class="${cl||''}">${s}</em></div>`};
+  const delta=(a,b,suf)=>b>0&&a!=null?{t:(a>=b?'▲ ':'▼ ')+pc(Math.abs((a-b)/b*100))+(suf||''),c:a>=b?'u':'d'}:{t:suf?'':'periode lalu belum ada data',c:''};
+  function bucket(d,L){if(L<=31)return d;if(L<=120)return addD(d,-dow(d));return d.slice(0,7)}
+  function grafik(D0,R,mode){
+    const [dr,sp]=[D0.dr,D0.sp],L=nDays(dr,sp),H=D0.P.now.hari;const B={},ks=[];
+    for(let i=0;i<L;i++){const k=bucket(addD(dr,i),L);if(!B[k]){B[k]={om:0,oa:0,ai:0,tim:0};ks.push(k)}}
+    Object.keys(H).forEach(d=>{const k=bucket(d,L);if(!B[k])return;B[k].om+=H[d].om;B[k].oa+=H[d].oa;B[k].ai+=H[d].ai;B[k].tim+=H[d].tim});
+    const om=mode==='omzet',W=520,Hh=92,n=ks.length,bw=Math.max(3,Math.min(46,(W-20)/n-3));
+    const mx=Math.max(1,...ks.map(k=>om?B[k].om:B[k].ai+B[k].tim));let s='';
+    ks.forEach((k,i)=>{const x=10+i*((W-20)/n)+((W-20)/n-bw)/2;const v1=om?B[k].om:B[k].ai+B[k].tim,v2=om?B[k].oa:B[k].ai;
+      const h1=v1/mx*(Hh-6),h2=v2/mx*(Hh-6);
+      s+=`<rect x="${x.toFixed(1)}" y="${(Hh-h1).toFixed(1)}" width="${bw.toFixed(1)}" height="${h1.toFixed(1)}" fill="${om?'#cfe0fb':'#f5c26b'}" rx="2"><title>${E(k)}</title></rect><rect x="${x.toFixed(1)}" y="${(Hh-h2).toFixed(1)}" width="${bw.toFixed(1)}" height="${h2.toFixed(1)}" fill="${om?'#7c4dff':'#2fa866'}" rx="2"/>`});
+    const lg=om?'<span><i style="background:#cfe0fb"></i>Total omzet</span><span><i style="background:#7c4dff"></i>Dibantu AI</span>':'<span><i style="background:#2fa866"></i>Dijawab AI</span><span><i style="background:#f5c26b"></i>Diteruskan ke tim</span>';
+    return `<svg viewBox="0 0 ${W} ${Hh+14}" preserveAspectRatio="none" style="width:100%;height:104px;display:block">${s}<text x="10" y="${Hh+11}" font-size="9" fill="#6b7686">${E(fT(ks[0].length===7?ks[0]+'-01':ks[0]))}</text><text x="${W-10}" y="${Hh+11}" font-size="9" fill="#6b7686" text-anchor="end">${E(fT(sp))}</text></svg><div class="lg">${lg}<span style="margin-left:auto">maks ${om?rs(mx):nf(mx)+' jawaban'}</span></div>`;
+  }
+  function tabel(D0){
+    const N=D0.P.now,V=D0.P.prev;
+    const row=(nm,wr,c,s,conn,wk)=>{
+      if(!conn)return `<tr class="of"><td><span class="dt" style="background:${wr}"></span>${nm}</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td><span class="pl">Belum terhubung</span></td></tr>`;
+      const tun=c&&(c.ai+c.tim)>0?c.ai/(c.ai+c.tim)*100:null;
+      return `<tr><td><span class="dt" style="background:${wr}"></span><b>${nm}</b>${wk?' <span title="Kontribusi terbaik">⭐</span>':''}</td><td>${c?nf(c.chat.size):'–'}</td><td>${tun==null?'–':pc(tun)}</td><td>${c?nf(c.baru):'–'}</td><td>${nf(s.ord)}</td><td>${s.omzAI>0?rs(s.omzAI):'–'}</td><td>${s.omz>0?pc(s.omzAI/s.omz*100):'–'}</td><td><span class="pl g">Terhubung</span></td></tr>`};
+    const S0=k=>N.sal[k]||{omz:0,omzAI:0,ord:0,ordAI:0};
+    const sc=(c,s)=>c.ai*2+c.baru*3+s.ordAI*5+c.chat.size*.2;
+    const w1=sc(N.wa,S0('wa')),w2=sc(N.web,S0('web'));const win=(w1===0&&w2===0)?'':w1>=w2?'wa':'web';
+    const wa=row('WhatsApp App / API','#25d366',N.wa,S0('wa'),true,win==='wa'),web=row('Website imagritama','#1f5fd6',N.web,S0('web'),true,win==='web');
+    const mp=[['Shopee','#ee4d2d','shopee'],['TikTok Shop','#111','tiktok'],['Tokopedia','#03ac0e','tokopedia']].map(([n,c,k])=>{const s=S0(k);return s.ord>0?row(n,c,null,s,true,false):row(n,c,null,s,false,false)}).join('');
+    return `<div class="tw"><table><tr><th>Platform</th><th>Percakapan</th><th>Tuntas AI</th><th>Pelanggan baru</th><th>Pesanan</th><th>Omzet dibantu AI</th><th>% omzet platform</th><th>Status</th></tr>${wa}${web}${mp}</table></div>`;
+  }
+  function tabelMesin(D0,M){
+    const t=M.rows.map(x=>{const st=x.act?(x.key?'<span class="pl g">Aktif</span>':'<span class="pl o">Aktif · kunci belum</span>'):x.key?'<span class="pl">Siap</span>':'<span class="pl">Kunci belum dipasang</span>';
+      return `<tr${x.key||x.act?'':' class="of"'}><td><span class="dt" style="background:${x.w}"></span><b>${E(x.n)}</b>${M.best&&M.best.k===x.k?' <span title="Performa terbaik">⭐</span>':''}</td><td>${st}</td><td>${x.c?nf(x.c):'–'}</td><td>${x.tun==null?'–':pc(x.tun)}</td><td>${x.pj!=null?rs(x.pj):'–'}</td></tr>`}).join('');
+    const ap=D0.apr.length,ok=D0.aprOk;
+    const cr=`<tr><td><span class="dt" style="background:#0f2a5c"></span><b>Otak AI CORE (Agen Office AI)</b></td><td><span class="pl g">Aktif · aturan lokal</span></td><td>${ap?nf(ap)+' usulan':'–'}</td><td>${ap?pc(ok/ap*100)+' disetujui':'–'}</td><td>Rp0</td></tr>`;
+    return `<div class="tw"><table><tr><th>Mesin AI</th><th>Status</th><th>Jawaban</th><th>Tuntas</th><th>Biaya/jawaban</th></tr>${t}${cr}</table></div>`;
+  }
+  function tampil(){
+    if(Z.set){let o={html:'<div class="c">Pengaturan tidak tersedia.</div>'};try{o=PA0()}catch(e){}return `${GAYA}<div class="a2"><div class="bar"><button class="bt" data-act="ai2-back">← Kembali ke ringkasan</button><span class="chip m">Pengaturan AI &amp; Anggaran</span></div>${o.html}</div>`}
+    const [dr,sp]=rentang(Z.p,Z.dr,Z.sp);
+    const seg=PRESET.map(x=>`<button class="${Z.p===x[0]?'on':''}" data-act="ai2-p" data-p="${x[0]}">${x[1]}${x[0]==='minggu'?' (Sen–Min)':''}</button>`).join('')+`<button class="${Z.p==='kustom'?'on':''}" data-act="ai2-kal" title="Pilih tanggal sendiri">📅 Pilih tanggal</button>`;
+    const kal=Z.kal?`<div class="kal"><label>Dari tanggal<input class="in" style="padding:4px 6px;border:1px solid #d9e0ec;border-radius:7px" type="date" id="ai2-dr" value="${Z.dr||dr}"></label><label>Sampai tanggal<input class="in" style="padding:4px 6px;border:1px solid #d9e0ec;border-radius:7px" type="date" id="ai2-sp" value="${Z.sp||sp}"></label><button class="bt p" data-act="ai2-ok">Terapkan</button></div>`:'';
+    const D0=Z.d;const st=(D0&&D0.st)||{};const aktif=D0&&D0.set&&D0.set.aktif!==false;
+    const chip=D0?(st.error?`<span class="chip w">Status AI: ${E(st.error)}</span>`:`<span class="chip">${aktif?'● AI aktif':'● AI dimatikan'}</span><span class="chip m">${E(((D0.set||{}).model)||'-')}</span>`):'';
+    const bar=`<div class="bar"><div class="seg">${seg}</div>${kal}<span style="font-size:12px;color:#47536a"><b>${E(fT(dr))}${dr!==sp?' – '+E(fT(sp)):''}</b></span><label style="font-size:11.5px;color:#47536a;display:flex;gap:4px;align-items:center"><input type="checkbox" data-act="ai2-cmp" ${Z.cmp?'checked':''}>bandingkan periode sebelumnya</label>${chip}<span style="margin-left:auto;display:flex;gap:6px"><button class="bt" data-act="ai2-muat" title="Muat ulang data">↻</button><button class="bt p" data-act="ai2-mail" ${adm()?'':'disabled title="Hanya admin"'}>✉ Email laporan ke induk</button></span></div>`;
+    if(!D0)return `${GAYA}<div class="a2">${bar}<div class="c ld">${Z.err?'Gagal memuat: '+E(Z.err)+' <button class="bt" data-act="ai2-muat">Coba lagi</button>':'Memuat data AI…'}</div></div>`;
+    const R=ring(D0),N=D0.P.now,M=mesin(D0,R),ins=insights(D0,R);
+    const cm=Z.cmp;const dl=(a,b,u)=>cm?delta(a,b,u):{t:'',c:''};
+    const d1=dl(R.omAI,R.omAIP);const d2=R.tumbuh==null?{t:R.tot>0?'periode lalu belum ada data':'belum ada penjualan',c:''}:{t:(R.tumbuh>=0?'▲ ':'▼ ')+pc(Math.abs(R.tumbuh))+' vs periode lalu',c:R.tumbuh>=0?'u':'d'};
+    const d3=R.tuntasP!=null&&R.tuntas!=null&&cm?{t:(R.tuntas>=R.tuntasP?'▲ ':'▼ ')+pc(Math.abs(R.tuntas-R.tuntasP))+' poin',c:R.tuntas>=R.tuntasP?'u':'d'}:{t:R.tim+' diteruskan ke tim',c:''};
+    const d4=cm?delta(R.baru,R.baruP):{t:'',c:''};
+    const mode=Z.mode==='auto'?(R.tot>0?'omzet':'aktivitas'):Z.mode;
+    const topik=Object.entries(N.topik).sort((a,b)=>b[1]-a[1]);const ttot=topik.reduce((s,x)=>s+x[1],0);
+    const tn=k=>(TOPIK.find(x=>x[0]===k)||[0,'Lainnya'])[1];
+    const kons=`<div class="hb"><span>Tuntas oleh AI</span><div><i style="width:${R.tuntas||0}%;background:#2fa866"></i></div><b>${pc(R.tuntas)}</b></div><div class="hb"><span>Diteruskan ke tim</span><div><i style="width:${(R.ai+R.tim)>0?R.tim/(R.ai+R.tim)*100:0}%;background:#e0a22a"></i></div><b>${(R.ai+R.tim)>0?pc(R.tim/(R.ai+R.tim)*100):'–'}</b></div><div class="hb"><span>Dibalas manusia</span><div><i style="width:${(R.ai+R.tim+R.man)>0?R.man/(R.ai+R.tim+R.man)*100:0}%;background:#7c4dff"></i></div><b>${nf(R.man)}</b></div>`+(ttot>0?`<div style="font-size:11px;color:#6b7686;margin-top:3px">Kendala terbanyak: ${topik.slice(0,4).map(x=>E(tn(x[0]))+' '+pc(x[1]/ttot*100)).join(' · ')}</div>`:'<div style="font-size:11px;color:#6b7686;margin-top:3px">Belum ada pertanyaan pengunjung di periode ini.</div>');
+    const db=`<div class="rw"><span>Pelanggan baru tercatat</span><b>${nf(R.baru)}</b></div><div class="rw"><span>Calon pelanggan (prospek web)</span><b>${nf(R.calon)}</b></div><div class="rw"><span>Profil tanaman/lahan dilengkapi</span><b>${nf(D0.dbk.profil)}</b></div><div class="rw"><span>Usulan AI disetujui (data &amp; pengetahuan)</span><b>${nf(D0.aprOk)}</b></div><div class="rw"><span>Pertanyaan belum punya jawaban</span><b>${nf(R.tim)}</b></div>`;
+    const terbaik=(()=>{const a=N.wa,b=N.web;const f=(x,y,fn)=>{const u=fn(x),v=fn(y);return u===0&&v===0?'–':u>=v?'WhatsApp':'Website'};
+      const tn2=c=>(c.ai+c.tim)>0?c.ai/(c.ai+c.tim):0;return `<div class="rw"><span>Pelanggan baru terbanyak</span><b>${f(a,b,c=>c.baru)}</b></div><div class="rw"><span>Jawaban tuntas tertinggi</span><b>${f(a,b,tn2)}</b></div><div class="rw"><span>Percakapan terbanyak</span><b>${f(a,b,c=>c.chat.size)}</b></div>`})();
+    const idx=ins.slice(0,4).map(x=>`<div class="in ${x.t==='b'?'':x.t}">${E(x.x)}</div>`).join('')+(ins.length>4?`<button class="bt" style="padding:2px 9px;font-size:11px" data-act="ai2-semua">Lihat semua kesimpulan (${ins.length})</button>`:'');
+    const mn=`<div style="font-size:11.5px;margin-top:4px;color:#33405a">⭐ ${E(M.note)}</div>`;
+    const pakai=(R.batasB>0)?`<div style="height:5px;background:#edf0f5;border-radius:9px;overflow:hidden;margin-top:3px"><i style="display:block;height:100%;width:${Math.min(100,R.bulan/R.batasB*100).toFixed(1)}%;background:${R.bulan/R.batasB>=.9?'#d93030':R.bulan/R.batasB>=.7?'#e0a22a':'#2fa866'}"></i></div>`:'';
+    return `${GAYA}<div class="a2">${bar}
+    <div class="kp">${kpi(0,'Omzet dibantu AI',R.tot>0||R.omAI>0?rs(R.omAI):'–',R.kontribusi!=null?pc(R.kontribusi)+' dari total omzet':(R.tot>0?'0% dari total omzet':'belum ada penjualan'),'')}
+    ${kpi(1,'Pertumbuhan omzet',R.tumbuh==null?'–':(R.tumbuh>=0?'+':'−')+pc(Math.abs(R.tumbuh)),R.naikAI!=null&&cm?'dari AI: '+(R.naikAI>=0?'+':'−')+pc(Math.abs(R.naikAI))+' poin':d2.t,d2.c)}
+    ${kpi(2,'Konsultasi tuntas oleh AI',pc(R.tuntas),d3.t,d3.c)}
+    ${kpi(3,'Pelanggan baru',nf(R.baru),d4.t||(R.calon+' calon pelanggan'),d4.c)}
+    ${kpi(4,'Biaya AI periode ini',rs(R.biaya),(R.perJawab!=null?rs(R.perJawab)+'/jawaban · ':'')+(D0.firstR&&D0.firstR>dr?'tercatat sejak '+fT(D0.firstR):'bulan ini '+rs(R.bulan))+pakai,'')}
+    ${kpi(5,'Omzet ÷ biaya AI',R.rasio!=null?'± '+nf(R.rasio)+'×':'–','perkiraan, '+nf(R.panggil)+' jawaban AI','')}</div>
+    <div class="g3">
+      <div class="c" style="--c:#1f5fd6;background:linear-gradient(180deg,#f3f8ff,#fff)"><h4>${mode==='omzet'?'Tren omzet: total vs dibantu AI':'Tren aktivitas AI'}<small><a href="#" data-act="ai2-mode" style="color:#1f5fd6">${mode==='omzet'?'lihat aktivitas':'lihat omzet'}</a></small></h4>${grafik(D0,R,mode)}</div>
+      <div class="c" style="--c:#7c4dff;background:linear-gradient(180deg,#faf5ff,#fff)"><h4>Konsultasi pengunjung<small>${nf(R.chat)} percakapan</small></h4>${kons}</div>
+      <div class="c" style="--c:#e0832a;background:linear-gradient(180deg,#fff8ee,#fff)"><h4>Kontribusi Terhadap Database</h4>${db}</div></div>
+    <div class="c" style="--c:#0b9aa8"><h4>Kinerja per platform<small>⭐ kontribusi terbaik · marketplace terisi otomatis setelah terhubung</small></h4>${tabel(D0)}</div>
+    <div class="g2">
+      <div class="c" style="--c:#d97757"><h4>Mesin AI &amp; Otak AI CORE<small>terbaik: ${M.best?E(M.best.n):'belum cukup data'}</small></h4>${tabelMesin(D0,M)}${mn}</div>
+      <div class="c" style="--c:#2fa866;background:linear-gradient(180deg,#f2fbf6,#fff)"><h4>Kesimpulan &amp; kunci perbaikan AI</h4>${terbaik}<div style="margin-top:5px">${idx}</div></div></div>
+    <div class="pr">🔒 Laporan hanya dikirim manual oleh admin ke <b>${EMAIL}</b> (alamat dikunci, tanpa data nama/nomor pelanggan). Tidak ada pengiriman otomatis.</div></div>`;
+  }
+  // ---------- laporan email ----------
+  function teksLaporan(D0,R,M,ins){
+    const N=D0.P.now,L=[];const per=fT(D0.dr)+(D0.dr!==D0.sp?' - '+fT(D0.sp):'');
+    L.push('LAPORAN AI & ANGGARAN - IMAGRITAMA','Periode: '+per,'');
+    L.push('RINGKASAN','- Omzet dibantu AI: '+rs(R.omAI)+(R.kontribusi!=null?' ('+pc(R.kontribusi)+' dari total omzet '+rs(R.tot)+')':''));
+    L.push('- Pertumbuhan omzet vs periode lalu: '+(R.tumbuh==null?'belum ada pembanding':(R.tumbuh>=0?'+':'-')+pc(Math.abs(R.tumbuh))));
+    L.push('- Konsultasi tuntas oleh AI: '+pc(R.tuntas)+' ('+R.ai+' dijawab AI, '+R.tim+' diteruskan ke tim)');
+    L.push('- Pelanggan baru: '+R.baru+'; calon pelanggan: '+R.calon);
+    L.push('- Biaya AI: '+rs(R.biaya)+' ('+R.panggil+' jawaban'+(R.perJawab!=null?', '+rs(R.perJawab)+'/jawaban':'')+'); bulan ini '+rs(R.bulan)+' dari batas '+rs(R.batasB),'');
+    const wrow=(n,c,s)=>'- '+n+': '+c.chat.size+' percakapan, tuntas AI '+((c.ai+c.tim)>0?pc(c.ai/(c.ai+c.tim)*100):'-')+', pelanggan baru '+c.baru+', pesanan '+s.ord+', omzet dibantu AI '+rs(s.omzAI);
+    L.push('PER PLATFORM',wrow('WhatsApp',N.wa,N.sal.wa||{ord:0,omzAI:0}),wrow('Website',N.web,N.sal.web||{ord:0,omzAI:0}),'- Shopee/TikTok Shop/Tokopedia: belum terhubung (kecuali ada penjualan tercatat)','');
+    L.push('MESIN AI',...M.rows.filter(x=>x.key||x.act).map(x=>'- '+x.n+(x.act?' (aktif)':'')+': '+x.c+' jawaban, tuntas '+(x.tun==null?'-':pc(x.tun))+', biaya '+(x.rp?rs(x.rp):'Rp0')),'- '+M.note,'');
+    L.push('KESIMPULAN',...ins.map(x=>'- '+x.x));
+    return L.join('\n');
+  }
+  // ---------- aksi ----------
+  ACT['ai2-p']=t=>{Z.p=t.dataset.p;Z.kal=false;simpan();Z.d=null;muat(true);refresh(false)};
+  ACT['ai2-kal']=()=>{Z.kal=!Z.kal;refresh(false)};
+  ACT['ai2-ok']=()=>{const a=(document.getElementById('ai2-dr')||{}).value,b=(document.getElementById('ai2-sp')||{}).value;if(!a||!b)return toast('Isi kedua tanggal',true);if(a>b)return toast('Tanggal awal tidak boleh setelah tanggal akhir',true);Z.p='kustom';Z.dr=a;Z.sp=b;Z.kal=false;simpan();Z.d=null;muat(true);refresh(false)};
+  ACT['ai2-cmp']=()=>{Z.cmp=!Z.cmp;simpan();refresh(false)};
+  ACT['ai2-mode']=()=>{const R=Z.d?ring(Z.d):null;const cur=Z.mode==='auto'?(R&&R.tot>0?'omzet':'aktivitas'):Z.mode;Z.mode=cur==='omzet'?'aktivitas':'omzet';refresh(false)};
+  ACT['ai2-muat']=()=>{muat(true);refresh(false)};
+  ACT['ai2-set']=()=>{Z.set=true;refresh(false)};
+  ACT['ai2-back']=()=>{Z.set=false;Z.key='';refresh(false)};
+  ACT['ai2-semua']=()=>{if(!Z.d)return;const R=ring(Z.d);openModal('Kesimpulan & kunci perbaikan AI','<div class="a2" style="gap:4px">'+GAYA+insights(Z.d,R).map(x=>`<div class="in ${x.t==='b'?'':x.t}">${E(x.x)}</div>`).join('')+'</div>','<button class="btn" data-act="close">Tutup</button>')};
+  ACT['ai2-mail']=()=>{
+    if(!adm())return toast('Hanya admin yang dapat menyiapkan laporan',true);if(!Z.d)return toast('Data belum siap',true);
+    const R=ring(Z.d),M=mesin(Z.d,R),tx=teksLaporan(Z.d,R,M,insights(Z.d,R));window.__ai2Tx=tx;
+    openModal('Laporan untuk email induk',`<div class="a2" style="gap:6px">${GAYA}<div class="pr">Kepada: <b>${EMAIL}</b> (dikunci). Isi laporan hanya angka ringkas, tanpa nama atau nomor pelanggan. Email dibuka di aplikasi email Anda; <b>Anda yang menekan Kirim</b>.</div><textarea readonly style="width:100%;height:260px;font:12px/1.4 monospace;border:1px solid #d9e0ec;border-radius:8px;padding:8px">${E(tx)}</textarea></div>`,`<button class="btn" data-act="ai2-salin">Salin teks</button><button class="btn pri" data-act="ai2-buka">Buka email</button><button class="btn" data-act="close">Batal</button>`)};
+  ACT['ai2-salin']=()=>{try{copyText(window.__ai2Tx||'');toast('Teks laporan disalin')}catch(e){toast('Gagal menyalin',true)}};
+  ACT['ai2-buka']=()=>{const tx=window.__ai2Tx||'';const per=Z.d?fT(Z.d.dr)+(Z.d.dr!==Z.d.sp?' - '+fT(Z.d.sp):''):'';try{AUD('Laporan AI','Disiapkan ke email induk, periode '+per,'');commit()}catch(e){}
+    location.href='mailto:'+EMAIL+'?subject='+encodeURIComponent('Laporan AI & Anggaran IMAGRITAMA - '+per)+'&body='+encodeURIComponent(tx.slice(0,1800))};
+  // ---------- pasang ke Office AI ----------
+  const PA0=PAGES.aiset;
+  try{ if(typeof _aiHTML!=='undefined')_aiHTML.aianggaran=tampil; }catch(e){}
+  const pa=PAGES.aicore;
+  PAGES.aicore=()=>{
+    try{_aiHTML.aianggaran=tampil}catch(e){}
+    const r=pa();
+    try{
+      const on=ui.ai.tab==='aianggaran';
+      const i=r.html.indexOf('class="tabs"');const j=r.html.indexOf('</div>',i);
+      if(i>=0&&j>i)r.html=r.html.slice(0,j)+`<button class="tab ${on?'on':''}" role="tab" data-act="ai-tab" data-t="aianggaran">${ic('bot')} AI &amp; Anggaran</button>`+r.html.slice(j);
+      if(on){r.right=(r.right||'')+'<button class="a2-gear" data-act="ai2-set" title="Pengaturan AI &amp; Anggaran" aria-label="Pengaturan">⚙</button>';
+        r.after=()=>{if(Z.set){try{const o=PA0();if(o&&o.after)o.after()}catch(e){}}else muat(false)}}
+    }catch(e){}
+    return r;
+  };
+  PAGES.aiset=()=>{try{const rl=String(OL&&OL.role||'');const ok=rl==='admin'||(typeof ROLE_PAGES!=='undefined'&&Array.isArray(ROLE_PAGES[rl])&&ROLE_PAGES[rl].includes('aicore'));if(!ok)return PA0();ui.ai.tab='aianggaran';Z.set=false;setTimeout(()=>{location.hash='#aicore'},0);return PAGES.aicore()}catch(e){return PA0()}};
+  try{const i=NAV.findIndex(n=>n[0]==='aiset');if(i>=0)NAV.splice(i,1)}catch(e){}
+  window.AI2API={Z,ring,hitung,mesin,insights,rentang,tampil,teksLaporan};
+  }catch(e){window.AI2_ERR=String(e&&e.message||e)}
+})();
+
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
 
 
