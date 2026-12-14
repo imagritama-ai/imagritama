@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261214-ai3"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261214-ai4"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -15383,6 +15383,49 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   try{const i=NAV.findIndex(n=>n[0]==='aiset');if(i>=0)NAV.splice(i,1)}catch(e){}
   window.AI2API={Z,ring,hitung,mesin,insights,rentang,tampil,teksLaporan};
   }catch(e){window.AI2_ERR=String(e&&e.message||e)}
+})();
+
+/* ====== AI & ANGGARAN: total biaya (AI + WhatsApp Business API) 20261214-ai4 ====== */
+(function(){
+  if(window.AI3||!window.AI2API)return;window.AI3=1;
+  try{
+  const X=window.AI2API,Z=X.Z;let ed=false;
+  const nf=n=>Math.round(+n||0).toLocaleString('id-ID');
+  const rs=n=>{n=+n||0;const a=Math.abs(n);return a>=1e6?'Rp'+(Math.round(n/1e5)/10+'').replace('.',',')+' jt':'Rp'+nf(n)};
+  const adm=()=>String(OL&&OL.role||'')==='admin';
+  const DEF={tarif:356.65,gratis:1000,tetap:0};const cfg=()=>Object.assign({},DEF,(S.settings&&S.settings.waBiaya)||{});
+  function hit(){
+    const D0=Z.d;if(!D0)return null;const R=X.ring(D0),N=D0.P.now,c=cfg();
+    const hari=Math.round((Date.parse(D0.sp+'T00:00:00Z')-Date.parse(D0.dr+'T00:00:00Z'))/864e5)+1;
+    const pesan=N.wa.ai+N.wa.man;               // pesan WhatsApp keluar yang benar-benar terkirim (AI + manusia)
+    const bebas=(+c.gratis||0)*hari/30;const bayar=Math.max(0,pesan-bebas);const wa=bayar*(+c.tarif||0)+(+c.tetap||0)*hari/30;
+    const tot=R.biaya+wa;
+    return {R,N,c,hari,pesan,bayar,wa,tot,ai:R.biaya};
+  }
+  function kartu(){
+    const h=hit();if(!h)return '';
+    const baru=h.R.baru,omz=h.R.omAI;const ubah=!!(S.settings&&S.settings.waBiaya);
+    const chip=(l,v,cl)=>`<div style="flex:1;min-width:130px;border-left:4px solid ${cl};background:#fff;border-radius:8px;padding:4px 9px"><small style="color:#6b7686;font-size:11px;display:block">${l}</small><b style="color:${cl};font-size:15px">${v}</b></div>`;
+    const form=ed&&adm()?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:6px"><label style="font-size:11px;color:#6b7686;display:flex;flex-direction:column">Tarif per pesan WhatsApp keluar (Rp)<input id="ai3-tarif" type="number" min="0" step="1" value="${+h.c.tarif||0}" style="width:150px;padding:4px 6px;border:1px solid #d9e0ec;border-radius:7px"></label><label style="font-size:11px;color:#6b7686;display:flex;flex-direction:column">Pesan gratis per bulan<input id="ai3-gratis" type="number" min="0" step="1" value="${+h.c.gratis||0}" style="width:110px;padding:4px 6px;border:1px solid #d9e0ec;border-radius:7px"></label><label style="font-size:11px;color:#6b7686;display:flex;flex-direction:column">Biaya tetap per bulan (Rp)<input id="ai3-tetap" type="number" min="0" step="1000" value="${+h.c.tetap||0}" style="width:150px;padding:4px 6px;border:1px solid #d9e0ec;border-radius:7px"></label><button class="bt p" data-act="ai3-save">Simpan</button><button class="bt" data-act="ai3-edit">Batal</button><span style="font-size:11px;color:#6b7686;flex-basis:100%">Tarif balasan (service) Indonesia Rp356,65 per pesan terkirim, 1.000 pertama tiap bulan gratis (rate card Meta 1 Okt 2026). Pesan template pemasaran (Rp586,33) belum dihitung karena sistem belum mengirimnya. Ubah hanya jika tagihan Anda berbeda.</span></div>`:'';
+    return `<div class="c" id="ai3" style="--c:#d6336c;background:linear-gradient(90deg,#fff5f8,#fff)"><h4>Total biaya keseluruhan<small>${ubah?'perkiraan · tarif diubah manual':'perkiraan · tarif resmi Meta (Indonesia, per 1 Okt 2026)'} ${adm()?'· <a href="#" data-act="ai3-edit" style="color:#1f5fd6">ubah tarif</a>':''}</small></h4><div style="display:flex;gap:8px;flex-wrap:wrap">${chip('Total biaya periode',rs(h.tot),'#d6336c')}${chip('Biaya AI (token)',rs(h.ai),'#d97757')}${chip('WhatsApp API ('+nf(h.pesan)+' pesan, '+nf(h.bayar)+' berbayar)',rs(h.wa),'#25d366')}${chip('Per pelanggan baru',baru>0?rs(h.tot/baru):'–','#e0832a')}${chip('Omzet dibantu AI ÷ total biaya',omz>0&&h.tot>0?'± '+nf(omz/h.tot)+'×':'–','#0b9aa8')}</div>${form}</div>`;
+  }
+  function pasang(){
+    const a=document.querySelector('.a2 .kp');if(!a)return;const old=document.getElementById('ai3');if(old)old.remove();
+    const h=kartu();if(h)a.insertAdjacentHTML('afterend',h);
+  }
+  ACT['ai3-edit']=()=>{ed=!ed;pasang()};
+  ACT['ai3-save']=()=>{
+    if(!adm()||OL.readonly||OL.sim)return toast('Hanya admin yang dapat mengubah',true);
+    const g=Math.max(0,+(document.getElementById('ai3-gratis')||{}).value||0),t=Math.max(0,+(document.getElementById('ai3-tarif')||{}).value||0),f=Math.max(0,+(document.getElementById('ai3-tetap')||{}).value||0);
+    S.settings.waBiaya={tarif:t,gratis:g,tetap:f};try{AUD('Biaya WhatsApp API','tarif '+t+'/pesan, tetap '+f+'/bulan','')}catch(e){}commit();ed=false;pasang();toast('Tarif WhatsApp disimpan')};
+  const mail0=ACT['ai2-mail'];
+  ACT['ai2-mail']=function(){mail0.apply(this,arguments);try{const h=hit();if(!h||!window.__ai2Tx)return;
+    const x='\n\nTOTAL BIAYA KESELURUHAN (perkiraan)\n- Biaya AI: '+rs(h.ai)+'\n- WhatsApp API: '+rs(h.wa)+' ('+h.pesan+' pesan terkirim, '+Math.round(h.bayar)+' berbayar)\n- Total: '+rs(h.tot);
+    window.__ai2Tx+=x;const ta=document.querySelector('#ov textarea');if(ta)ta.value=window.__ai2Tx}catch(e){}};
+  const pa=PAGES.aicore;
+  PAGES.aicore=()=>{const r=pa();try{if(ui.ai.tab==='aianggaran'&&!Z.set){const a=r.after;r.after=()=>{if(a)a();pasang()}}}catch(e){}return r};
+  // data selesai dimuat -> render ulang memanggil after() lagi, jadi kartu selalu mengikuti
+  }catch(e){window.AI3_ERR=String(e&&e.message||e)}
 })();
 
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
