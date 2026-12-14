@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261214-ai6"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261214-ai7"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -15486,6 +15486,23 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   PAGES.aicore=()=>{const r=pa();try{if(ui.ai.tab==='aianggaran'&&!Z.set){const a=r.after;r.after=()=>{if(a)a();pasang()}}}catch(e){}return r};
   window.AI4API={putusan};
   }catch(e){window.AI4_ERR=String(e&&e.message||e)}
+})();
+/* ====== OFFICE AI: tab ringkas berikon (hemat ruang layar) 20261214-ai7 ====== */
+(function(){
+  if(window.AI5)return;window.AI5=1;
+  try{
+  const CSS='<style id="ai5css">#view .tabs{flex-wrap:nowrap!important;overflow-x:auto;gap:4px!important;padding:2px 2px 4px!important;scrollbar-width:thin}#view .tabs>[data-act=ai-tab]{display:inline-flex;align-items:center;gap:6px;padding:7px 11px!important;min-width:0;flex:0 0 auto;position:relative;font-size:13px;white-space:nowrap}#view .tabs>[data-act=ai-tab] .tl{display:none}#view .tabs>[data-act=ai-tab].on .tl{display:inline}#view .tabs>[data-act=ai-tab] .bd{position:absolute;top:-3px;right:-3px;min-width:15px;height:15px;border-radius:99px;background:#e0832a;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 3px;line-height:1}</style>';
+  const un=s=>s.replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+  const pa=PAGES.aicore;
+  PAGES.aicore=()=>{const r=pa();try{
+    if(r&&typeof r.html==='string'&&r.html.indexOf('data-act="ai-tab"')>=0){
+      r.html=r.html.replace(/<button class="tab ([^"]*)" role="tab" data-act="ai-tab" data-t="([^"]+)">(<svg[\s\S]*?<\/svg>)\s*([\s\S]*?)<\/button>/g,(m,c,t,svg,lab)=>{
+        const nm=un(lab),n=(nm.match(/\((\d+)\)\s*$/)||[])[1],base=nm.replace(/\s*\(\d+\)\s*$/,'');
+        const b2=base.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+        return '<button class="tab '+c+'" role="tab" data-act="ai-tab" data-t="'+t+'" title="'+b2+(n?' ('+n+')':'')+'" aria-label="'+b2+'">'+svg+'<span class="tl">'+b2+'</span>'+(n?'<span class="bd">'+n+'</span>':'')+'</button>'});
+      if(r.html.indexOf('id="ai5css"')<0)r.html=CSS+r.html;
+    }}catch(e){}return r};
+  }catch(e){window.AI5_ERR=String(e&&e.message||e)}
 })();
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
 
