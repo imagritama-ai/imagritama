@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261214-ai5"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261214-ai6"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -15436,6 +15436,57 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   }catch(e){window.AI3_ERR=String(e&&e.message||e)}
 })();
 
+/* ====== AI & ANGGARAN: kotak putusan (menguntungkan / impas / belum terbukti / merugikan) 20261214-ai6 ====== */
+(function(){
+  if(window.AI4||!window.AI2API)return;window.AI4=1;
+  try{
+  const X=window.AI2API,Z=X.Z;
+  const nf=n=>Math.round(+n||0).toLocaleString('id-ID');
+  const rs=n=>{n=+n||0;const a=Math.abs(n);return a>=1e6?'Rp'+(Math.round(n/1e5)/10+'').replace('.',',')+' jt':'Rp'+nf(n)};
+  const pc=v=>v==null||!isFinite(v)?'–':(Math.round(v*10)/10+'').replace('.',',')+'%';
+  const DEF={tarif:356.65,gratis:1000,tetap:0,mdPct:0.7,mdFix:0,supabase:0,domain:0,lain:0};
+  function biaya(D0,R){
+    const c=Object.assign({},DEF,(S.settings&&S.settings.waBiaya)||{}),N=D0.P.now;
+    const hari=Math.round((Date.parse(D0.sp+'T00:00:00Z')-Date.parse(D0.dr+'T00:00:00Z'))/864e5)+1,pr=hari/30;
+    const pesan=N.wa.ai+N.wa.man,bayar=Math.max(0,pesan-(+c.gratis||0)*pr);
+    const wa=bayar*(+c.tarif||0)+(+c.tetap||0)*pr,sw=N.sal.web||{omz:0,ord:0};
+    const md=sw.omz*(+c.mdPct||0)/100+sw.ord*(+c.mdFix||0),infra=((+c.supabase||0)+(+c.domain||0)+(+c.lain||0))*pr;
+    return {ai:R.biaya,tot:R.biaya+wa+md+infra};
+  }
+  function putusan(){
+    const D0=Z.d;if(!D0)return null;const R=X.ring(D0),B=biaya(D0,R);
+    const aktif=R.ai+R.tim,pakai=R.bulan,batas=R.batasB;
+    const rasio=R.omAI>0&&B.tot>0?R.omAI/B.tot:null;
+    const info=[];
+    if(aktif>0)info.push(nf(R.ai)+' dari '+nf(aktif)+' pertanyaan tuntas oleh AI ('+pc(R.tuntas)+')');
+    info.push('total biaya '+rs(B.tot));
+    if(R.baru>0)info.push(nf(R.baru)+' pelanggan/calon baru');
+    let k,jud,ket,cl,bg,ik;
+    if(R.omAI>0&&rasio!=null){
+      const r=Math.round(rasio*10)/10;
+      if(rasio>=5){k='untung';jud='AI menguntungkan';cl='#16a35a';bg='#eefaf3';ik='✅';ket='Omzet yang dibantu AI '+rs(R.omAI)+' ≈ '+r+'× total biaya '+rs(B.tot)+'. Sebagai pedoman, ≥5× umumnya sudah menutup biaya setelah modal barang.'}
+      else if(rasio>=2){k='impas';jud='AI impas / tipis';cl='#d98a00';bg='#fff6e0';ik='⚖️';ket='Omzet dibantu AI '+rs(R.omAI)+' ≈ '+r+'× total biaya '+rs(B.tot)+'. Masih tipis setelah modal barang; naikkan tingkat tuntas atau tekan biaya.'}
+      else{k='rugi';jud='AI belum menutup biayanya';cl='#d6336c';bg='#ffeef3';ik='⚠️';ket='Omzet dibantu AI hanya '+rs(R.omAI)+' (≈ '+r+'×) dibanding total biaya '+rs(B.tot)+'. Pertimbangkan membatasi AI di saluran yang belum menghasilkan.'}
+    }else if(aktif>=10&&R.tuntas!=null&&R.tuntas<40){
+      k='rugi';jud='AI belum efektif melayani';cl='#d6336c';bg='#ffeef3';ik='⚠️';ket='Hanya '+pc(R.tuntas)+' pertanyaan tuntas oleh AI, padahal biaya berjalan ('+rs(B.tot)+'). Lengkapi menu Pengetahuan agar AI bisa menjawab sendiri.';
+    }else if(aktif>0||B.tot>0){
+      k='belum';jud='Belum terbukti — biaya rendah, layanan berjalan';cl='#1f5fd6';bg='#eef4ff';ik='🔎';
+      ket=(R.tot>0?'Ada penjualan '+rs(R.tot)+', tetapi belum ada yang terkait percakapan AI.':'Belum ada penjualan tercatat di periode ini, jadi pengaruh AI ke omzet belum bisa dibuktikan.')+' Risiko kerugian kecil: biaya '+rs(B.ai)+' untuk AI.';
+    }else return null;
+    if(batas>0&&pakai/batas>=.9)ket+=' ⚠ Anggaran AI bulan ini sudah '+pc(pakai/batas*100)+' dari batas.';
+    return {k,jud,ket,cl,bg,ik,info:info.join(' · ')};
+  }
+  function pasang(){
+    const a=document.querySelector('.a2');if(!a)return;const old=document.getElementById('ai4');if(old)old.remove();
+    const p=putusan();if(!p)return;
+    const h=`<div id="ai4" style="display:flex;gap:10px;align-items:center;background:${p.bg};border:1px solid ${p.cl}33;border-left:6px solid ${p.cl};border-radius:12px;padding:8px 12px"><div style="font-size:24px;line-height:1">${p.ik}</div><div style="min-width:0"><div style="font-weight:700;color:${p.cl};font-size:14.5px">Putusan: ${p.jud}</div><div style="font-size:12.3px;color:#33405a;line-height:1.4">${p.ket}</div><div style="font-size:11px;color:#6b7686;margin-top:2px">${p.info} · perkiraan, bukan bukti sebab-akibat</div></div></div>`;
+    const bar=a.querySelector('.bar');if(bar)bar.insertAdjacentHTML('afterend',h);else a.insertAdjacentHTML('afterbegin',h);
+  }
+  const pa=PAGES.aicore;
+  PAGES.aicore=()=>{const r=pa();try{if(ui.ai.tab==='aianggaran'&&!Z.set){const a=r.after;r.after=()=>{if(a)a();pasang()}}}catch(e){}return r};
+  window.AI4API={putusan};
+  }catch(e){window.AI4_ERR=String(e&&e.message||e)}
+})();
 if(typeof onlineBoot==='function'&&onlineBoot)onlineBoot();else{shell();route()}
 
 
