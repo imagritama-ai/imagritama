@@ -15004,6 +15004,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   if(window.AISET)return;window.AISET=1;
   const A={s:null,st:null,wa:null,err:'',uji:null,busy:false};
   const PRE={anthropic:{n:'Claude (Anthropic)',model:'claude-haiku-5-5',i:0.10,o:0.50},openai:{n:'OpenAI',model:'gpt-5-mini',i:0.25,o:2.00},deepseek:{n:'DeepSeek',model:'deepseek-v4-flash',i:0.14,o:0.28},lain:{n:'Lainnya (kompatibel OpenAI, mis. Llama/Meta lewat Groq/Together)',model:'',i:0,o:0}};
+  const MODELS={anthropic:[['claude-haiku-5-5','Haiku 5.5 — hemat & cepat (harian)',0.10,0.50],['claude-sonnet-5-5','Sonnet 5.5 — lebih teliti untuk paket & analisis',2,10],['claude-opus-5-5','Opus 5.5 — paling teliti, paling mahal',4,20]],openai:[['gpt-5-mini','GPT-5 mini — hemat',0.25,2.00]],deepseek:[['deepseek-v4-flash','DeepSeek V4 Flash — sangat hemat',0.14,0.28]],lain:[]};
   const KEY={anthropic:'AI_KEY_ANTHROPIC',openai:'AI_KEY_OPENAI',deepseek:'AI_KEY_DEEPSEEK',lain:'AI_KEY_LAIN'};
   const rpA=n=>'Rp'+Math.round(+n||0).toLocaleString('id-ID');
   const admin=()=>String(OL.role||'')==='admin';
@@ -15040,7 +15041,8 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
       <div class="small muted">Pertanyaan teknis (dosis, campuran, diagnosis), ongkir, komplain selalu diteruskan ke tim.</div></div>
     <div class="card ai-c"><div class="ai-h">🔁 <b>Penyedia AI</b><small>ganti kapan saja</small></div>
       <label class="ai-row"><span>Penyedia</span><select class="in" data-ai="penyedia"${dis}>${opt(pv,Object.keys(PRE).map(k=>[k,PRE[k].n]))}</select></label>
-      <label class="ai-row"><span>Model</span><input class="in" data-ai="model" value="${esc(S.model||'')}"${dis}></label>
+      ${(()=>{const ML=MODELS[pv]||[],ada=ML.some(x=>x[0]===S.model),kus=!ML.length||(!ada&&!!S.model)||!!A.kustom;const kur=+S.kurs||16500,est=((20000*(+S.harga_in||0)+700*(+S.harga_out||0))/1e6)*kur;
+        return `<label class="ai-row"><span>Model</span><select class="in" data-ai="model_pilih"${dis}>${ML.map(x=>'<option value="'+x[0]+'"'+(!kus&&S.model===x[0]?' selected':'')+'>'+esc(x[1])+'</option>').join('')}<option value="__lain"${kus?' selected':''}>✏️ Model lain (ketik sendiri)</option></select></label>`+(kus?`<label class="ai-row"><span>Nama model</span><input class="in" data-ai="model" placeholder="nama model persis dari penyedia" value="${esc(S.model||'')}"${dis}></label>`:'')+`<div class="small muted">Perkiraan biaya ±${rpA(est)} per jawaban (harga terisi otomatis saat model dipilih; bisa diubah di bawah).</div>`})()}
       ${pv==='lain'?`<label class="ai-row"><span>Alamat API</span><input class="in" data-ai="base_url" placeholder="https://…/v1" value="${esc(S.base_url||'')}"${dis}></label>`:''}
       <div class="ai-f2"><label>Harga input (USD/1 juta token)<input class="in" type="number" step="0.01" data-ai="harga_in" value="${+S.harga_in||0}"${dis}></label><label>Harga output (USD/1 juta token)<input class="in" type="number" step="0.01" data-ai="harga_out" value="${+S.harga_out||0}"${dis}></label></div>
       <div class="ai-f2"><label>Kurs USD → Rp<input class="in" type="number" step="100" data-ai="kurs" value="${+S.kurs||16500}"${dis}></label><label>Panjang jawaban maks. (token)<input class="in" type="number" step="50" data-ai="maks_token" value="${+S.maks_token||400}"${dis}></label></div>
@@ -15058,9 +15060,13 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
     </div>
     <div class="ai-foot">${admin()?'<button class="btn pri" data-act="ai-simpan">Simpan pengaturan</button>':'<span class="small muted">Hanya admin yang dapat mengubah pengaturan.</span>'}<span class="small muted">${A.s._u?'Terakhir diubah '+esc(fmtTgl(fmtISO(new Date(A.s._u))))+(A.s.oleh?' oleh '+esc(A.s.oleh):''):''}</span><button class="btn" data-act="ai-muat">${ic('undo')}Muat ulang</button></div>`}
   function gambar(){const el=document.getElementById('ai-isi');if(el)el.innerHTML=html()}
-  function baca(){const S=JSON.parse(JSON.stringify(A.s||{}));document.querySelectorAll('[data-ai]').forEach(el=>{const k=el.dataset.ai;let v=el.type==='checkbox'?el.checked:el.type==='number'?(+el.value||0):el.value.trim();
+  function baca(){const S=JSON.parse(JSON.stringify(A.s||{}));document.querySelectorAll('[data-ai]').forEach(el=>{const k=el.dataset.ai;if(k==='model_pilih')return;let v=el.type==='checkbox'?el.checked:el.type==='number'?(+el.value||0):el.value.trim();
       if(k.startsWith('saluran.')){S.saluran=S.saluran||{};S.saluran[k.slice(8)]=v}else S[k]=v});delete S._u;return S}
-  document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||el.dataset.ai!=='penyedia'||!(ui.page==='aiset'||(ui.page==='aicore'&&ui.ai&&ui.ai.tab==='aianggaran')))return;const pr=PRE[el.value]||{};A.s=Object.assign(baca(),{penyedia:el.value,model:pr.model,harga_in:pr.i,harga_out:pr.o});gambar();toast('Penyedia diganti ke '+pr.n+' — periksa model & harga, lalu Simpan')});
+  document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||el.dataset.ai!=='penyedia'||!(ui.page==='aiset'||(ui.page==='aicore'&&ui.ai&&ui.ai.tab==='aianggaran')))return;A.kustom=false;const pr=PRE[el.value]||{};A.s=Object.assign(baca(),{penyedia:el.value,model:pr.model,harga_in:pr.i,harga_out:pr.o});gambar();toast('Penyedia diganti ke '+pr.n+' — periksa model & harga, lalu Simpan')});
+  document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||el.dataset.ai!=='model_pilih'||!(ui.page==='aiset'||(ui.page==='aicore'&&ui.ai&&ui.ai.tab==='aianggaran')))return;
+    const S0=baca(),ML=MODELS[S0.penyedia||'anthropic']||[];
+    if(el.value==='__lain'){A.kustom=true;A.s=Object.assign(S0,{});gambar();return}
+    const m=ML.find(x=>x[0]===el.value);if(!m)return;A.kustom=false;A.s=Object.assign(S0,{model:m[0],harga_in:m[2],harga_out:m[3]});gambar();toast('Model diganti ke '+m[0]+' — harga ikut terisi, lalu klik Simpan pengaturan')});
   ACT['ai-muat']=()=>muat();
   ACT['ai-simpan']=async()=>{if(!admin())return;const S=baca();if(S.batas_bulan<0||S.batas_hari<0)return toast('Batas anggaran tidak valid',true);if(S.batas_hari>S.batas_bulan)S.batas_hari=S.batas_bulan;
     try{await olRest('ai_setelan?kunci=eq.utama',{method:'PATCH',body:JSON.stringify({nilai:S,updated_at:new Date().toISOString(),oleh:OL.nama||''})});toast('Pengaturan AI tersimpan (berlaku ±1 menit)');muat()}catch(e){toast('Gagal menyimpan: '+e.message,true)}};
