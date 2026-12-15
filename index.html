@@ -13802,7 +13802,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
       const oleh=r.arah!=='keluar'?'':r.nomor_bisnis?(r.oleh?'ERP · '+r.oleh:'Admin (HP)'):'Asisten';
       const med=medHTML(r);const tks=!med?esc(isiPesan(r)):(/^(📷 Foto|🎬 Video|🎤 Pesan suara|📄 Dokumen|\[(image|video|audio|document)\])$/.test(isiPesan(r))||isiPesan(r)===r.mn)?'':esc(r.arah==='keluar'?isiPesan(r).replace(/^(📷 Foto|🎬 Video|📄 [^:]*)(: )?/,''):isiPesan(r));
       return sep+`<div class="wa-b ${r.arah==='keluar'?'out':'in'}${oleh==='Asisten'?' bot':''}${med?' med':''}">${med}${tks}<small>${oleh?esc(oleh)+' · ':''}${esc(jamW(r.waktu).slice(-5))}${r.arah==='keluar'?' · '+esc(({sent:'terkirim',delivered:'sampai',read:'dibaca',failed:'gagal'})[r.status]||'terkirim'):''}</small></div>`}).join('');
-    return `<div class="wa-hd"><button class="btn sm wa-back" data-act="wa-tutup" title="Kembali ke daftar">←</button><span class="wa-av">${esc((nama||'?').charAt(0).toUpperCase())}</span><div><b>${tandaK(wa)}${esc(nama||fmtNo(wa))}</b><small>${chipSrc(String(wa).startsWith('web-')?'web':(ms[ms.length-1]||{}).sumber)} ${esc(fmtNo(wa))}</small></div><div id="wa-kontak" class="wa-kt">${kontakHTML(wa)}</div>${psn}${String(wa).startsWith('web-')?`<div id="wa-web-handoff" class="wa-handoff">${webHandoffHTML(wa)}</div>`:`<a class="btn sm" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" title="Buka di aplikasi WhatsApp">${ic('chat')}</a>`}</div><div class="wa-th" id="wa-th">${isi}</div>
+    return `<div class="wa-hd"><button class="btn sm wa-back" data-act="wa-tutup" title="Kembali ke daftar">←</button><span class="wa-av">${esc((nama||'?').charAt(0).toUpperCase())}</span><div><b>${tandaK(wa)}${esc(nama||fmtNo(wa))}</b><small>${chipSrc(String(wa).startsWith('web-')?'web':(ms[ms.length-1]||{}).sumber)} ${esc(fmtNo(wa))}</small></div><div id="wa-kontak" class="wa-kt">${kontakHTML(wa)}</div>${psn}${String(wa).startsWith('web-')?`<div id="wa-web-handoff" class="wa-handoff">${webHandoffHTML(wa)}</div>`:`<a class="btn sm" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" title="Buka di aplikasi WhatsApp">${ic('chat')}</a>`}<button class="btn sm wa-x" data-act="wa-tutup" title="Tutup percakapan" aria-label="Tutup percakapan">✕</button></div><div class="wa-th" id="wa-th">${isi}</div>
     <div class="wa-ft">${attHTML()}<button type="button" class="wa-eb" data-act="wa-emo" title="Emoji">😊</button><button type="button" class="wa-eb wa-clip" data-act="wa-pilih" title="Kirim foto / dokumen (bisa juga tempel Ctrl+V atau seret ke sini)"><svg viewBox="0 0 24 24" width="21" height="21"><path fill="currentColor" d="M16.5 6.5v10.6a4.5 4.5 0 0 1-9 0V5.6a3 3 0 0 1 6 0v10.3a1.5 1.5 0 0 1-3 0V6.5H9v9.4a3 3 0 0 0 6 0V5.6a4.5 4.5 0 0 0-9 0v11.5a6 6 0 0 0 12 0V6.5z"/></svg></button><textarea class="in" id="wa-txt" rows="1" placeholder="Ketik pesan" title="Terkirim dari nomor toko 0812-6000-6124. Setelah Anda membalas, asisten menunggu 1 menit; bila pelanggan chat lagi dan Anda belum membalas, asisten langsung menanggapi.">${esc(W.draft[wa]||'')}</textarea><button class="wa-send" data-act="wa-kirim" title="Kirim (Enter)"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button></div>`;
   }
   /* ---- kontak pelanggan WhatsApp (tabel kontak_wa; dimuat hanya saat percakapan dibuka) ---- */
@@ -14077,7 +14077,23 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   .wa-wt{flex:1 1 220px;min-width:0;display:flex;gap:6px;align-items:center;color:#9b1c1c;white-space:nowrap;overflow:hidden}.wa-wbar.abu .wa-wt{color:var(--ink,#223)}
   .wa-wr{overflow:hidden;text-overflow:ellipsis;color:#7a2a2a}.wa-wt small{color:var(--mut);flex:none}
   .wa-wa{display:flex;gap:4px;flex-wrap:wrap}.wa-wa .btn{padding:2px 8px;min-height:0;height:24px;font-size:11.5px;line-height:1}.wa-note{align-self:center;max-width:90%;background:#fff6e0;border:1px dashed #f0c46b;color:#7a4b00;font-size:12px;padding:5px 10px;border-radius:8px}
-  @media (max-width:900px){.wa-wrap{grid-template-columns:minmax(0,1fr);height:auto}.wa-left{border-right:0;border-bottom:1px solid var(--line);max-height:300px}.wa-right{min-height:420px}.wa-b{max-width:88%}}`;
+  @media (max-width:900px){.wa-wrap{grid-template-columns:minmax(0,1fr);height:auto}.wa-left{border-right:0;border-bottom:1px solid var(--line);max-height:300px}.wa-right{min-height:420px}.wa-b{max-width:88%}}  /* === Header chat ringkas: satu baris, ruang percakapan lebih luas === */
+  .wa-right .wa-hd{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:5px 10px;min-height:0}
+  .wa-right .wa-hd>.wa-back{order:0;flex:none}
+  .wa-right .wa-hd>.wa-av{order:1;flex:none;width:30px;height:30px;font-size:13px}
+  .wa-right .wa-hd>div:not(#wa-kontak):not(#wa-web-handoff){order:2;flex:0 1 auto;max-width:210px;min-width:0;line-height:1.2}
+  .wa-right .wa-hd>div:not(#wa-kontak):not(#wa-web-handoff) b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wa-right .wa-hd>div:not(#wa-kontak):not(#wa-web-handoff) small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .wa-right .wa-hd>#wa-kontak{order:3;flex:1 1 180px;min-width:0;max-width:none;border:0;padding:0}
+  .wa-right .wa-hd>#wa-kontak .wa-k1{min-height:26px}
+  .wa-right .wa-hd>#wa-web-handoff{order:4;flex:0 0 auto;width:auto;max-width:none;margin:0 0 0 auto;padding:0;border:0;gap:8px}
+  .wa-right .wa-hd>#wa-web-handoff small{max-width:150px;font-size:12px}
+  .wa-right .wa-hd>#wa-web-handoff button{min-height:28px;height:28px;padding:0 12px;font-size:12.5px}
+  .wa-right .wa-hd>a.btn{order:4;margin-left:auto}
+  .wa-right .wa-hd>.wa-x{order:5;flex:none;height:28px;min-height:28px;width:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
+  @media (max-width:900px){.wa-right .wa-hd>.wa-x{display:none}.wa-right .wa-hd>div:not(#wa-kontak):not(#wa-web-handoff){flex:1 1 auto;max-width:none}.wa-right .wa-hd>#wa-kontak{flex:1 1 100%;order:6}}
+  .wa-th{padding:8px 12px}
+`;
   document.head.appendChild(css);
   /* menu: setelah Smart POS; admin semua, kasir ikut melayani pelanggan */
   try{const i=NAV.findIndex(n=>n[0]==='pos');NAV.splice(i>=0?i+1:NAV.length,0,['wainbox','Inbox WhatsApp','chat'])}catch(e){}
