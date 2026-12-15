@@ -13689,7 +13689,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 /* ====== INBOX WHATSAPP: pesan pelanggan dari WhatsApp Business (Cloud API + Coexistence) ====== */
 (function(){
   if(window.WAINBOX)return;window.WAINBOX=1;
-  const W={pilih:false,terpilih:new Set(),msize:{},media:{},mload:{},mtype:{},detail:false,rows:[],sel:null,q:'',busy:false,err:'',last:0,unread:0,seen:{},timer:0,draft:{},kt:{},flag:{},f:'semua',lastFlag:0};
+  const W={pilih:false,terpilih:new Set(),msize:{},media:{},mload:{},mtype:{},detail:false,rows:[],sel:null,q:'',busy:false,err:'',last:0,unread:0,seen:{},timer:0,draft:{},kt:{},flag:{},f:'semua',lastFlag:0,handoff:{}};
   const okOnline=()=>typeof ONLINE!=='undefined'&&ONLINE&&typeof olRest==='function'&&typeof OL!=='undefined'&&OL.sess&&!OL.sim;
   const fmtNo=n=>{n=String(n||'');if(n.startsWith('web-'))return 'Chat website';return n.startsWith('62')?'0'+n.slice(2).replace(/(\d{3})(\d{4})(\d+)/,'$1-$2-$3'):n};
   const jamW=iso=>{try{const d=new Date(iso),t=new Date();const hh=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return d.toDateString()===t.toDateString()?hh:fmtTgl(fmtISO(d))+' '+hh}catch(e){return ''}};
@@ -13763,6 +13763,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
       W.err='';
     }catch(e){}finally{W.busy=false}}
   async function muat(manual){
+    if(String(W.sel).startsWith('web-'))void webHandoff(W.sel,'status').catch(()=>{});
     if(!okOnline()){W.err='Login ERP online untuk melihat pesan WhatsApp.';return}
     if(W.busy)return;W.busy=true;
     try{
@@ -13801,7 +13802,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
       const oleh=r.arah!=='keluar'?'':r.nomor_bisnis?(r.oleh?'ERP · '+r.oleh:'Admin (HP)'):'Asisten';
       const med=medHTML(r);const tks=!med?esc(isiPesan(r)):(/^(📷 Foto|🎬 Video|🎤 Pesan suara|📄 Dokumen|\[(image|video|audio|document)\])$/.test(isiPesan(r))||isiPesan(r)===r.mn)?'':esc(r.arah==='keluar'?isiPesan(r).replace(/^(📷 Foto|🎬 Video|📄 [^:]*)(: )?/,''):isiPesan(r));
       return sep+`<div class="wa-b ${r.arah==='keluar'?'out':'in'}${oleh==='Asisten'?' bot':''}${med?' med':''}">${med}${tks}<small>${oleh?esc(oleh)+' · ':''}${esc(jamW(r.waktu).slice(-5))}${r.arah==='keluar'?' · '+esc(({sent:'terkirim',delivered:'sampai',read:'dibaca',failed:'gagal'})[r.status]||'terkirim'):''}</small></div>`}).join('');
-    return `<div class="wa-hd"><button class="btn sm wa-back" data-act="wa-tutup" title="Kembali ke daftar">←</button><span class="wa-av">${esc((nama||'?').charAt(0).toUpperCase())}</span><div><b>${tandaK(wa)}${esc(nama||fmtNo(wa))}</b><small>${chipSrc(String(wa).startsWith('web-')?'web':(ms[ms.length-1]||{}).sumber)} ${esc(fmtNo(wa))}</small></div><div id="wa-kontak" class="wa-kt">${kontakHTML(wa)}</div>${psn}${String(wa).startsWith('web-')?'':`<a class="btn sm" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" title="Buka di aplikasi WhatsApp">${ic('chat')}</a>`}</div><div class="wa-th" id="wa-th">${isi}</div>
+    return `<div class="wa-hd"><button class="btn sm wa-back" data-act="wa-tutup" title="Kembali ke daftar">←</button><span class="wa-av">${esc((nama||'?').charAt(0).toUpperCase())}</span><div><b>${tandaK(wa)}${esc(nama||fmtNo(wa))}</b><small>${chipSrc(String(wa).startsWith('web-')?'web':(ms[ms.length-1]||{}).sumber)} ${esc(fmtNo(wa))}</small></div><div id="wa-kontak" class="wa-kt">${kontakHTML(wa)}</div>${psn}${String(wa).startsWith('web-')?`<div id="wa-web-handoff" class="wa-handoff">${webHandoffHTML(wa)}</div>`:`<a class="btn sm" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" title="Buka di aplikasi WhatsApp">${ic('chat')}</a>`}</div><div class="wa-th" id="wa-th">${isi}</div>
     <div class="wa-ft">${attHTML()}<button type="button" class="wa-eb" data-act="wa-emo" title="Emoji">😊</button><button type="button" class="wa-eb wa-clip" data-act="wa-pilih" title="Kirim foto / dokumen (bisa juga tempel Ctrl+V atau seret ke sini)"><svg viewBox="0 0 24 24" width="21" height="21"><path fill="currentColor" d="M16.5 6.5v10.6a4.5 4.5 0 0 1-9 0V5.6a3 3 0 0 1 6 0v10.3a1.5 1.5 0 0 1-3 0V6.5H9v9.4a3 3 0 0 0 6 0V5.6a4.5 4.5 0 0 0-9 0v11.5a6 6 0 0 0 12 0V6.5z"/></svg></button><textarea class="in" id="wa-txt" rows="1" placeholder="Ketik pesan" title="Terkirim dari nomor toko 0812-6000-6124. Setelah Anda membalas, asisten menunggu 1 menit; bila pelanggan chat lagi dan Anda belum membalas, asisten langsung menanggapi.">${esc(W.draft[wa]||'')}</textarea><button class="wa-send" data-act="wa-kirim" title="Kirim (Enter)"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button></div>`;
   }
   /* ---- kontak pelanggan WhatsApp (tabel kontak_wa; dimuat hanya saat percakapan dibuka) ---- */
@@ -13851,10 +13852,36 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     S.mitra.push({id,nama:nama.trim()||('WA '+wa),jenis:'Pelanggan',telp:'0'+wa.replace(/^62/,''),alamat:k.alamat||'',lokasi:'',komoditas:(k.minat||[]).slice(0,5).join(', '),luas:'',catatan:'Dari WhatsApp',tingkat:k.kelas&&k.kelas!=='umum'?k.kelas:'umum'});
     if(commit()===false)return;try{await olRest('kontak_wa?wa_id=eq.'+encodeURIComponent(wa),{method:'PATCH',body:JSON.stringify({mitra_id:id,nama:nama.trim()||k.nama||null,updated_at:new Date().toISOString()})})}catch(e){}
     toast('Disimpan sebagai pelanggan '+id);const el=document.getElementById('wa-kontak');if(el)el.innerHTML=kontakHTML(wa)};
+  async function webHandoff(wa,aksi,teks=null){
+    const status=await olRest('rpc/imagr_web_handoff',{method:'POST',body:JSON.stringify({p_wa:wa,p_aksi:aksi,p_teks:teks})});
+    const sebelum=W.handoff[wa];
+    W.handoff[wa]=status;
+    if(W.sel===wa&&JSON.stringify(sebelum)!==JSON.stringify(status)){
+      const box=document.getElementById('wa-web-handoff');
+      if(box)box.innerHTML=webHandoffHTML(wa);
+    }
+    return status;
+  }
+  function webHandoffHTML(wa){
+    const h=W.handoff[wa];
+    const nama=h?.aktif?'Ditangani '+(h.nama||'tim'):'Asisten tersedia';
+    const tombol=h?.milik_saya?'Lanjutkan dengan Asisten':'Ambil Alih';
+    const aksi=h?.milik_saya?'wa-kembali-asisten':'wa-ambil-alih';
+    return `<small aria-live="polite">${esc(h?nama:'Memeriksa status…')}</small><button type="button" class="btn sm" data-act="${aksi}" ${!h||(h.aktif&&!h.milik_saya)?'disabled':''}>${tombol}</button>`;
+  }
+  for(const [tombol,aksi] of [['wa-ambil-alih','ambil'],['wa-kembali-asisten','kembali']]){
+    ACT[tombol]=async t=>{
+      const wa=W.sel;if(!String(wa).startsWith('web-'))return;
+      t.disabled=true;
+      try{await webHandoff(wa,aksi)}
+      catch(e){toast(e.message,true);await webHandoff(wa,'status').catch(()=>{})}
+      finally{if(t.isConnected)t.disabled=false}
+    };
+  }
   ACT['wa-kirim']=async()=>{const wa=W.sel,ta=document.getElementById('wa-txt');if(!wa||!ta)return;const teks=ta.value.trim();if(!teks&&!W.file)return;
     const b=document.querySelector('[data-act="wa-kirim"]');if(b){b.disabled=true;b.classList.add('kirim-on')}
     try{if(W.file&&String(wa).startsWith('web-'))throw new Error('Lampiran belum tersedia untuk chat website');if(W.file){const F=W.file;const j=await kirimBerkas(wa,teks);if(j.media_id){W.media[j.media_id]=URL.createObjectURL(F.f);W.mtype[j.media_id]=F.type;W.mload[j.media_id]=2}lepasBerkas();W.draft[wa]='';ta.value='';ta.style.height='';ta.focus();W.rows.unshift({id:'tmp'+Date.now(),waktu:new Date().toISOString(),arah:'keluar',wa_id:wa,nama:null,tipe:j.jenis||'document',teks:j.ket,status:'sent',nomor_bisnis:'erp',oleh:OL.nama||'Anda',mi:j.jenis==='image'?j.media_id:null,md:j.jenis==='document'?j.media_id:null,mv:j.jenis==='video'?j.media_id:null,mn:F.name});gambar();setTimeout(()=>muat(false),3000);return}
-      if(String(wa).startsWith('web-')){await olRest('wa_pesan',{method:'POST',body:JSON.stringify({arah:'keluar',wa_id:wa,nama:null,tipe:'text',teks,status:'dari-erp',nomor_bisnis:'web',sumber:'web',wamid:'webadm-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),waktu:new Date().toISOString(),raw:{oleh:OL.nama||''}})});
+      if(String(wa).startsWith('web-')){await webHandoff(wa,'kirim',teks);
         W.draft[wa]='';ta.value='';ta.style.height='';ta.focus();W.rows.unshift({id:'tmp'+Date.now(),waktu:new Date().toISOString(),arah:'keluar',wa_id:wa,nama:null,tipe:'text',teks,status:'dari-erp',sumber:'web',nomor_bisnis:'web',oleh:OL.nama||'Anda'});gambar();setTimeout(()=>muat(false),3000);return}
       const tok=await olToken();const r=await fetch(SB_CFG.url+'/functions/v1/wa-kirim',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_CFG.key,Authorization:'Bearer '+tok},body:JSON.stringify({to:wa,teks})});const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.ok)throw new Error(j.error||('kode '+r.status));
@@ -13952,7 +13979,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     right:`<button class="btn" data-act="wa-bisu" style="background:#fff" title="Suara: lembut = pesan masuk · 3 bunyi = perlu admin · alarm = WARNING">${bisu()?'🔕':'🔔'}</button><button class="btn" data-act="wa-uji" style="background:#fff" title="Tes 3 suara notifikasi">🎵 Tes</button><button class="btn" data-act="wa-muat" style="background:#fff" title="Muat ulang pesan">⟳</button><button class="btn" data-act="wa-cache" style="background:#fff" title="Bersihkan cache Inbox (foto/dokumen yang sudah dibuka & data sementara) agar ERP lebih ringan">🧹</button>`,
     html:`<div class="wa-wrap card"><div class="wa-left"><div class="wa-srch"><input class="in" id="wa-q" placeholder="Cari nama / nomor…" value="${esc(W.q)}"><select class="in" id="wa-filter" data-chg="wa-f2" title="Saring percakapan">${filterHTML()}</select><button type="button" class="wa-ib" data-act="wa-sel-mode" title="Pilih percakapan untuk dihapus">☑</button></div><div class="wa-list" id="wa-list"></div><div class="small muted" id="wa-stat" style="padding:6px 2px"></div></div><div class="wa-right" id="wa-chat"></div></div>`,
     after:()=>{gambar();if(Date.now()-W.last>15000)muat(false);try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}});
-  ACT['wa-buka']=t=>{W.detail=false;if(W.file&&t.dataset.id!==W.sel)lepasBerkas();W.sel=t.dataset.id;bacaSemua(W.sel);gambar();muatKontak(W.sel)};
+  ACT['wa-buka']=t=>{W.detail=false;if(W.file&&t.dataset.id!==W.sel)lepasBerkas();W.sel=t.dataset.id;bacaSemua(W.sel);gambar();muatKontak(W.sel);if(String(W.sel).startsWith('web-'))webHandoff(W.sel,'status').catch(e=>toast(e.message,true))};
   ACT['wa-muat']=()=>muat(true);
   document.addEventListener('input',e=>{if(e.target&&e.target.id==='wa-q'){W.q=e.target.value;const l=document.getElementById('wa-list');if(l)l.innerHTML=daftarHTML()}});
   const css=document.createElement('style');css.textContent=`
@@ -13987,6 +14014,12 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   .wa-kin select.wa-act{width:auto;height:28px;font-size:12px;padding:0 4px;flex:none;max-width:200px}
   .wa-dt{flex:none;height:28px;padding:0 8px;font-size:12px}
   .wa-kd{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:3px 16px;font-size:12.5px;padding:5px 0 2px;color:#3a4352}.wa-kd span{min-width:0;overflow:hidden;text-overflow:ellipsis}.wa-alasan{color:#9b1c1c;grid-column:1/-1}
+  #wa-web-handoff{display:flex;align-items:center;justify-content:flex-end;flex:1 1 auto;max-width:none;gap:8px;margin-left:auto;flex-wrap:wrap}
+  #wa-web-handoff small{font-size:12px;line-height:1.3}
+  #wa-web-handoff button{min-height:36px;white-space:nowrap;border-radius:9px}
+  #wa-web-handoff button:disabled{opacity:.55;cursor:default}
+  #wa-web-handoff button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+  @media(max-width:600px){#wa-web-handoff{flex:1 0 100%;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px}}
   .wa-hd a.btn{padding:0 9px;height:30px;flex:none}
   .wa-hd{flex-wrap:wrap;row-gap:4px}.wa-hd>div{flex:0 1 auto;min-width:0;max-width:34%}.wa-hd>#wa-kontak{flex:1 1 300px;max-width:none;border:0}
   #wa-kontak .wa-kin{position:relative;padding:0;background:none;border:0}#wa-kontak .wa-k1{min-height:30px}
