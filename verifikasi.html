@@ -63,6 +63,7 @@ const SB_CFG={url:'https://grwvnujssvmnxponmpre.supabase.co',key:'sb_publishable
     else if(st==='not_found'){warna='#c62828';bg='#fdeceb';ikon='✖';judul='TIDAK DITEMUKAN';pesan='Nomor struk tidak ada di data penjualan. Struk ini kemungkinan palsu atau salah ketik.'}
     else if(st==='cancelled'){warna='#c62828';bg='#fdeceb';ikon='✖';judul='STRUK DIBATALKAN';pesan='Transaksi ini sudah dibatalkan di ERP.'}
     else if(st==='mismatch'){warna='#c62828';bg='#fdeceb';ikon='✖';judul='TIDAK COCOK';pesan='Kode keamanan tidak sesuai. Data transaksi diubah setelah struk dicetak, atau struk palsu.'}
+    else if(st==='not_verified'){warna='#c62828';bg='#fdeceb';ikon='✖';judul='TIDAK DAPAT DIVERIFIKASI';pesan='Nomor struk dan kode keaslian tidak cocok dengan data ERP. Periksa kembali struk Anda atau hubungi toko.'}
     else if(st==='invalid'){warna='#a86400';bg='#fff6e0';ikon='!';judul='TAUTAN TIDAK LENGKAP';pesan='Tautan tidak memuat nomor struk atau kode keaslian. Pindai QR pada struk.'}
     else if(st==='unavailable'){warna='#a86400';bg='#fff6e0';ikon='!';judul='DATA BELUM TERSEDIA';pesan='Data ERP belum dapat dibaca. Coba lagi atau hubungi pemilik toko.'}
     if(r.judul)judul=r.judul;if(r.pesan)pesan=r.pesan;

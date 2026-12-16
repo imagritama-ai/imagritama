@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261216-struk5"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261216-struk6"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -15946,6 +15946,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
     else if(st==='not_found'){warna='#c62828';bg='#fdeceb';ikon='✖';judul='TIDAK DITEMUKAN';pesan='Nomor struk tidak ada di data penjualan. Struk ini kemungkinan palsu atau salah ketik.'}
     else if(st==='cancelled'){warna='#c62828';bg='#fdeceb';ikon='✖';judul='STRUK DIBATALKAN';pesan='Transaksi ini sudah dibatalkan di ERP.'}
     else if(st==='mismatch'){warna='#c62828';bg='#fdeceb';ikon='✖';judul='TIDAK COCOK';pesan='Kode keamanan tidak sesuai. Data transaksi diubah setelah struk dicetak, atau struk palsu.'}
+    else if(st==='not_verified'){warna='#c62828';bg='#fdeceb';ikon='✖';judul='TIDAK DAPAT DIVERIFIKASI';pesan='Nomor struk dan kode keaslian tidak cocok dengan data ERP. Periksa kembali struk Anda atau hubungi toko.'}
     else if(st==='invalid'){warna='#a86400';bg='#fff6e0';ikon='!';judul='TAUTAN TIDAK LENGKAP';pesan='Tautan tidak memuat nomor struk atau kode keaslian. Pindai QR pada struk.'}
     else if(st==='unavailable'){warna='#a86400';bg='#fff6e0';ikon='!';judul='DATA BELUM TERSEDIA';pesan='Data ERP belum dapat dibaca. Coba lagi atau hubungi pemilik toko.'}
     if(r.judul)judul=r.judul;if(r.pesan)pesan=r.pesan;
