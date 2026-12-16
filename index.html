@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261216-struk8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261216-struk9"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -14094,7 +14094,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     }catch(e){}finally{W.busy=false}}
   async function muat(manual){
     if(String(W.sel).startsWith('web-'))void webHandoff(W.sel,'status').catch(()=>{});
-    if(!okOnline()){W.err='Login ERP online untuk melihat pesan WhatsApp.';return}
+    if(!okOnline()){W.err='Login IMAGRITAMA online untuk melihat pesan WhatsApp.';return}
     if(W.busy)return;W.busy=true;
     try{
       const penuh=ui.page==='wainbox';
@@ -14129,7 +14129,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     let tgl='';const isi=ms.map(r=>{const d=fmtTgl(fmtISO(new Date(r.waktu)));const sep=d!==tgl?`<div class="wa-sep"><span>${esc(d)}</span></div>`:'';tgl=d;
       const tx=String(r.teks||'');if(r.status==='saran-ai'){const sb2=tx.replace(/^\[Saran AI\]\s*/,'');return sep+`<div class="wa-sai"><div class="wa-sai-h">🤖 <b>Saran AI</b><small>${esc(jamW(r.waktu).slice(-5))} · belum terkirim</small></div><div class="wa-sai-t">${esc(sb2)}</div><button type="button" class="btn sm" data-act="wa-pakai-ai" data-t="${esc(sb2)}">✍️ Pakai saran</button></div>`}
       if(r.arah==='keluar'&&/^\[(Perlu admin|Draf pesanan|WARNING|Member baru|Keputusan)\]/.test(tx))return sep+`<div class="wa-note${/^\[WARNING\]/.test(tx)||r.status==='cek-kompetitor'?' warn':/^\[(Member baru|Keputusan)\]/.test(tx)?' info':''}">${esc(tx)}<small>${esc(jamW(r.waktu).slice(-5))}</small></div>`;
-      const oleh=r.arah!=='keluar'?'':r.nomor_bisnis?(r.oleh?'ERP · '+r.oleh:'Admin (HP)'):'Asisten';
+      const oleh=r.arah!=='keluar'?'':r.nomor_bisnis?(r.oleh?'IMAGRITAMA · '+r.oleh:'Admin (HP)'):'Asisten';
       const med=medHTML(r);const tks=!med?esc(isiPesan(r)):(/^(📷 Foto|🎬 Video|🎤 Pesan suara|📄 Dokumen|\[(image|video|audio|document)\])$/.test(isiPesan(r))||isiPesan(r)===r.mn)?'':esc(r.arah==='keluar'?isiPesan(r).replace(/^(📷 Foto|🎬 Video|📄 [^:]*)(: )?/,''):isiPesan(r));
       return sep+`<div class="wa-b ${r.arah==='keluar'?'out':'in'}${oleh==='Asisten'?' bot':''}${med?' med':''}">${med}${tks}<small>${oleh?esc(oleh)+' · ':''}${esc(jamW(r.waktu).slice(-5))}${r.arah==='keluar'?' · '+esc(({sent:'terkirim',delivered:'sampai',read:'dibaca',failed:'gagal'})[r.status]||'terkirim'):''}</small></div>`}).join('');
     return `<div class="wa-hd"><button class="btn sm wa-back" data-act="wa-tutup" title="Kembali ke daftar">←</button><span class="wa-av">${esc((nama||'?').charAt(0).toUpperCase())}</span><div><b>${tandaK(wa)}${esc(nama||fmtNo(wa))}</b><small>${chipSrc(String(wa).startsWith('web-')?'web':(ms[ms.length-1]||{}).sumber)} ${esc(fmtNo(wa))}</small></div><div id="wa-kontak" class="wa-kt">${kontakHTML(wa)}</div>${psn}${String(wa).startsWith('web-')?`<div id="wa-web-handoff" class="wa-handoff">${webHandoffHTML(wa)}</div>`:`<a class="btn sm" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" title="Buka di aplikasi WhatsApp">${ic('chat')}</a>`}<button class="btn sm wa-x" data-act="wa-tutup" title="Tutup percakapan" aria-label="Tutup percakapan">✕</button></div><div class="wa-th" id="wa-th">${isi}</div>
@@ -14154,11 +14154,11 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     if(k.pantau){op.push(['lepas-pantau','✅ Keluarkan dari pantauan']);if(mb)op.push(['cabut','🚫 Cabut member'])}
     else if(k.curiga)op.push(['pantau','👁️ Pantau khusus'],['lepas-pantau','✅ Bukan kompetitor']);
     if(k.minta_grosir)op.push(['grosir-ok','🏪 Reseller/grosir sudah ditindaklanjuti']);
-    if(!m)op.push(['simpan-plg','➕ Simpan ke Pelanggan ERP']);
+    if(!m)op.push(['simpan-plg','➕ Simpan ke Pelanggan IMAGRITAMA']);
     if(bolehHapus())op.push(['hapus-chat','🗑️ Hapus percakapan ini']);
     const sel=op.length?`<select class="in wa-act" data-chg="wa-tindak" data-id="${esc(wa)}" title="Pilih tindakan untuk nomor ini"><option value="">Tindakan ▾</option>${op.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`:'';
     const tanda=(k.minta_grosir?'<span class="wa-st kun" title="Minta daftar Reseller/Grosir">🏪</span>':'')+(k.minta_daftar?'<span class="wa-st kun">Minta didaftarkan</span>':'');
-    const det=W.detail?`<div class="wa-kd">${mb?`<span>🪪 <b>${esc(k.no_member)}</b>${k.daftar_at?' · sejak '+esc(fmtTgl(fmtISO(new Date(k.daftar_at)))):''}</span>`:''}<span>👤 ${esc(k.nama_lengkap||k.nama||'-')}${k.panggilan?' ('+esc(k.panggilan)+')':''}${k.jenis_pelanggan?' · '+esc(k.jenis_pelanggan):''}</span>${tn.length?`<span>🌾 ${esc(tn.map(x=>x.nama+(x.luas?' '+x.luas:'')).join(', '))}</span>`:''}<span>📍 ${k.alamat?esc(k.alamat):'<i class="muted">alamat belum ada</i>'}</span><span>🛒 ${num(k.jml_pesanan||0)} pesanan · ${rp0(k.total_belanja)}</span>${(k.minat||[]).length?`<span title="${esc((k.minat||[]).join(', '))}">⭐ ${esc((k.minat||[]).slice(0,4).join(', '))}${k.minat.length>4?'…':''}</span>`:''}${(k.curiga||k.pantau)&&nw?`<span class="wa-alasan">⚠️ ${esc(alasan)}</span>`:''}${k.profil_ai&&profilTeks(k.profil_ai)?`<span title="Dikumpulkan asisten AI dari percakapan">🤖 ${esc(profilTeks(k.profil_ai))}</span>`:''}<span>Harga: <select class="in wa-act" data-chg="wa-kelas" data-id="${esc(wa)}">${Object.keys(KLS).map(x=>`<option value="${x}" ${(k.kelas||'umum')===x?'selected':''}>${KLS[x]}</option>`).join('')}</select>${m?' · ERP: '+esc(m.nama):''}</span></div>`:'';
+    const det=W.detail?`<div class="wa-kd">${mb?`<span>🪪 <b>${esc(k.no_member)}</b>${k.daftar_at?' · sejak '+esc(fmtTgl(fmtISO(new Date(k.daftar_at)))):''}</span>`:''}<span>👤 ${esc(k.nama_lengkap||k.nama||'-')}${k.panggilan?' ('+esc(k.panggilan)+')':''}${k.jenis_pelanggan?' · '+esc(k.jenis_pelanggan):''}</span>${tn.length?`<span>🌾 ${esc(tn.map(x=>x.nama+(x.luas?' '+x.luas:'')).join(', '))}</span>`:''}<span>📍 ${k.alamat?esc(k.alamat):'<i class="muted">alamat belum ada</i>'}</span><span>🛒 ${num(k.jml_pesanan||0)} pesanan · ${rp0(k.total_belanja)}</span>${(k.minat||[]).length?`<span title="${esc((k.minat||[]).join(', '))}">⭐ ${esc((k.minat||[]).slice(0,4).join(', '))}${k.minat.length>4?'…':''}</span>`:''}${(k.curiga||k.pantau)&&nw?`<span class="wa-alasan">⚠️ ${esc(alasan)}</span>`:''}${k.profil_ai&&profilTeks(k.profil_ai)?`<span title="Dikumpulkan asisten AI dari percakapan">🤖 ${esc(profilTeks(k.profil_ai))}</span>`:''}<span>Harga: <select class="in wa-act" data-chg="wa-kelas" data-id="${esc(wa)}">${Object.keys(KLS).map(x=>`<option value="${x}" ${(k.kelas||'umum')===x?'selected':''}>${KLS[x]}</option>`).join('')}</select>${m?' · IMAGRITAMA: '+esc(m.nama):''}</span></div>`:'';
     return `<div class="wa-kin ${cls}"><div class="wa-k1"><span class="wa-st ${cls}">${esc(chip)}</span>${tanda}<span class="wa-sum" title="${esc(ring)}">${esc(ring)}</span>${sel}<button class="btn sm ghost wa-dt" data-act="wa-detail" title="Data pelanggan">${W.detail?'Detail ▴':'Detail ▾'}</button></div>${det}</div>`}
   async function muatKontak(wa){if(!okOnline())return;try{if(/^web-/.test(wa)){const r=await olRest('prospek_web?sesi=eq.'+encodeURIComponent(wa.slice(4))+'&select=*');W.kt[wa]=r&&r[0]?Object.assign({web:true},r[0]):null}else{const r=await olRest('kontak_wa?wa_id=eq.'+encodeURIComponent(wa)+'&select=*');W.kt[wa]=(r&&r[0])||null}}catch(e){W.kt[wa]=null}const el=document.getElementById('wa-kontak');if(el&&W.sel===wa)el.innerHTML=kontakHTML(wa)}
   const tutupDetail=()=>{if(!W.detail)return;W.detail=false;const el=document.getElementById('wa-kontak');if(el&&W.sel)el.innerHTML=kontakHTML(W.sel)};
@@ -14175,8 +14175,8 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
       toast(j.info+(j.no_member?' · '+j.no_member:'')+(j.kartu?' · kartu member '+j.kartu:''));await muatKontak(wa);W.lastFlag=0;muat(false)}
     catch(e){toast('Gagal: '+e.message,true);t.disabled=false}};
   ACT['wa-grosir-ok']=async t=>{const wa=t.dataset.id;try{await olRest('kontak_wa?wa_id=eq.'+encodeURIComponent(wa),{method:'PATCH',body:JSON.stringify({minta_grosir:false})});await muatKontak(wa);if(W.flag[wa])W.flag[wa].minta_grosir=false;gambar()}catch(e){toast('Gagal: '+e.message,true)}};
-  ACT['wa-kelas']=async t=>{const wa=t.dataset.id,v=t.value,k=W.kt[wa]||{};try{await olRest('kontak_wa?wa_id=eq.'+encodeURIComponent(wa),{method:'PATCH',body:JSON.stringify({kelas:v,minta_daftar:false,updated_at:new Date().toISOString()})});k.kelas=v;k.minta_daftar=false;W.kt[wa]=k;const m=mitraWA(wa);if(m){m.tingkat=v;commit()}toast('Kategori harga: '+KLS[v]+(m?' (Pelanggan ERP ikut diperbarui)':''));const el=document.getElementById('wa-kontak');if(el)el.innerHTML=kontakHTML(wa)}catch(e){toast('Gagal menyimpan: '+e.message,true)}};
-  ACT['wa-simpan-plg']=async t=>{const wa=t.dataset.id,k=W.kt[wa]||{};if(mitraWA(wa))return toast('Nomor ini sudah ada di Pelanggan ERP');
+  ACT['wa-kelas']=async t=>{const wa=t.dataset.id,v=t.value,k=W.kt[wa]||{};try{await olRest('kontak_wa?wa_id=eq.'+encodeURIComponent(wa),{method:'PATCH',body:JSON.stringify({kelas:v,minta_daftar:false,updated_at:new Date().toISOString()})});k.kelas=v;k.minta_daftar=false;W.kt[wa]=k;const m=mitraWA(wa);if(m){m.tingkat=v;commit()}toast('Kategori harga: '+KLS[v]+(m?' (Pelanggan IMAGRITAMA ikut diperbarui)':''));const el=document.getElementById('wa-kontak');if(el)el.innerHTML=kontakHTML(wa)}catch(e){toast('Gagal menyimpan: '+e.message,true)}};
+  ACT['wa-simpan-plg']=async t=>{const wa=t.dataset.id,k=W.kt[wa]||{};if(mitraWA(wa))return toast('Nomor ini sudah ada di Pelanggan IMAGRITAMA');
     const nama=prompt('Nama pelanggan:',k.nama||(W.rows.find(r=>r.wa_id===wa&&r.nama)||{}).nama||'');if(nama===null)return;
     const ids=(S.mitra||[]).map(m=>+(String(m.id).match(/^CUS-(\d+)$/)||[])[1]||0);const id='CUS-'+String(Math.max(0,...ids)+1).padStart(4,'0');
     S.mitra.push({id,nama:nama.trim()||('WA '+wa),jenis:'Pelanggan',telp:'0'+wa.replace(/^62/,''),alamat:k.alamat||'',lokasi:'',komoditas:(k.minat||[]).slice(0,5).join(', '),luas:'',catatan:'Dari WhatsApp',tingkat:k.kelas&&k.kelas!=='umum'?k.kelas:'umum'});
@@ -14284,7 +14284,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   async function hapusChat(ids){ids=[...ids].filter(Boolean);if(!ids.length)return;if(!bolehHapus())return toast('Hapus percakapan hanya untuk admin',true);
     const nm=ids.length===1?((W.rows.find(r=>r.wa_id===ids[0]&&r.nama)||{}).nama||fmtNo(ids[0])):ids.length+' percakapan';
     const draf=W.rows.filter(r=>ids.includes(r.wa_id)&&r.tipe==='draf-pesanan'&&r.status==='draf').length;
-    if(!confirm((draf?'⚠️ Ada '+draf+' rincian pesanan dari asisten yang BELUM dikonfirmasi pelanggan di chat ini (pesanan yang sudah masuk ERP tidak terpengaruh).\n\n':'')+'Hapus '+nm+'?\n\nIsi chat dihapus permanen dari ERP dan tidak bisa dikembalikan.\nData pelanggan, member, dan pesanan tetap tersimpan.\nChat di HP / aplikasi WhatsApp Business tidak ikut terhapus.'))return;
+    if(!confirm((draf?'⚠️ Ada '+draf+' rincian pesanan dari asisten yang BELUM dikonfirmasi pelanggan di chat ini (pesanan yang sudah masuk IMAGRITAMA tidak terpengaruh).\n\n':'')+'Hapus '+nm+'?\n\nIsi chat dihapus permanen dari IMAGRITAMA dan tidak bisa dikembalikan.\nData pelanggan, member, dan pesanan tetap tersimpan.\nChat di HP / aplikasi WhatsApp Business tidak ikut terhapus.'))return;
     try{for(let i=0;i<ids.length;i+=40){const g=ids.slice(i,i+40);const gs=g.map(x=>String(x).replace(/[^a-z0-9-]/gi,'')).filter(Boolean);if(gs.length)await olRest('wa_pesan?wa_id=in.('+gs.map(x=>'"'+x+'"').join(',')+')',{method:'DELETE'})}
       const st=new Set(ids);W.rows.filter(r=>st.has(r.wa_id)).forEach(r=>{['mi','md','mv','ma'].forEach(k=>{const m=r[k];if(m&&W.media[m]){URL.revokeObjectURL(W.media[m]);delete W.media[m]}})});
       W.rows=W.rows.filter(r=>!st.has(r.wa_id));if(st.has(W.sel))W.sel=null;W.pilih=false;W.terpilih.clear();toast(nm+' dihapus');gambar()}
@@ -14306,7 +14306,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     if(s){s.innerHTML=W.err?badge('bad',W.err):'';s.style.display=W.err?'':'none'}const mu=document.querySelector('[data-act="wa-muat"]');if(mu)mu.title=info+' — klik untuk muat ulang';
   }
   PAGES.wainbox=()=>({title:'Inbox WhatsApp',sub:'Pesan pelanggan ke WhatsApp Business 0812-6000-6124',
-    right:`<button class="btn" data-act="wa-bisu" style="background:#fff" title="Suara: lembut = pesan masuk · 3 bunyi = perlu admin · alarm = WARNING">${bisu()?'🔕':'🔔'}</button><button class="btn" data-act="wa-uji" style="background:#fff" title="Tes 3 suara notifikasi">🎵 Tes</button><button class="btn" data-act="wa-muat" style="background:#fff" title="Muat ulang pesan">⟳</button><button class="btn" data-act="wa-cache" style="background:#fff" title="Bersihkan cache Inbox (foto/dokumen yang sudah dibuka & data sementara) agar ERP lebih ringan">🧹</button>`,
+    right:`<button class="btn" data-act="wa-bisu" style="background:#fff" title="Suara: lembut = pesan masuk · 3 bunyi = perlu admin · alarm = WARNING">${bisu()?'🔕':'🔔'}</button><button class="btn" data-act="wa-uji" style="background:#fff" title="Tes 3 suara notifikasi">🎵 Tes</button><button class="btn" data-act="wa-muat" style="background:#fff" title="Muat ulang pesan">⟳</button><button class="btn" data-act="wa-cache" style="background:#fff" title="Bersihkan cache Inbox (foto/dokumen yang sudah dibuka & data sementara) agar IMAGRITAMA lebih ringan">🧹</button>`,
     html:`<div class="wa-wrap card"><div class="wa-left"><div class="wa-srch"><input class="in" id="wa-q" placeholder="Cari nama / nomor…" value="${esc(W.q)}"><select class="in" id="wa-filter" data-chg="wa-f2" title="Saring percakapan">${filterHTML()}</select><button type="button" class="wa-ib" data-act="wa-sel-mode" title="Pilih percakapan untuk dihapus">☑</button></div><div class="wa-list" id="wa-list"></div><div class="small muted" id="wa-stat" style="padding:6px 2px"></div></div><div class="wa-right" id="wa-chat"></div></div>`,
     after:()=>{gambar();if(Date.now()-W.last>15000)muat(false);try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}});
   ACT['wa-buka']=t=>{W.detail=false;if(W.file&&t.dataset.id!==W.sel)lepasBerkas();W.sel=t.dataset.id;bacaSemua(W.sel);gambar();muatKontak(W.sel);if(String(W.sel).startsWith('web-'))webHandoff(W.sel,'status').catch(e=>toast(e.message,true))};
@@ -14518,7 +14518,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   const webSB=()=>{const w=S.settings&&S.settings.web;return !!(w&&w.mode==='sb')&&typeof ONLINE!=='undefined'&&ONLINE&&typeof olRest==='function'};
   const FK='imagritama.webfoto';
   async function webSBPost(path,data){
-    if(!sesi())throw new Error('Login ERP online dulu');
+    if(!sesi())throw new Error('Login IMAGRITAMA online dulu');
     if(path==='ping'){await olRest('katalog_web?select=sku&limit=1');return {site:'Toko online IMAGRITAMA (Supabase)',mode:'semua'}}
     if(path==='katalog'){
       const items=(data.items||[]).filter(i=>i.web!==false).map((i,ix)=>{const s=skuOf(i.sku)||{};
@@ -14546,13 +14546,13 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   }
 
   async function webPost(path,data){
-    const w=webCfg();if(!w)throw new Error('Integrasi website belum aktif (login ERP online atau isi token)');
+    const w=webCfg();if(!w)throw new Error('Integrasi website belum aktif (login IMAGRITAMA online atau isi token)');
     if(webSB())return webSBPost(path,data);let sb='';if(sesi()&&typeof olToken==='function'){try{sb=await olToken()}catch(e){}}
     const ctl=typeof AbortController!=='undefined'?new AbortController():null,to=setTimeout(()=>{if(ctl)ctl.abort()},60000);
     try{
       const r=await fetch(w.url.replace(/\/+$/,'')+'/wp-json/imerp/v1/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(Object.assign({tok:w.tok,sb},data||{})),signal:ctl?ctl.signal:undefined,cache:'no-store',credentials:'omit'});
       const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
-      if(!r.ok)throw new Error(r.status===401||r.status===403?'Website menolak akses (akun ERP ini tidak berwenang atau token salah)':(j&&j.message)||('Website menjawab kode '+r.status));
+      if(!r.ok)throw new Error(r.status===401||r.status===403?'Website menolak akses (akun IMAGRITAMA ini tidak berwenang atau token salah)':(j&&j.message)||('Website menjawab kode '+r.status));
       if(!j)throw new Error('Jawaban website tidak dikenali');
       return j;
     }catch(e){
@@ -14709,7 +14709,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   }
 
   function webStatusHTML(){
-    const w=webCfg();if(!w)return '<span class="muted">Tidak aktif. Login ERP online (atau isi token) dan pastikan "Integrasi aktif" dicentang.</span>';
+    const w=webCfg();if(!w)return '<span class="muted">Tidak aktif. Login IMAGRITAMA online (atau isi token) dan pastikan "Integrasi aktif" dicentang.</span>';
     const h=WEB.hasil,web=(S.drafts||[]).filter(d=>d&&d.web);
     let s='';
     s+='Katalog: '+(WEB.busy?'<b>sedang dikirim…</b>':WEB.err?'<span style="color:var(--red)">gagal: '+esc(WEB.err)+'</span>':WEB.last?'<b>terkirim</b> '+jam(WEB.last):'otomatis dikirim setiap ada perubahan data')+'<br>';
@@ -14720,8 +14720,8 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   function webRender(){const el=document.getElementById('web-status');if(el)el.innerHTML=webStatusHTML()}
   function webCardHTML(){
     const w=(S.settings&&S.settings.web)||{},ad=isAdmin(),dis=ad?'':'disabled';
-    return `<div class="card" style="margin-top:12px" id="web-card"><h3>Integrasi Website (imagritama.com)</h3><p class="small muted">Harga jual, stok, harga promo, flash sale, dan SKU baru dari ERP dikirim otomatis ke toko online setiap ada perubahan. Pesanan dari website masuk ke <b>Kasir › Draft</b> untuk diproses. Website mengenali ERP dari akun login Anda (admin/kasir/gudang/keuangan); token hanya diperlukan bila ERP dipakai tanpa login online.</p>
-<div class="row"><div class="field" style="min-width:100%"><label class="lbl" for="web-url">Alamat website</label><input class="in" id="web-url" value="${esc(w.url||'https://imagritama.com')}" ${dis}></div><div class="field" style="min-width:100%"><label class="lbl" for="web-tok">Token (opsional)</label><input class="in" id="web-tok" type="password" autocomplete="off" spellcheck="false" value="${esc(w.tok||'')}" placeholder="kosongkan: cukup login ERP online" ${dis}></div><div class="field" style="min-width:100%"><label class="small"><input type="checkbox" id="web-on" ${w.off?'':'checked'} ${dis}> Integrasi aktif</label></div></div>
+    return `<div class="card" style="margin-top:12px" id="web-card"><h3>Integrasi Website (imagritama.com)</h3><p class="small muted">Harga jual, stok, harga promo, flash sale, dan SKU baru dari IMAGRITAMA dikirim otomatis ke toko online setiap ada perubahan. Pesanan dari website masuk ke <b>Kasir › Draft</b> untuk diproses. Website mengenali IMAGRITAMA dari akun login Anda (admin/kasir/gudang/keuangan); token hanya diperlukan bila IMAGRITAMA dipakai tanpa login online.</p>
+<div class="row"><div class="field" style="min-width:100%"><label class="lbl" for="web-url">Alamat website</label><input class="in" id="web-url" value="${esc(w.url||'https://imagritama.com')}" ${dis}></div><div class="field" style="min-width:100%"><label class="lbl" for="web-tok">Token (opsional)</label><input class="in" id="web-tok" type="password" autocomplete="off" spellcheck="false" value="${esc(w.tok||'')}" placeholder="kosongkan: cukup login IMAGRITAMA online" ${dis}></div><div class="field" style="min-width:100%"><label class="small"><input type="checkbox" id="web-on" ${w.off?'':'checked'} ${dis}> Integrasi aktif</label></div></div>
 <div class="row" style="margin-top:10px">${ad?'<button class="btn pri" data-act="web-save">Simpan</button>':''}<button class="btn" data-act="web-tes">Tes koneksi</button><button class="btn" data-act="web-kirim">Kirim katalog sekarang</button><button class="btn" data-act="web-psn">Ambil pesanan sekarang</button></div>
 <div id="web-status" class="small" style="margin-top:10px;line-height:1.7">${webStatusHTML()}</div></div>`;
   }
@@ -14764,7 +14764,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     v.promo=ph>0?{harga:ph,mulai:pm,selesai:ps,flash:$('#sk-pf').checked}:null;const pk=Math.floor(+($('#sk-pk')||{}).value||0);if(v.promo&&pk>0)v.promo.kuota=pk;if(v.promo){const kn=typeof kanalBaca==='function'?kanalBaca('sk-pkan'):null;v.promo.kanal=kn||['web'];const old=base&&base.promo;const tp=($('#sk-pt')||{}).value;if(tp)v.promo.tampil=tp;else if(old&&old.tampil)v.promo.tampil=old.tampil;v.promo.sejak=old&&+old.harga===v.promo.harga&&(old.kuota||0)===(v.promo.kuota||0)&&old.sejak?old.sejak:todayISO();if(old&&+old.harga===v.promo.harga&&old.potMode){['dasar','hppDasar','potMode','potNilai','bulat','terjualAwal'].forEach(f=>{if(old[f]!=null)v.promo[f]=old[f]})}else{v.promo.potMode='harga';v.promo.potNilai=v.promo.harga;v.promo.dasar=+v.harga||0;v.promo.bulat=100}}v.web=$('#sk-web').checked;return v}}
 
   /* draft dari website diberi tanda di daftar draft kasir */
-  if(ACT['pos-drafts']){const _pd=ACT['pos-drafts'];ACT['pos-drafts']=function(){_pd.apply(this,arguments);(S.drafts||[]).forEach(d=>{if(!d||!d.web)return;const b=document.querySelector('[data-act="pos-dload"][data-id="'+d.id+'"]');const tr=b&&b.closest('tr');if(!tr)return;const ths=[...(tr.closest('table')||document).querySelectorAll('thead th')];let ci=ths.findIndex(th=>/pemesan|pelanggan/i.test(th.textContent));if(ci<0)ci=0;if(tr.children[ci])tr.children[ci].innerHTML='<b>'+(d.web.kanal==='WhatsApp'?'WhatsApp':'Web')+' #'+esc(d.web.no)+'</b> · '+esc(d.web.nama)+'<div class="small muted">'+esc([d.web.telp,d.web.metode,d.web.ongkir?'ongkir '+rp(d.web.ongkir):'',d.web.luar&&d.web.luar.length?'di luar ERP: '+d.web.luar.join(', '):'',d.web.hadiah&&d.web.hadiah.length?'🎁 '+d.web.hadiah.join(', '):''].filter(Boolean).join(' · '))+'</div>'})}}
+  if(ACT['pos-drafts']){const _pd=ACT['pos-drafts'];ACT['pos-drafts']=function(){_pd.apply(this,arguments);(S.drafts||[]).forEach(d=>{if(!d||!d.web)return;const b=document.querySelector('[data-act="pos-dload"][data-id="'+d.id+'"]');const tr=b&&b.closest('tr');if(!tr)return;const ths=[...(tr.closest('table')||document).querySelectorAll('thead th')];let ci=ths.findIndex(th=>/pemesan|pelanggan/i.test(th.textContent));if(ci<0)ci=0;if(tr.children[ci])tr.children[ci].innerHTML='<b>'+(d.web.kanal==='WhatsApp'?'WhatsApp':'Web')+' #'+esc(d.web.no)+'</b> · '+esc(d.web.nama)+'<div class="small muted">'+esc([d.web.telp,d.web.metode,d.web.ongkir?'ongkir '+rp(d.web.ongkir):'',d.web.luar&&d.web.luar.length?'di luar IMAGRITAMA: '+d.web.luar.join(', '):'',d.web.hadiah&&d.web.hadiah.length?'🎁 '+d.web.hadiah.join(', '):''].filter(Boolean).join(' · '))+'</div>'})}}
   if(ACT['pos-dload']){const _pl=ACT['pos-dload'];ACT['pos-dload']=function(t){const d=(S.drafts||[]).find(x=>x.id===t.dataset.id);_pl.apply(this,arguments);if(d&&d.web){try{P().ref='Pesanan web #'+d.web.no;rCart()}catch(e){}}}}
 
   /* pemicu: setiap commit (perubahan data) -> kirim katalog bila berubah; cek pesanan berkala */
@@ -15426,7 +15426,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
     <div class="card ai-c"><div class="ai-h">📡 <b>Mode per saluran</b></div>
       <label class="ai-row"><span>WhatsApp</span><select class="in" data-ai="saluran.wa"${dis}>${opt(sal.wa||'mati',[['mati','Mati (aturan saja)'],['draf','Draf — saran untuk admin'],['otomatis','Otomatis — AI membalas']])}</select></label>
       <label class="ai-row"><span>Website</span><select class="in" data-ai="saluran.web"${dis}>${opt(sal.web||'mati',[['mati','Mati (jawaban cadangan)'],['otomatis','Otomatis — AI membalas']])}</select></label>
-      <label class="ai-row"><span>ERP (uji & asisten)</span><select class="in" data-ai="saluran.erp"${dis}>${opt(sal.erp||'aktif',[['mati','Mati'],['aktif','Aktif']])}</select></label>
+      <label class="ai-row"><span>IMAGRITAMA (uji & asisten)</span><select class="in" data-ai="saluran.erp"${dis}>${opt(sal.erp||'aktif',[['mati','Mati'],['aktif','Aktif']])}</select></label>
       <div class="small muted">Pertanyaan teknis (dosis, campuran, diagnosis), ongkir, komplain selalu diteruskan ke tim.</div></div>
     <div class="card ai-c"><div class="ai-h">🔁 <b>Penyedia AI</b><small>ganti kapan saja</small></div>
       <label class="ai-row"><span>Penyedia</span><select class="in" data-ai="penyedia"${dis}>${opt(pv,Object.keys(PRE).map(k=>[k,PRE[k].n]))}</select></label>
@@ -15460,7 +15460,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   ACT['ai-simpan']=async()=>{if(!admin())return;const S=baca();if(S.batas_bulan<0||S.batas_hari<0)return toast('Batas anggaran tidak valid',true);if(S.batas_hari>S.batas_bulan)S.batas_hari=S.batas_bulan;
     try{await olRest('ai_setelan?kunci=eq.utama',{method:'PATCH',body:JSON.stringify({nilai:S,updated_at:new Date().toISOString(),oleh:OL.nama||''})});toast('Pengaturan AI tersimpan (berlaku ±1 menit)');muat()}catch(e){toast('Gagal menyimpan: '+e.message,true)}};
   ACT['ai-uji']=async t=>{const q=(document.getElementById('ai-uji')||{}).value||'';if(!q.trim())return;t.disabled=true;try{A.uji=await fn({aksi:'uji',teks:q,member:!!(document.getElementById('ai-uji-m')||{}).checked})}catch(e){A.uji={error:e.message}}t.disabled=false;gambar();const u=document.getElementById('ai-uji');if(u)u.value=q;muat()};
-  PAGES.aiset=()=>({title:'AI & Anggaran',sub:'Asisten AI untuk WhatsApp, Website & ERP — biaya terkendali',html:'<div id="ai-isi">'+html()+'</div>',after:()=>{gambar();muat()}});
+  PAGES.aiset=()=>({title:'AI & Anggaran',sub:'Asisten AI untuk WhatsApp, Website & IMAGRITAMA — biaya terkendali',html:'<div id="ai-isi">'+html()+'</div>',after:()=>{gambar();muat()}});
   const css=document.createElement('style');css.textContent=`
   .ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}.ai-c{display:flex;flex-direction:column;gap:7px}
   .ai-h{display:flex;align-items:center;gap:8px}.ai-h svg{width:20px;height:20px}.ai-h small{margin-left:auto;color:var(--mut);font-size:11.5px}
