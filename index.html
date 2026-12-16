@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261216-wa4"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261216-bayar1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 
 @media (max-width:600px){
 
@@ -29820,9 +29820,9 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   if(typeof olStart==='function'){const _os=olStart;olStart=async function(){await _os.apply(this,arguments);setTimeout(()=>{webKirim(false);webPesanan(false)},5000)}}
 
-  setInterval(()=>{if(document.visibilityState==='visible'){webPesanan(false);waPesanan(false)}},120000);setTimeout(()=>waPesanan(false),15000);
+  setInterval(()=>{webPesanan(false);waPesanan(false)},45000);setTimeout(()=>waPesanan(false),15000);
 
-  window.WEBINT={waPesanan,webKatalog,webKirim,webPesanan,webPost,WEB,etalaseKirim};
+  window.WEBINT={waPesanan,webKatalog,webKirim,webPesanan,webPost,WEB,etalaseKirim,prosesMasuk,webCekStok};
 
 })();
 
@@ -32332,5 +32332,360 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
 
 </script>
 
+<script>
+/* ====== ALARM PEMBAYARAN ONLINE: notifikasi berulang & konfirmasi owner ====== */
+(function(){
+  'use strict';
+  if(window.__PAYALARM_READY) return;
+  window.__PAYALARM_READY = true;
+
+  var TICK_MS = 4000;
+  var SOUND_MS = 20000;
+  var NOTIF_MS = 60000;
+  var LUNAS = function(st){ return /processing|completed|diproses|selesai|paid|lunas|settlement|capture/i.test(String(st||'')); };
+  var ac = null;
+  var lastSound = 0, lastNotif = 0, lastKey = '', baseTitle = null;
+  var banner = null, bannerText = null;
+  var askedPermission = false;
+
+  function drafts(){
+    try { return (typeof S !== 'undefined' && S && S.drafts) || []; } catch (_) { return []; }
+  }
+  function pendingAll(){
+    return drafts().filter(function(d){
+      if(!d || !d.web) return false;
+      if(d.web.bayar) return false;
+      return !LUNAS(d.web.status);
+    });
+  }
+  function pendingAlarm(){
+    return drafts().filter(function(d){
+      if(!d || !d.web) return false;
+      if(d.web.bayar) return false;
+      if(d.web.tahap !== 'Menunggu pembayaran') return false;
+      return !LUNAS(d.web.status);
+    });
+  }
+  function getAC(){
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      if(!ac) ac = new AC();
+      if(ac.state === 'suspended') { try { ac.resume(); } catch (_) {} }
+      return ac;
+    } catch (_) { return null; }
+  }
+  function tone(freq, start, dur, type, vol){
+    if(!ac) return;
+    try {
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'square';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, ac.currentTime + start);
+      g.gain.exponentialRampToValueAtTime(vol || 0.14, ac.currentTime + start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + start + dur);
+      o.connect(g);
+      g.connect(ac.destination);
+      o.start(ac.currentTime + start);
+      o.stop(ac.currentTime + start + dur + 0.03);
+    } catch (_) {}
+  }
+  function alarmSound(){
+    if(!getAC()) return;
+    tone(932, 0.00, 0.15, 'square', 0.16);
+    tone(622, 0.20, 0.15, 'square', 0.16);
+    tone(932, 0.40, 0.15, 'square', 0.16);
+    tone(622, 0.60, 0.22, 'square', 0.16);
+  }
+  function requestPerm(){
+    try {
+      if('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+    } catch (_) {}
+  }
+  function showNotif(p){
+    try {
+      if(!('Notification' in window) || Notification.permission !== 'granted') return;
+      var sample = p.slice(0, 3).map(function(d){ var w = d.web || {}; return w.no || d.id; }).join(', ');
+      var extra = p.length > 3 ? ' +' + (p.length - 3) + ' lain' : '';
+      var n = new Notification('Pembayaran perlu dicek', {
+        body: p.length + ' pesanan baru menunggu konfirmasi pembayaran: ' + sample + extra,
+        tag: 'bayar-' + Math.floor(Date.now() / NOTIF_MS),
+        requireInteraction: true
+      });
+      n.onclick = function(){
+        try { window.focus(); if(typeof ACT !== 'undefined' && ACT['pos-drafts']) ACT['pos-drafts'](); } catch (_) {}
+        try { n.close(); } catch (_) {}
+      };
+    } catch (_) {}
+  }
+  function ensureBanner(){
+    if(banner && document.body && document.body.contains(banner)) return;
+    try {
+      if(!document.getElementById('payalarm-style')){
+        var st = document.createElement('style'); st.id = 'payalarm-style';
+        st.textContent =
+          '#payalarm{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483000;max-width:min(700px,94vw);background:linear-gradient(135deg,#a8001c,#e53935);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.35);padding:10px 12px;display:none;align-items:center;gap:10px;font-family:inherit;animation:paypulse 1.2s infinite alternate}' +
+          '#payalarm.on{display:flex}' +
+          '@keyframes paypulse{from{box-shadow:0 0 0 0 rgba(229,57,53,.65),0 12px 34px rgba(0,0,0,.35)}to{box-shadow:0 0 0 12px rgba(229,57,53,0),0 12px 34px rgba(0,0,0,.35)}}' +
+          '#payalarm .paytxt{font-size:13px;font-weight:800;line-height:1.35;flex:1;min-width:0}' +
+          '#payalarm .paytxt small{display:block;font-weight:600;opacity:.92;font-size:11px;margin-top:2px}' +
+          '#payalarm button{white-space:nowrap;border:0;border-radius:9px;padding:8px 11px;font-weight:800;font-size:12px;cursor:pointer;background:#fff;color:#a0001c}' +
+          '#payalarm button.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}';
+        document.head.appendChild(st);
+      }
+      banner = document.createElement('div');
+      banner.id = 'payalarm';
+      banner.setAttribute('role', 'alert');
+      banner.innerHTML = '<span style="font-size:22px;line-height:1">🚨</span><div class="paytxt"></div><button type="button" id="payalarm-open">Cek Pembayaran</button><button type="button" class="ghost" id="payalarm-perm" style="display:none">Aktifkan Notif</button>';
+      (document.body || document.documentElement).appendChild(banner);
+      bannerText = banner.querySelector('.paytxt');
+      banner.querySelector('#payalarm-open').onclick = function(){
+        try { if(typeof ACT !== 'undefined' && ACT['pos-drafts']) ACT['pos-drafts'](); } catch (_) {}
+      };
+      var perm = banner.querySelector('#payalarm-perm');
+      perm.onclick = function(){ requestPerm(); setTimeout(renderBanner, 300); };
+    } catch (_) {}
+  }
+  function renderBanner(p){
+    ensureBanner();
+    if(!banner) return;
+    if(p.length){
+      var first = p[0].web || {};
+      if(bannerText){
+        bannerText.innerHTML = '';
+        var b = document.createElement('b');
+        b.textContent = p.length + ' pesanan perlu dicek pembayarannya';
+        bannerText.appendChild(b);
+        var small = document.createElement('small');
+        small.textContent = 'Contoh: ' + (first.no || p[0].id) + ' · ' + (first.kanal || 'Website') + ' · alarm berbunyi sampai dikonfirmasi';
+        bannerText.appendChild(small);
+      }
+      banner.classList.add('on');
+      var perm = banner.querySelector('#payalarm-perm');
+      if(perm){
+        var need = ('Notification' in window) && Notification.permission !== 'granted';
+        perm.style.display = need ? '' : 'none';
+        if(('Notification' in window) && Notification.permission === 'denied') perm.textContent = 'Notif browser diblokir';
+        else perm.textContent = 'Aktifkan Notif';
+      }
+    } else {
+      banner.classList.remove('on');
+    }
+  }
+  function tick(){
+    var p = pendingAlarm();
+    var key = p.map(function(d){ return d.id; }).sort().join('|');
+    if(key !== lastKey){
+      if(p.length){ lastSound = 0; lastNotif = 0; }
+      lastKey = key;
+    }
+    if(p.length){
+      var now = Date.now();
+      if(now - lastSound >= SOUND_MS){ alarmSound(); lastSound = now; }
+      if(now - lastNotif >= NOTIF_MS){ showNotif(p); if(!askedPermission){ askedPermission = true; requestPerm(); } lastNotif = now; }
+    }
+    renderBanner(p);
+    try {
+      if(baseTitle === null) baseTitle = document.title || 'IMAGRITAMA';
+      if(p.length) document.title = '⚠️ ' + p.length + ' bayar belum dicek · ' + baseTitle;
+      else if(document.title !== baseTitle) document.title = baseTitle;
+    } catch (_) {}
+    return p;
+  }
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+    });
+  }
+  function rp(n){
+    try { return 'Rp' + Math.round(+n || 0).toLocaleString('id-ID'); }
+    catch (_) { return 'Rp' + Math.round(+n || 0); }
+  }
+  function findDraft(id){
+    try { return (S.drafts || []).find(function(d){ return d.id === id; }); }
+    catch (_) { return null; }
+  }
+  function pemilik(){
+    try { return (typeof OL !== 'undefined' && OL && (OL.nama || OL.email)) || 'Owner'; }
+    catch (_) { return 'Owner'; }
+  }
+  function audit(ket, ref){
+    try { if(typeof AUD === 'function') AUD('Pembayaran', ket, ref); } catch (_) {}
+  }
+  function commitSafe(){
+    try { if(typeof commit === 'function') return commit(); } catch (_) {}
+    return undefined;
+  }
+  function refreshModal(){
+    try { if(typeof ACT !== 'undefined' && ACT['pos-drafts']) ACT['pos-drafts'](); } catch (_) {}
+  }
+
+  function modalKonfirmasi(d){
+    var w = d.web || {};
+    try {
+      if(typeof openModal === 'function'){
+        openModal('Konfirmasi Pembayaran',
+          '<p style="margin:0 0 8px">Konfirmasi pembayaran untuk <b>' + esc(w.no || d.id) + '</b> (' + esc(w.kanal || 'Website') + ').</p>' +
+          '<p style="margin:0 0 8px">Pastikan dana sudah benar-benar masuk ke rekening/toko. Setelah dikonfirmasi, pesanan diproses menjadi penjualan siap kirim dan alarm berhenti.</p>' +
+          '<div class="small muted">Metode: ' + esc(w.metode || '-') + ' · Total: ' + rp(w.total || 0) + ' · ' + ((d.cart && d.cart.length) || 0) + ' item</div>',
+          '<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="web-bayar-ok" data-id="' + esc(d.id) + '">Ya, dana sudah masuk</button>',
+          'sm');
+      }
+    } catch (_) {}
+  }
+
+  function prosesSetelahBayar(d){
+    var W = window.WEBINT;
+    var label = (d.web && d.web.kanal === 'WhatsApp') ? 'whatsapp' : 'website';
+    if(!W || typeof W.webCekStok !== 'function' || typeof W.prosesMasuk !== 'function'){
+      d.web.bayar = true;
+      d.web.bayar_at = new Date().toISOString();
+      d.web.bayar_oleh = pemilik();
+      if(d.web.tahap === 'Menunggu pembayaran') d.web.tahap = 'Siap diproses kasir';
+      audit('Pembayaran ' + d.web.no + ' dikonfirmasi owner', d.id);
+      commitSafe();
+      refreshModal();
+      tick();
+      return;
+    }
+    var cek = W.webCekStok(d.cart || [], null, d.id);
+    var bisaProses = !!(cek && cek.ok && !(d.web.luar || []).length && (d.cart || []).length);
+    if(!bisaProses){
+      d.web.bayar = true;
+      d.web.bayar_at = new Date().toISOString();
+      d.web.bayar_oleh = pemilik();
+      d.web.cek = cek;
+      d.web.tahap = 'Perlu sumber stok';
+      audit('Pembayaran ' + d.web.no + ' dikonfirmasi; stok belum cukup', d.id);
+      commitSafe();
+      try { if(typeof toast === 'function') toast('Pembayaran ' + d.web.no + ' dikonfirmasi, tetapi stok masih perlu ditambah.', true); } catch (_) {}
+      refreshModal();
+      tick();
+      return;
+    }
+    var order;
+    try { order = JSON.parse(JSON.stringify(d)); } catch (_) { order = d; }
+    order.web = order.web || {};
+    order.web.bayar = true;
+    order.web.bayar_at = new Date().toISOString();
+    order.web.bayar_oleh = pemilik();
+    order.web.status_web = (d.web && d.web.status) || '';
+    order.web.status = 'processing';
+    var idx = (S.drafts || []).indexOf(d);
+    if(idx >= 0) S.drafts.splice(idx, 1);
+    audit('Pembayaran ' + (d.web.no || d.id) + ' dikonfirmasi owner', d.id);
+    try {
+      W.prosesMasuk([order], label);
+    } catch (e) {
+      try { (S.drafts = S.drafts || []).push(d); } catch (_) {}
+      commitSafe();
+      try { if(typeof toast === 'function') toast('Gagal memproses pesanan: ' + ((e && e.message) || e), true); } catch (_) {}
+      tick();
+      return;
+    }
+    try { if(typeof closeModal === 'function') closeModal(); } catch (_) {}
+    refreshModal();
+    tick();
+  }
+
+  if(typeof ACT !== 'undefined'){
+    ACT['web-bayar'] = function(el){
+      var d = findDraft(el && el.dataset ? el.dataset.id : '');
+      if(!d || !d.web) return;
+      modalKonfirmasi(d);
+    };
+    ACT['web-bayar-ok'] = function(el){
+      var d = findDraft(el && el.dataset ? el.dataset.id : '');
+      if(!d || !d.web) return;
+      prosesSetelahBayar(d);
+    };
+    var oldLoad = ACT['pos-dload'];
+    if(typeof oldLoad === 'function'){
+      ACT['pos-dload'] = function(t){
+        var d = findDraft(t && t.dataset ? t.dataset.id : '');
+        if(d && d.web && !d.web.bayar && !LUNAS(d.web.status)){
+          try { if(typeof toast === 'function') toast('Pembayaran belum dikonfirmasi. Cek dana masuk lalu klik "Pembayaran diterima".', true); } catch (_) {}
+          return;
+        }
+        return oldLoad.apply(this, arguments);
+      };
+    }
+    var oldCek = ACT['web-cek'];
+    if(typeof oldCek === 'function'){
+      ACT['web-cek'] = function(t){
+        var d = findDraft(t && t.dataset ? t.dataset.id : '');
+        var r = oldCek.apply(this, arguments);
+        if(d && d.web && d.web.bayar){
+          var cekOk = !(d.web.cek && d.web.cek.ok === false);
+          d.web.tahap = cekOk ? 'Siap diproses kasir' : 'Perlu sumber stok';
+          commitSafe();
+          refreshModal();
+        }
+        return r;
+      };
+    }
+    var oldDrafts = ACT['pos-drafts'];
+    if(typeof oldDrafts === 'function'){
+      ACT['pos-drafts'] = function(){
+        var r = oldDrafts.apply(this, arguments);
+        setTimeout(function(){
+          try {
+            var root = document.querySelector('#mbody');
+            if(!root) return;
+            drafts().forEach(function(d){
+              if(!d || !d.web) return;
+              var btns = root.querySelectorAll('[data-act="pos-dload"]');
+              var loadBtn = null;
+              for(var i = 0; i < btns.length; i++){
+                if(btns[i].dataset.id === String(d.id)){ loadBtn = btns[i]; break; }
+              }
+              if(!loadBtn) return;
+              var td = loadBtn.closest('td');
+              if(!td) return;
+              var sudah = d.web.bayar || LUNAS(d.web.status);
+              if(sudah){
+                if(!td.querySelector('.pay-ok-badge')){
+                  var sp = document.createElement('span');
+                  sp.className = 'small pay-ok-badge';
+                  sp.style.cssText = 'color:#0a7a3b;font-weight:800;margin-right:6px;white-space:nowrap';
+                  sp.textContent = 'Pembayaran OK';
+                  td.insertBefore(sp, td.firstChild);
+                }
+                return;
+              }
+              if(td.querySelector('.pay-action-btn')) return;
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'btn sm pri pay-action-btn';
+              b.textContent = 'Pembayaran diterima';
+              b.title = 'Konfirmasi dana sudah masuk; pesanan diproses dan alarm berhenti';
+              b.onclick = function(ev){
+                try { ev.preventDefault(); ev.stopPropagation(); } catch (_) {}
+                try { if(typeof ACT !== 'undefined' && ACT['web-bayar']) ACT['web-bayar']({dataset:{id:d.id}}); } catch (_) {}
+              };
+              td.insertBefore(b, td.firstChild);
+            });
+          } catch (_) {}
+        }, 0);
+        return r;
+      };
+    }
+  }
+
+  window.PAYALARM = { tick: tick, pending: pendingAlarm, pendingAll: pendingAll };
+  try {
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function(ev){
+      document.addEventListener(ev, function(){
+        getAC();
+        if(!askedPermission){ askedPermission = true; requestPerm(); }
+      }, { passive: true });
+    });
+  } catch (_) {}
+  setInterval(tick, TICK_MS);
+  tick();
+})();
+
+</script>
 </body></html>
 
