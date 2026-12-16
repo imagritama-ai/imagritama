@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1a3c">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://grwvnujssvmnxponmpre.supabase.co; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Periksa Keaslian Struk · IMAGRITAMA</title>
+</head>
+<body style="margin:0;background:#f2f5fa">
+<noscript><p style="font-family:Arial,sans-serif;padding:24px;color:#0f1f3d">Aktifkan JavaScript untuk memeriksa keaslian struk.</p></noscript>
+<script>
+const SB_CFG={url:'https://grwvnujssvmnxponmpre.supabase.co',key:'sb_publishable_0D-TFNyd8Gas96jCzwd-sg_TwROla2R'};
+/* ====== VERIFIKASI STRUK PUBLIK (tanpa login ERP) ====== */
+(function(){
+  if(window.__PV_READY)return;window.__PV_READY=1;
+  var cfg=(typeof SB_CFG!=='undefined'&&SB_CFG&&SB_CFG.url&&SB_CFG.key)?SB_CFG:null;
+  var escP=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var rpP=function(n){return 'Rp'+Math.round(+n||0).toLocaleString('id-ID')};
+  var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  var tglP=function(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?((+m[3])+' '+BLN[+m[2]-1]+' '+m[1]):String(s||'')};
+  var CSS='.pv-bg{min-height:100vh;box-sizing:border-box;background:linear-gradient(180deg,#0a1a3c 0,#0a1a3c 170px,#f2f5fa 170px,#f2f5fa 100%);padding:26px 14px;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0f1f3d}'
+    +'.pv-card{max-width:540px;margin:0 auto;background:#fff;border-radius:20px;box-shadow:0 16px 48px #0a1a3c33;overflow:hidden}'
+    +'.pv-head{background:#0a1a3c;color:#fff;padding:22px 24px 26px}'
+    +'.pv-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}'
+    +'.pv-badge{display:inline-block;border:1.5px solid #ffffff88;border-radius:999px;padding:4px 12px;font-size:11px;letter-spacing:2px;font-weight:700}'
+    +'.pv-brand{font-size:12px;font-weight:800;letter-spacing:2px;color:#fff}'
+    +'.pv-head h1{font-size:22px;margin:14px 0 4px;line-height:1.25}'
+    +'.pv-head p{margin:0;color:#c7d4ee;font-size:13px;line-height:1.5}'
+    +'.pv-body{padding:20px 24px 22px}'
+    +'.pv-label{font-size:12px;color:#5b6b87;font-weight:600;margin-bottom:6px;display:block}'
+    +'.pv-row{display:flex;gap:8px}'
+    +'.pv-input{flex:1;min-width:0;padding:12px;border:1.5px solid #cfd9ea;border-radius:10px;font-size:14px;color:#0f1f3d;font-family:inherit}'
+    +'.pv-btn{padding:12px 18px;border:0;border-radius:10px;background:#1763e0;color:#fff;font-weight:700;font-family:inherit;cursor:pointer}'
+    +'.pv-btn:disabled{opacity:.55;cursor:default}'
+    +'.pv-load{margin-top:14px;color:#5b6b87;font-size:13px}'
+    +'.pv-res{margin-top:14px;border-radius:14px;padding:14px 16px;border:1.5px solid;font-size:13.5px;line-height:1.5}'
+    +'.pv-res h2{font-size:18px;margin:0 0 4px}'
+    +'.pv-tbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}'
+    +'.pv-tbl td{padding:6px 0;border-bottom:1px solid #e8edf6}'
+    +'.pv-tbl td:first-child{white-space:nowrap;color:#5b6b87}'
+    +'.pv-tbl td:last-child{text-align:right;font-weight:600;padding-left:12px;word-break:break-word;overflow-wrap:anywhere}'
+    +'.pv-note{margin-top:10px;font-size:11.5px;color:#5b6b87;line-height:1.5}'
+    +'.pv-foot{text-align:center;padding:0 24px 22px;color:#7a8aa5;font-size:11.5px;line-height:1.5}'
+    +'@media(max-width:480px){.pv-row{flex-direction:column}.pv-btn{width:100%}.pv-head{padding:18px 18px 20px}.pv-body{padding:16px 18px 18px}}';
+  function parseP(q){
+    q=String(q||'').trim();
+    try{
+      if(/^https?:\/\//i.test(q)){var u=new URL(q);var c=u.searchParams.get('cek');if(c)q=c}
+      else{var m=/[?&]cek=([^&#]+)/.exec(q);if(m)q=decodeURIComponent(m[1].replace(/\+/g,' '))}
+    }catch(e){}
+    var i=q.lastIndexOf('.');
+    if(i>0&&/^[0-9a-f]{8,}$/i.test(q.slice(i+1)))return {no:q.slice(0,i).trim(),kode:q.slice(i+1).toLowerCase()};
+    return {no:q,kode:''};
+  }
+  function hasilP(r){
+    r=r||{};
+    var ok=r.ok===true,st=String(r.status||'');
+    var warna='#a86400',bg='#fff6e0',ikon='!',judul='BELUM DAPAT DIVERIFIKASI',pesan='Coba lagi beberapa saat.';
+    if(ok){warna='#12804a';bg='#e8f8ef';ikon='✔';judul='STRUK ASLI';pesan='Struk tercatat di ERP dan isinya belum diubah sejak dicetak.'}
+    else if(st==='not_found'){warna='#c62828';bg='#fdeceb';ikon='✖';judul='TIDAK DITEMUKAN';pesan='Nomor struk tidak ada di data penjualan. Struk ini kemungkinan palsu atau salah ketik.'}
+    else if(st==='cancelled'){warna='#c62828';bg='#fdeceb';ikon='✖';judul='STRUK DIBATALKAN';pesan='Transaksi ini sudah dibatalkan di ERP.'}
+    else if(st==='mismatch'){warna='#c62828';bg='#fdeceb';ikon='✖';judul='TIDAK COCOK';pesan='Kode keamanan tidak sesuai. Data transaksi diubah setelah struk dicetak, atau struk palsu.'}
+    else if(st==='invalid'){warna='#a86400';bg='#fff6e0';ikon='!';judul='TAUTAN TIDAK LENGKAP';pesan='Tautan tidak memuat nomor struk atau kode keaslian. Pindai QR pada struk.'}
+    else if(st==='unavailable'){warna='#a86400';bg='#fff6e0';ikon='!';judul='DATA BELUM TERSEDIA';pesan='Data ERP belum dapat dibaca. Coba lagi atau hubungi pemilik toko.'}
+    if(r.judul)judul=r.judul;if(r.pesan)pesan=r.pesan;
+    var info='';
+    if(ok){
+      var rows='<tr><td>Nomor struk</td><td>'+escP(r.no)+'</td></tr>'
+        +'<tr><td>Tanggal</td><td>'+escP(tglP(r.tgl))+'</td></tr>';
+      if(r.pelanggan)rows+='<tr><td>Pelanggan</td><td>'+escP(r.pelanggan)+'</td></tr>';
+      if(r.items_count!=null)rows+='<tr><td>Jumlah barang</td><td>'+escP(r.items_count)+' jenis</td></tr>';
+      rows+='<tr><td>Total di ERP</td><td>'+escP(rpP(r.total))+'</td></tr>';
+      info='<table class="pv-tbl"><tbody>'+rows
+        +'</tbody></table><div class="pv-note">Cocokkan data di atas dengan struk yang Anda pegang. Nomor, tanggal, dan total harus sama.</div>';
+    }
+    return '<div class="pv-res" style="background:'+bg+';border-color:'+warna+'55"><h2 style="color:'+warna+'">'+ikon+' '+escP(judul)+'</h2><div>'+escP(pesan)+'</div>'+info+'</div>';
+  }
+  function callP(no,kode){
+    if(!cfg)return Promise.reject(Object.assign(new Error('Konfigurasi server belum tersedia'),{pv:'config'}));
+    return fetch(cfg.url+'/rest/v1/rpc/verifikasi_struk',{
+      method:'POST',
+      headers:{'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({p_no:no,p_kode:kode})
+    }).then(function(r){
+      return r.text().then(function(t){
+        var j=null;try{j=t?JSON.parse(t):null}catch(e){}
+        if(r.status===404||(j&&j.code==='PGRST202'))throw Object.assign(new Error('Fungsi verifikasi belum dipasang di server'),{pv:'missing'});
+        if(!r.ok)throw new Error((j&&(j.message||j.hint))||('Kesalahan '+r.status));
+        return j;
+      });
+    });
+  }
+  function halamanP(awal){
+    document.body.style.margin='0';document.body.style.background='#f2f5fa';
+    document.body.innerHTML='<style id="pv-css">'+CSS+'</style>'
+      +'<div class="pv-bg"><div class="pv-card">'
+      +'<div class="pv-head"><div class="pv-top"><span class="pv-badge">TOKO PERTANIAN</span><span class="pv-brand">IMAGRITAMA</span></div><h1>Periksa Keaslian Struk</h1><p>Pindai QR pada struk atau tempel tautan dari QR untuk memeriksa apakah struk asli dan tercatat di ERP.</p></div>'
+      +'<div class="pv-body"><label class="pv-label" for="pv-q">Nomor struk atau tautan QR</label><div class="pv-row"><input class="pv-input" id="pv-q" autocomplete="off" placeholder="TRX-261210-0003 atau tempel tautan di sini"><button class="pv-btn" id="pv-go" type="button">Periksa</button></div><div id="pv-out" aria-live="polite"></div></div>'
+      +'<div class="pv-foot">Halaman ini hanya memeriksa keaslian struk dan tidak memberi akses ke aplikasi ERP.</div>'
+      +'</div></div>';
+    document.title='Periksa Keaslian Struk · IMAGRITAMA';
+    var q=document.getElementById('pv-q'),b=document.getElementById('pv-go'),out=document.getElementById('pv-out');
+    if(!q||!b||!out)return;
+    function jalan(){
+      var p=parseP(q.value);
+      if(!p.no){out.innerHTML=hasilP({status:'invalid',judul:'MASUKKAN NOMOR STRUK',pesan:'Ketik nomor struk atau tempel tautan dari QR pada struk.'});return}
+      if(!p.kode){out.innerHTML=hasilP({status:'invalid',judul:'KODE KEASLIAN TIDAK ADA',pesan:'Nomor struk saja belum cukup untuk membuktikan keaslian. Pindai QR pada struk.'});return}
+      out.innerHTML='<div class="pv-load">Memeriksa…</div>';b.disabled=true;
+      callP(p.no,p.kode).then(function(r){
+        out.innerHTML=hasilP(r||{status:'unavailable'});b.disabled=false;
+      }).catch(function(e){
+        var msg=String(e&&e.message||e);
+        if(e&&e.pv==='missing'){out.innerHTML=hasilP({status:'unavailable',judul:'LAYANAN BELUM AKTIF',pesan:'Pemeriksaan keaslian belum diaktifkan di server. Hubungi pemilik toko.'})}
+        else if(e&&e.pv==='config'){out.innerHTML=hasilP({status:'unavailable',judul:'KONFIGURASI BELUM SIAP',pesan:'Halaman ini belum terhubung ke server ERP.'})}
+        else if(/failed to fetch|networkerror|load failed/i.test(msg)){out.innerHTML=hasilP({status:'unavailable',judul:'TIDAK ADA KONEKSI',pesan:'Tidak dapat menghubungi server. Periksa koneksi internet lalu coba lagi.'})}
+        else{out.innerHTML=hasilP({status:'unavailable',judul:'GAGAL MEMERIKSA',pesan:msg})}
+        b.disabled=false;
+      });
+    }
+    b.addEventListener('click',jalan);
+    q.addEventListener('keydown',function(e){if(e.key==='Enter')jalan()});
+    if(awal!==null&&awal!==undefined&&String(awal).trim()!==''){q.value=awal;jalan()}
+  }
+  window.__bukaVerifikasiPublik=function(awal){
+    try{halamanP(awal)}
+    catch(e){document.body.innerHTML='<pre style="padding:20px;color:#c62828;white-space:pre-wrap">Gagal membuka verifikasi: '+escP(e&&e.message||e)+'</pre>'}
+  };
+})();
+
+(function(){
+  var c=null;try{c=new URLSearchParams(location.search).get('cek')}catch(e){}
+  if(typeof window.__bukaVerifikasiPublik==='function')window.__bukaVerifikasiPublik(c===null?'':c);
+})();
+</script>
+</body>
+</html>

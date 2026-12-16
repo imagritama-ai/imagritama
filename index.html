@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261216-struk4"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261216-struk5"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13825,7 +13825,7 @@ ACT['sic-kirim']=function(){if(!ok())return;var A=E.aksi();S.strategi=S.strategi
   function kunci(){const s=ST();if(!s.strukKey){const a=new Uint8Array(8);crypto.getRandomValues(a);s.strukKey=Array.from(a).map(x=>x.toString(16).padStart(2,'0')).join('');try{commit()}catch(e){}}return s.strukKey}
   const totalDoc=doc=>R0(calcTotals(doc.items,doc.diskon).total);
   const kodeDoc=doc=>sha(kunci()+'|'+doc.no+'|'+doc.tgl+'|'+totalDoc(doc));
-  const tautan=(no,kode)=>location.origin+location.pathname+'?cek='+encodeURIComponent(no+'.'+kode);
+  const tautan=(no,kode)=>new URL('verifikasi.html?cek='+encodeURIComponent(no+'.'+kode),location.href).href;
   /* ---------- data struk ---------- */
   function dataStruk(doc,extra){
     extra=extra||{};const t=calcTotals(doc.items,doc.diskon);
@@ -15951,13 +15951,13 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
     if(r.judul)judul=r.judul;if(r.pesan)pesan=r.pesan;
     var info='';
     if(ok){
-      info='<table class="pv-tbl"><tbody>'
-        +'<tr><td>Nomor struk</td><td>'+escP(r.no)+'</td></tr>'
-        +'<tr><td>Tanggal</td><td>'+escP(tglP(r.tgl))+'</td></tr>'
-        +'<tr><td>Pelanggan</td><td>'+escP(r.pelanggan||'–')+'</td></tr>'
-        +'<tr><td>Jumlah barang</td><td>'+escP(r.items_count)+' jenis</td></tr>'
-        +'<tr><td>Total di ERP</td><td>'+escP(rpP(r.total))+'</td></tr>'
-        +'</tbody></table><div class="pv-note">Cocokkan data di atas dengan struk yang Anda pegang. Nomor, tanggal, pelanggan, jumlah barang, dan total harus sama.</div>';
+      var rows='<tr><td>Nomor struk</td><td>'+escP(r.no)+'</td></tr>'
+        +'<tr><td>Tanggal</td><td>'+escP(tglP(r.tgl))+'</td></tr>';
+      if(r.pelanggan)rows+='<tr><td>Pelanggan</td><td>'+escP(r.pelanggan)+'</td></tr>';
+      if(r.items_count!=null)rows+='<tr><td>Jumlah barang</td><td>'+escP(r.items_count)+' jenis</td></tr>';
+      rows+='<tr><td>Total di ERP</td><td>'+escP(rpP(r.total))+'</td></tr>';
+      info='<table class="pv-tbl"><tbody>'+rows
+        +'</tbody></table><div class="pv-note">Cocokkan data di atas dengan struk yang Anda pegang. Nomor, tanggal, dan total harus sama.</div>';
     }
     return '<div class="pv-res" style="background:'+bg+';border-color:'+warna+'55"><h2 style="color:'+warna+'">'+ikon+' '+escP(judul)+'</h2><div>'+escP(pesan)+'</div>'+info+'</div>';
   }
