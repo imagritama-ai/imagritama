@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261216-wa1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261216-wa2"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 @media (max-width:600px){
   #view .tabrow .tabs:has([data-act="dtab"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex-basis:100%;overflow:visible}
   body:has(.dkbar:not(:empty)) #app{height:calc(100dvh - 44px)}
@@ -13944,7 +13944,7 @@ ${formSer()}<div id="sv-pv">${pvHTML()}</div>
 <div class="grid2" style="margin-top:12px;gap:8px"><div class="field"><label class="lbl" for="sv-wa">Nomor WhatsApp pelanggan</label><input class="in" id="sv-wa" inputmode="tel" placeholder="08xx-xxxx-xxxx" value="${E((pel&&pel.telp)||'')}"></div><div class="field"><label class="lbl" for="sv-em">Email pelanggan</label><input class="in" id="sv-em" type="email" placeholder="nama@email.com" value="${E((pel&&pel.email)||'')}"></div></div>
 ${d.preview?'<div class="note">Ini pratinjau: kode QR keaslian muncul setelah transaksi disimpan.</div>':''}
 ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
-  const footSV=`<button class="btn" data-act="sv-salin">Salin teks</button><button class="btn" data-act="sv-email">Email PDF</button><button class="btn" data-act="sv-wa" title="Kirim otomatis lewat WhatsApp Business IMAGRITAMA" style="background:#25d366;color:#fff;border-color:#25d366">WhatsApp PDF</button><button class="btn" data-act="sv-pdf">Unduh PDF</button><button class="btn" data-act="sv-printpdf">Cetak PDF</button><button class="btn pri" data-act="sv-print">Cetak thermal</button>`;
+  const footSV=`<button class="btn" data-act="sv-salin">Salin teks</button><button class="btn" data-act="sv-email">Email PDF</button><button class="btn" data-act="sv-wa" title="Pratinjau lalu kirim lewat WhatsApp Business IMAGRITAMA" style="background:#25d366;color:#fff;border-color:#25d366">WhatsApp PDF</button><button class="btn" data-act="sv-pdf">Unduh PDF</button><button class="btn" data-act="sv-printpdf">Cetak PDF</button><button class="btn pri" data-act="sv-print">Cetak thermal</button>`;
   async function showStrukV2(doc,extra,title){
     SV.d=dataStruk(doc,extra);SV.paper=paperPref();SV.view='digital';
     openModal(title||'Struk '+doc.no,bodySV(),footSV);
@@ -13965,8 +13965,8 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   ACT['sv-printpdf']=()=>{apSer();const d=SV.d;if(!d)return;try{const o=strukPdfUntuk(d);const u=URL.createObjectURL(o.blob);const w=window.open(u,'_blank');if(w)w.opener=null;setTimeout(()=>URL.revokeObjectURL(u),120000);toast(w?'PDF terbuka di tab baru. Tekan tombol cetak di penampil PDF.':'Tab baru diblokir. Gunakan Unduh PDF lalu cetak dari file.')}catch(e){toast('Gagal membuat PDF: '+(e.message||e),true)}};
   ACT['sv-salin']=()=>{apSer();copyText(teksStruk(SV.d,false),'Teks struk tersalin')};
   const nomorWA=v=>{v=String(v||'').replace(/\D/g,'');if(v.startsWith('0'))v='62'+v.slice(1);else if(v.startsWith('8'))v='62'+v;return v};
-  ACT['sv-wa']=()=>strukKirimPdf('wa');
-  ACT['sv-email']=()=>strukKirimPdf('em');
+  ACT['sv-wa']=()=>pratinjauWA();
+  ACT['sv-email']=()=>strukKirimEmail();
   function strukPdfUntuk(d){
     const s=ST();let qr=null;
     if(d.kode&&!d.preview){try{qr=QRX.encode(tautan(d.no,d.kode))}catch(e){}}
@@ -14006,48 +14006,112 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     if(!r.ok||!j.ok)throw new Error(j.error||('kode '+r.status));
     return j;
   }
-  async function strukKirimPdf(kind){
+  function tutupReviewWA(){
+    const r=document.getElementById('sv-rev');if(r)r.remove();
+    if(SV&&SV.waKirim&&SV.waKirim.url){try{URL.revokeObjectURL(SV.waKirim.url)}catch(e){}}
+    if(SV)SV.waKirim=null;
+  }
+  function bukaReviewWA(d,wa,o,msgWA,link){
+    tutupReviewWA();
+    let url='';try{url=URL.createObjectURL(o.blob)}catch(e){}
+    SV.waKirim={d,wa,o,msgWA,link,url};
+    const pdf=url
+      ?'<iframe src="'+E(url)+'" title="Pratinjau PDF struk" style="width:100%;height:420px;max-height:55vh;border:1px solid var(--line);border-radius:10px;background:#eef2f9"></iframe><div style="margin-top:8px"><a href="'+E(url)+'" target="_blank" rel="noopener">Buka PDF di tab baru</a></div>'
+      :'<div class="note">Pratinjau PDF tidak tersedia di browser ini.</div>';
+    const html='<div class="ov" id="sv-rev" style="z-index:70">'
+      +'<div class="modal lp" role="dialog" aria-modal="true" aria-label="Pratinjau WhatsApp">'
+      +'<div class="mh"><h2>Pratinjau WhatsApp</h2><button class="x" type="button" data-act="sv-wa-revisi" aria-label="Tutup">'+ic('x')+'</button></div>'
+      +'<div class="mb">'
+      +'<div class="note" style="margin-top:0">Belum terkirim. Periksa kembali isi struk dan pesan sebelum mengirim.</div>'
+      +'<div class="card" style="padding:12px;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#f7f9fd">'
+      +'<div class="small muted">Kepada</div><div style="font-weight:700">+'+E(wa)+'</div>'
+      +'<div class="small muted" style="margin-top:6px">Nomor struk</div><div style="font-weight:700">'+E(d.no)+'</div>'
+      +'<div class="small muted" style="margin-top:6px">Total</div><div style="font-weight:700">'+rp(d.total)+'</div>'
+      +'</div>'
+      +'<div class="small muted" style="margin-top:12px;margin-bottom:4px">Pesan pembuka yang akan dikirim</div>'
+      +'<div style="white-space:pre-wrap;font-size:13px;line-height:1.55;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:220px;overflow:auto">'+E(msgWA)+'</div>'
+      +'<div style="margin-top:8px"><a href="'+E(link)+'" target="_blank" rel="noopener">Buka struk digital / keaslian</a></div>'
+      +'<div class="small muted" style="margin-top:12px;margin-bottom:4px">Pratinjau PDF yang akan dilampirkan</div>'
+      +pdf
+      +'<div class="note" style="margin-top:12px">Jika ada yang salah, klik <b>Revisi Struk</b>. Untuk mengubah barang, harga, jumlah, atau pelanggan, gunakan <b>Koreksi Transaksi</b> untuk membuka transaksi ini di Smart POS (misalnya Batal/Retur), lalu buat struk baru.</div>'
+      +'</div>'
+      +'<div class="mf"><button class="btn" type="button" data-act="sv-wa-koreksi" style="margin-right:auto">Koreksi Transaksi</button><button class="btn" type="button" data-act="sv-wa-revisi">Revisi Struk</button><button class="btn pri" type="button" data-act="sv-wa-kirim" style="background:#25d366;border-color:#25d366">Kirim Sekarang</button></div>'
+      +'</div></div>';
+    document.body.insertAdjacentHTML('beforeend',html);
+    const ov=document.getElementById('sv-rev');if(ov)ov.addEventListener('mousedown',e=>{if(e.target===ov)tutupReviewWA()});
+  }
+  async function pratinjauWA(){
     apSer();const d=SV.d;if(!d)return;
-    const wa=nomorWA(($('#sv-wa')||{}).value),em=(($('#sv-em')||{}).value||'').trim();
-    if(kind==='wa'){
-      if(d.preview){toast('Simpan transaksi terlebih dahulu agar struk memiliki QR keaslian.',true);return;}
-      if(!d.kode&&d.doc){try{d.kode=await kodeDoc(d.doc)}catch(e){}}
-      if(!d.kode){toast('Kode keaslian belum tersedia. Tutup lalu buka kembali struk ini, lalu coba kirim lagi.',true);return;}
-      if(!wa){const i=$('#sv-wa');if(i)i.focus();return toast('Isi nomor WhatsApp pelanggan terlebih dahulu.',true)}
-      if(wa.length<10)return toast('Nomor WhatsApp pelanggan belum valid.',true);
-    }
+    const wa=nomorWA(($('#sv-wa')||{}).value);
+    if(d.preview){toast('Simpan transaksi terlebih dahulu agar struk memiliki QR keaslian.',true);return;}
+    if(!d.kode&&d.doc){try{d.kode=await kodeDoc(d.doc)}catch(e){}}
+    if(!d.kode){toast('Kode keaslian belum tersedia. Tutup lalu buka kembali struk ini, lalu coba lagi.',true);return;}
+    if(!wa){const i=$('#sv-wa');if(i)i.focus();return toast('Isi nomor WhatsApp pelanggan terlebih dahulu.',true)}
+    if(wa.length<10)return toast('Nomor WhatsApp pelanggan belum valid.',true);
     let o;try{o=strukPdfUntuk(d)}catch(e){return toast('Gagal membuat PDF: '+(e.message||e),true)}
-    const msgWA=strukPesanWA(d);
-    const msgEm='Struk pembelian '+d.no+' — total '+rp(d.total)+'. Terlampir PDF struk untuk diperiksa keasliannya.';
-    if(kind==='wa'){
-      const btn=document.querySelector('[data-act="sv-wa"]');
-      if(btn)btn.disabled=true;
-      let autoErr=null,sentText=false;
-      try{
-        if(strukOnlineWA()){
-          await kirimTeksWaApi(wa,msgWA);sentText=true;
-          await kirimPdfWaApi(wa,o);
-          toast('Pesan pembuka + struk PDF + link struk digital terkirim ke WhatsApp '+wa+' melalui WhatsApp Business IMAGRITAMA.');
-          return;
-        }
-      }catch(e){autoErr=e}
-      finally{if(btn)btn.disabled=false}
-      let file=null;try{file=new File([o.blob],o.name,{type:'application/pdf'})}catch(e){}
-      const cap=autoErr&&sentText?'':msgWA;
-      if(file&&navigator.canShare){let can=false;try{can=navigator.canShare({files:[file]})}catch(e){}if(can){try{await navigator.share({files:[file],title:'Struk '+d.no,text:cap});return}catch(e){if(e&&e.name==='AbortError')return}}}
-      XL.save(o.blob,o.name);
-      const base='https://wa.me/'+wa+(cap?'?text='+encodeURIComponent(cap):'');
-      window.open(base,'_blank','noopener');
-      if(autoErr&&sentText)toast('Pesan pembuka + link digital sudah terkirim, tetapi PDF gagal otomatis: '+String(autoErr.message||autoErr)+'. PDF disimpan; lampirkan manual.');
-      else if(autoErr)toast('Kirim otomatis gagal: '+String(autoErr.message||autoErr)+'. PDF disimpan; lampirkan manual.');
-      else toast('PDF disimpan di Unduhan. Lampirkan ke chat WhatsApp yang terbuka.');
-      return;
+    const msgWA=strukPesanWA(d),link=tautan(d.no,d.kode);
+    bukaReviewWA(d,wa,o,msgWA,link);
+  }
+  async function kirimWAManual(conf,autoErr,sentText){
+    const cap=autoErr&&sentText?'':conf.msgWA;
+    const btn=document.querySelector('#sv-rev [data-act="sv-wa-kirim"]');
+    let file=null;try{file=new File([conf.o.blob],conf.o.name,{type:'application/pdf'})}catch(e){}
+    if(!sentText&&file&&navigator.canShare){
+      let can=false;try{can=navigator.canShare({files:[file]})}catch(e){}
+      if(can){
+        try{await navigator.share({files:[file],title:'Struk '+conf.d.no,text:cap});tutupReviewWA();return}
+        catch(e){if(e&&e.name==='AbortError'){if(btn){btn.disabled=false;btn.textContent='Kirim Sekarang'}return}}
+      }
     }
+    XL.save(conf.o.blob,conf.o.name);
+    const base='https://wa.me/'+conf.wa+(cap?'?text='+encodeURIComponent(cap):'');
+    window.open(base,'_blank','noopener');
+    tutupReviewWA();
+    if(autoErr&&sentText)toast('Pesan pembuka + link digital sudah terkirim, tetapi PDF gagal otomatis: '+String(autoErr.message||autoErr)+'. PDF disimpan; lampirkan manual.');
+    else if(autoErr)toast('Kirim otomatis gagal: '+String(autoErr.message||autoErr)+'. PDF disimpan; lampirkan manual.');
+    else toast('PDF disimpan di Unduhan. Lampirkan ke chat WhatsApp yang terbuka.');
+  }
+  async function kirimWA(){
+    const conf=SV.waKirim;if(!conf)return;
+    const btn=document.querySelector('#sv-rev [data-act="sv-wa-kirim"]');
+    if(btn){btn.disabled=true;btn.textContent='Mengirim…'}
+    let autoErr=null,sentText=false;
+    if(strukOnlineWA()){
+      try{
+        await kirimTeksWaApi(conf.wa,conf.msgWA);sentText=true;
+        await kirimPdfWaApi(conf.wa,conf.o);
+        tutupReviewWA();
+        toast('Pesan pembuka + struk PDF + link struk digital terkirim ke WhatsApp '+conf.wa+' melalui WhatsApp Business IMAGRITAMA.');
+        return;
+      }catch(e){autoErr=e}
+    }
+    try{await kirimWAManual(conf,autoErr,sentText)}
+    catch(e){const b=document.querySelector('#sv-rev [data-act="sv-wa-kirim"]');if(b){b.disabled=false;b.textContent='Kirim Sekarang'}toast('Gagal mengirim: '+String(e&&e.message||e),true)}
+  }
+  ACT['sv-wa-kirim']=()=>{kirimWA()};
+  ACT['sv-wa-revisi']=()=>{tutupReviewWA()};
+  ACT['sv-wa-koreksi']=()=>{
+    const conf=SV.waKirim,doc=conf&&conf.d&&conf.d.doc;
+    tutupReviewWA();closeModal();
+    if(!doc)return;
+    try{
+      ui.trx.mode=doc.jenis==='Beli'?'Beli':'Jual';
+      ui.trx.sel=doc.no;ui.trx.mitra='';ui.trx.status='';ui.trx.q=doc.no;ui.trx.page=1;ui.period='all';
+      location.hash='#transaksi';route();
+      toast('Transaksi '+doc.no+' dibuka. Gunakan Batal/Retur bila perlu koreksi, lalu buat struk baru.');
+    }catch(e){toast('Gagal membuka transaksi: '+String(e&&e.message||e),true)}
+  };
+  async function strukKirimEmail(){
+    apSer();const d=SV.d;if(!d)return;
+    const em=(($('#sv-em')||{}).value||'').trim();
+    let o;try{o=strukPdfUntuk(d)}catch(e){return toast('Gagal membuat PDF: '+(e.message||e),true)}
+    const msgEm='Struk pembelian '+d.no+' — total '+rp(d.total)+'. Terlampir PDF struk untuk diperiksa keasliannya.';
     let file=null;try{file=new File([o.blob],o.name,{type:'application/pdf'})}catch(e){}
     if(file&&navigator.canShare){let can=false;try{can=navigator.canShare({files:[file]})}catch(e){}if(can){try{await navigator.share({files:[file],title:'Struk '+d.no,text:msgEm});return}catch(e){if(e&&e.name==='AbortError')return}}}
     XL.save(o.blob,o.name);
     const a=document.createElement('a');a.href='mailto:'+encodeURIComponent(em)+'?subject='+encodeURIComponent('Struk IMAGRITAMA · '+d.no)+'&body='+encodeURIComponent(msgEm);document.body.appendChild(a);a.click();a.remove();toast('PDF disimpan di Unduhan. Lampirkan ke email yang terbuka.');
   }
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('sv-rev')){e.stopImmediatePropagation();tutupReviewWA()}},true);
   ACT['sv-set']=()=>{const s=ST();openModal('Pengaturan struk',`<div class="grid2" style="gap:10px"><div class="field" style="grid-column:1/-1"><label class="lbl" for="ss-al">Alamat toko</label><input class="in" id="ss-al" value="${E(s.alamat||'')}" placeholder="Jl. … , Desa … , Kecamatan …"></div><div class="field"><label class="lbl" for="ss-tp">Nomor WhatsApp / telepon toko</label><input class="in" id="ss-tp" value="${E(s.telp||'')}" placeholder="08xx-xxxx-xxxx"></div><div class="field"><label class="lbl" for="ss-kt">Lebar kertas printer (perangkat ini)</label><select class="in" id="ss-kt"><option value="80" ${paperPref()==='80'?'selected':''}>80 mm</option><option value="58" ${paperPref()==='58'?'selected':''}>58 mm</option></select></div><div class="field" style="grid-column:1/-1"><label class="lbl" for="ss-ps">Kalimat penutup</label><input class="in" id="ss-ps" value="${E(s.strukPesan||'')}" placeholder="Terima kasih sudah berbelanja · Selamat bertani!"></div></div><div class="note">Alamat dan nomor tampil di kepala dan kaki struk. Kosongkan bila tidak ingin ditampilkan.</div>`,'<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="sv-set-ok">Simpan</button>','sm')};
   ACT['sv-set-ok']=()=>{const s=ST();s.alamat=$('#ss-al').value.trim();s.telp=$('#ss-tp').value.trim();s.strukPesan=$('#ss-ps').value.trim();setPaper($('#ss-kt').value==='58'?'58':'80');commit();closeModal();toast('Pengaturan struk disimpan')};
   /* ---------- periksa keaslian ---------- */
