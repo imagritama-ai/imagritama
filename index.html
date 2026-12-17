@@ -27976,9 +27976,9 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
     t+='Kalau nanti mampir lagi, cerita ya, Kak, gimana perkembangan tanamannya. Sekalian boleh tanya promo diskon dan hadiah belanja yang lagi ada 😊';
 
-    if(link&&kirimPdf)t+='\n\nCatatan: struk dikirim dalam 2 bentuk, yaitu struk PDF terlampir dan struk digital yang tinggal klik langsung muncul beserta keasliannya:\n'+link;
+    if(link&&kirimPdf)t+='\n\nCatatan: struk PDF terlampir. Tekan juga tombol "Lihat Struk Digital" di bawah untuk melihat detail struk beserta keasliannya.';
 
-    else if(link)t+='\n\nCatatan: struk digital, tinggal klik langsung muncul beserta keasliannya:\n'+link;
+    else if(link)t+='\n\nTekan tombol "Lihat Struk Digital" di bawah untuk melihat detail struk beserta keasliannya.';
 
     else if(kirimPdf&&d.kode)t+='\n\nCatatan: struk PDF terlampir.';
 
@@ -27995,6 +27995,20 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     const tok=await olToken();
 
     const r=await fetch(SB_CFG.url+'/functions/v1/wa-kirim',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_CFG.key,Authorization:'Bearer '+tok},body:JSON.stringify({to:wa,teks})});
+
+    const j=await r.json().catch(()=>({}));
+
+    if(!r.ok||!j.ok)throw new Error(j.error||('kode '+r.status));
+
+    return j;
+
+  }
+
+  async function kirimTombolWaApi(wa,label,url,teks){
+
+    const tok=await olToken();
+
+    const r=await fetch(SB_CFG.url+'/functions/v1/wa-kirim',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_CFG.key,Authorization:'Bearer '+tok},body:JSON.stringify({aksi:'tombol-link',to:wa,label,url,teks})});
 
     const j=await r.json().catch(()=>({}));
 
@@ -28108,7 +28122,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
       +'<div id="sv-wa-msg" style="white-space:pre-wrap;font-size:13px;line-height:1.55;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:220px;overflow:auto">'+E(msgWA)+'</div>'
 
-      +'<div id="sv-wa-linkrow" style="margin-top:8px'+(link?'':';display:none')+'"><a href="'+E(link)+'" target="_blank" rel="noopener">Buka struk digital / keaslian</a></div>'
+      +'<div id="sv-wa-linkrow" style="margin-top:8px'+(link?'':';display:none')+'"><a href="'+E(link)+'" target="_blank" rel="noopener" style="display:inline-block;padding:10px 16px;border:1.5px solid #1763e0;border-radius:8px;color:#1763e0;font-weight:700;text-decoration:none">🔗 Lihat Struk Digital</a><div class="small muted" style="margin-top:4px">Pratinjau tombol WhatsApp (bukan link mentah)</div></div>'
 
       +'<div id="sv-wa-pdfrow">'
 
@@ -28164,9 +28178,11 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   async function kirimWAManual(conf,autoErr,sentText){
 
-    const kirimPdf=conf.kirimPdf!==false;
+    const kirimPdf=conf.kirimPdf!==false,kirimDigital=!!conf.kirimDigital;
 
-    const cap=autoErr&&sentText?'':conf.msgWA;
+    let cap=autoErr&&sentText?'':conf.msgWA;
+
+    if(cap&&kirimDigital&&conf.link&&cap.indexOf(conf.link)<0)cap+='\n\n'+conf.link;
 
     const btn=document.querySelector('#sv-rev [data-act="sv-wa-kirim"]');
 
@@ -28222,7 +28238,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
       try{
 
-        if(kirimDigital){await kirimTeksWaApi(conf.wa,conf.msgWA);sentText=true;}
+        if(kirimDigital){await kirimTombolWaApi(conf.wa,'Lihat Struk Digital',conf.link,conf.msgWA);sentText=true;}
 
         if(kirimPdf){await kirimPdfWaApi(conf.wa,conf.o,sentText?undefined:conf.msgWA);sentPdf=true;}
 
