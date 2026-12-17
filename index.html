@@ -15132,9 +15132,9 @@ addToCart=function(sku,qty){
 
 /* harga yang diubah kasir sendiri ditandai supaya tidak ditimpa saat jenis pelanggan diganti */
 
-T(()=>{const o=ACT['pos-price'];ACT['pos-price']=t=>{const c=P().cart[+t.dataset.i];o(t);if(c)c.hm=1};
+T(()=>{const o=ACT['pos-price'];ACT['pos-price']=t=>{const c=P().cart[+t.dataset.i];if(c){c.hm=1;c.promo=0}o(t)};
 
- const o2=ACT['ls-pos-set'];if(o2)ACT['ls-pos-set']=t=>{const c=P().cart[+t.dataset.i];o2(t);if(c)c.hm=1}});
+ const o2=ACT['ls-pos-set'];if(o2)ACT['ls-pos-set']=t=>{const c=P().cart[+t.dataset.i];if(c){c.hm=1;c.promo=0}o2(t)}});
 
 /* memilih nama pelanggan yang sudah punya tingkat harga: jenis pelanggan ikut berubah */
 
@@ -23638,7 +23638,7 @@ function lpNegoHtml(E){
 
 ACT['ls-pos-mode']=()=>{P().modeKasir=!P().modeKasir;rCart()};
 
-ACT['ls-pos-set']=t=>{const c=P().cart[+t.dataset.i];if(!c)return;c.harga=Math.max(0,Math.round(+t.dataset.v||0));rCart()};
+ACT['ls-pos-set']=t=>{const c=P().cart[+t.dataset.i];if(!c)return;c.hm=1;c.promo=0;c.harga=Math.max(0,Math.round(+t.dataset.v||0));rCart()};
 
 ACT['ls-pos-target']=t=>{
 
@@ -29240,7 +29240,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
     const p=P(),notes=[];if(window.pkRestore)pkRestore(p);
 
-    (p.cart||[]).forEach(c=>{if(c.hadiah||c.paketW)return;const s=skuOf(c.sku);if(!s)return;const pr=s.promo;
+    (p.cart||[]).forEach(c=>{if(c.hadiah||c.paketW)return;const s=skuOf(c.sku);if(!s)return;const pr=s.promo;if(c.hm)return;
 
       const KP=typeof kanalPos==='function'?kanalPos():'toko';if(promoAktif(s,KP)){const sisa=promoSisa(s);
 
