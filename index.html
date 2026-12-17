@@ -27960,9 +27960,11 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   }
 
-  function strukPesanWA(d){
+  function strukPesanWA(d,opt){
 
-    const link=d.kode?tautan(d.no,d.kode):'';
+    opt=opt||{};const kirimPdf=opt.kirimPdf!==false,kirimDigital=opt.kirimDigital!==false;
+
+    const link=(d.kode&&kirimDigital)?tautan(d.no,d.kode):'';
 
     let t='Halo, '+strukSapaWA(d)+' 🌱\n\n';
 
@@ -27974,9 +27976,13 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
     t+='Kalau nanti mampir lagi, cerita ya, Kak, gimana perkembangan tanamannya. Sekalian boleh tanya promo diskon dan hadiah belanja yang lagi ada 😊';
 
-    if(link)t+='\n\nCatatan: struk dikirim dalam 2 bentuk, yaitu struk PDF terlampir dan struk digital yang tinggal klik langsung muncul beserta keasliannya:\n'+link;
+    if(link&&kirimPdf)t+='\n\nCatatan: struk dikirim dalam 2 bentuk, yaitu struk PDF terlampir dan struk digital yang tinggal klik langsung muncul beserta keasliannya:\n'+link;
 
-    else t+='\n\nCatatan: struk PDF terlampir. Struk digital belum tersedia karena kode keaslian belum ada.';
+    else if(link)t+='\n\nCatatan: struk digital, tinggal klik langsung muncul beserta keasliannya:\n'+link;
+
+    else if(kirimPdf&&d.kode)t+='\n\nCatatan: struk PDF terlampir.';
+
+    else if(kirimPdf)t+='\n\nCatatan: struk PDF terlampir. Struk digital belum tersedia karena kode keaslian belum ada.';
 
     return t;
 
@@ -27998,9 +28004,9 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   }
 
-  async function kirimPdfWaApi(wa,o){
+  async function kirimPdfWaApi(wa,o,caption){
 
-    const fd=new FormData();fd.append('aksi','media');fd.append('to',wa);fd.append('teks','Struk PDF · '+SV.d.no);fd.append('file',new File([o.blob],o.name,{type:'application/pdf'}),o.name);
+    const fd=new FormData();fd.append('aksi','media');fd.append('to',wa);fd.append('teks',caption||('Struk PDF · '+SV.d.no));fd.append('file',new File([o.blob],o.name,{type:'application/pdf'}),o.name);
 
     const tok=await olToken();
 
@@ -28024,13 +28030,41 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   }
 
+  function perbaruiOpsiWA(){
+
+    const conf=SV.waKirim;if(!conf)return;
+
+    const ckPdf=document.getElementById('sv-wa-ckpdf'),ckDig=document.getElementById('sv-wa-ckdig');
+
+    const kirimPdf=ckPdf?ckPdf.checked:true,kirimDigital=ckDig?ckDig.checked:!!conf.link;
+
+    conf.kirimPdf=kirimPdf;conf.kirimDigital=kirimDigital;
+
+    conf.msgWA=strukPesanWA(conf.d,{kirimPdf,kirimDigital});
+
+    const msgEl=document.getElementById('sv-wa-msg');if(msgEl)msgEl.textContent=conf.msgWA;
+
+    const linkRow=document.getElementById('sv-wa-linkrow');if(linkRow)linkRow.style.display=(kirimDigital&&conf.link)?'':'none';
+
+    const pdfRow=document.getElementById('sv-wa-pdfrow');if(pdfRow)pdfRow.style.display=kirimPdf?'':'none';
+
+    const btn=document.querySelector('#sv-rev [data-act="sv-wa-kirim"]');
+
+    const info=document.getElementById('sv-wa-opsi-info');
+
+    if(!kirimPdf&&!kirimDigital){if(btn)btn.disabled=true;if(info)info.textContent='Pilih minimal satu: PDF atau Struk Digital.'}
+
+    else{if(btn)btn.disabled=false;if(info)info.textContent=''}
+
+  }
+
   function bukaReviewWA(d,wa,o,msgWA,link){
 
     tutupReviewWA();
 
     let url='';try{url=URL.createObjectURL(o.blob)}catch(e){}
 
-    SV.waKirim={d,wa,o,msgWA,link,url};
+    SV.waKirim={d,wa,o,msgWA,link,url,kirimPdf:true,kirimDigital:!!link};
 
     const pdf=url
 
@@ -28058,15 +28092,31 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
       +'</div>'
 
+      +'<div class="small muted" style="margin-top:12px;margin-bottom:4px">Kirim sebagai</div>'
+
+      +'<div style="display:flex;gap:16px;flex-wrap:wrap">'
+
+      +'<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" id="sv-wa-ckpdf" checked> Struk PDF</label>'
+
+      +'<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" id="sv-wa-ckdig"'+(link?' checked':' disabled')+'> Struk Digital'+(link?'':' (kode keaslian belum ada)')+'</label>'
+
+      +'</div>'
+
+      +'<div id="sv-wa-opsi-info" class="small" style="color:#c62828;min-height:16px;margin-top:2px"></div>'
+
       +'<div class="small muted" style="margin-top:12px;margin-bottom:4px">Pesan pembuka yang akan dikirim</div>'
 
-      +'<div style="white-space:pre-wrap;font-size:13px;line-height:1.55;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:220px;overflow:auto">'+E(msgWA)+'</div>'
+      +'<div id="sv-wa-msg" style="white-space:pre-wrap;font-size:13px;line-height:1.55;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:220px;overflow:auto">'+E(msgWA)+'</div>'
 
-      +'<div style="margin-top:8px"><a href="'+E(link)+'" target="_blank" rel="noopener">Buka struk digital / keaslian</a></div>'
+      +'<div id="sv-wa-linkrow" style="margin-top:8px'+(link?'':';display:none')+'"><a href="'+E(link)+'" target="_blank" rel="noopener">Buka struk digital / keaslian</a></div>'
+
+      +'<div id="sv-wa-pdfrow">'
 
       +'<div class="small muted" style="margin-top:12px;margin-bottom:4px">Pratinjau PDF yang akan dilampirkan</div>'
 
       +pdf
+
+      +'</div>'
 
       +'<div class="note" style="margin-top:12px">Jika ada yang salah, klik <b>Revisi Struk</b>. Untuk mengubah barang, harga, jumlah, atau pelanggan, gunakan <b>Koreksi Transaksi</b> untuk membuka transaksi ini di Smart POS (misalnya Batal/Retur), lalu buat struk baru.</div>'
 
@@ -28079,6 +28129,12 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     document.body.insertAdjacentHTML('beforeend',html);
 
     const ov=document.getElementById('sv-rev');if(ov)ov.addEventListener('mousedown',e=>{if(e.target===ov)tutupReviewWA()});
+
+    const ckPdf=document.getElementById('sv-wa-ckpdf'),ckDig=document.getElementById('sv-wa-ckdig');
+
+    if(ckPdf)ckPdf.addEventListener('change',perbaruiOpsiWA);
+
+    if(ckDig)ckDig.addEventListener('change',perbaruiOpsiWA);
 
   }
 
@@ -28108,11 +28164,13 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   async function kirimWAManual(conf,autoErr,sentText){
 
+    const kirimPdf=conf.kirimPdf!==false;
+
     const cap=autoErr&&sentText?'':conf.msgWA;
 
     const btn=document.querySelector('#sv-rev [data-act="sv-wa-kirim"]');
 
-    let file=null;try{file=new File([conf.o.blob],conf.o.name,{type:'application/pdf'})}catch(e){}
+    let file=null;if(kirimPdf){try{file=new File([conf.o.blob],conf.o.name,{type:'application/pdf'})}catch(e){}}
 
     if(!sentText&&file&&navigator.canShare){
 
@@ -28128,7 +28186,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
     }
 
-    XL.save(conf.o.blob,conf.o.name);
+    if(kirimPdf)XL.save(conf.o.blob,conf.o.name);
 
     const base='https://wa.me/'+conf.wa+(cap?'?text='+encodeURIComponent(cap):'');
 
@@ -28138,9 +28196,11 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
     if(autoErr&&sentText)toast('Pesan pembuka + link digital sudah terkirim, tetapi PDF gagal otomatis: '+String(autoErr.message||autoErr)+'. PDF disimpan; lampirkan manual.');
 
-    else if(autoErr)toast('Kirim otomatis gagal: '+String(autoErr.message||autoErr)+'. PDF disimpan; lampirkan manual.');
+    else if(autoErr)toast('Kirim otomatis gagal: '+String(autoErr.message||autoErr)+(kirimPdf?'. PDF disimpan; lampirkan manual.':'.'));
 
-    else toast('PDF disimpan di Unduhan. Lampirkan ke chat WhatsApp yang terbuka.');
+    else if(kirimPdf)toast('PDF disimpan di Unduhan. Lampirkan ke chat WhatsApp yang terbuka.');
+
+    else toast('Chat WhatsApp dengan pesan struk digital terbuka.');
 
   }
 
@@ -28148,23 +28208,29 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
     const conf=SV.waKirim;if(!conf)return;
 
+    const kirimPdf=conf.kirimPdf!==false,kirimDigital=!!conf.kirimDigital;
+
+    if(!kirimPdf&&!kirimDigital)return toast('Pilih minimal satu: PDF atau Struk Digital.',true);
+
     const btn=document.querySelector('#sv-rev [data-act="sv-wa-kirim"]');
 
     if(btn){btn.disabled=true;btn.textContent='Mengirim…'}
 
-    let autoErr=null,sentText=false;
+    let autoErr=null,sentText=false,sentPdf=false;
 
     if(strukOnlineWA()){
 
       try{
 
-        await kirimTeksWaApi(conf.wa,conf.msgWA);sentText=true;
+        if(kirimDigital){await kirimTeksWaApi(conf.wa,conf.msgWA);sentText=true;}
 
-        await kirimPdfWaApi(conf.wa,conf.o);
+        if(kirimPdf){await kirimPdfWaApi(conf.wa,conf.o,sentText?undefined:conf.msgWA);sentPdf=true;}
 
         tutupReviewWA();
 
-        toast('Pesan pembuka + struk PDF + link struk digital terkirim ke WhatsApp '+conf.wa+' melalui WhatsApp Business IMAGRITAMA.');
+        const label=sentText&&sentPdf?'Pesan pembuka + struk PDF + link struk digital':sentPdf?'Struk PDF':'Pesan pembuka + link struk digital';
+
+        toast(label+' terkirim ke WhatsApp '+conf.wa+' melalui WhatsApp Business IMAGRITAMA.');
 
         return;
 
