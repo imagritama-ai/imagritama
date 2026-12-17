@@ -30160,7 +30160,10 @@ ${h.tipe==='voucher'?'':`<div class="field"><label class="lbl" for="ph-qty">Juml
 
   /* promo & hadiah sudah disetujui pemilik saat dibuat: tidak perlu PIN batas margin/harga minimum di kasir */
 
-  if(typeof lpEval==='function'){const _le=lpEval;lpEval=function(){const p=P(),o=p.cart;p.cart=o.filter(c=>!c.promo&&!c.hadiah);try{return _le.apply(this,arguments)}finally{p.cart=o}}}
+  /* Perbaikan 17 Des 2026: kalau SEMUA baris keranjang promo/hadiah, jangan kosongkan keranjang yang
+     dipakai lpEval -- itu membuat panel "Status" kosong total (seolah tidak bisa dibuka) saat produk
+     yang dipesan sedang promo. Penyaringan tetap jalan seperti biasa kalau masih ada baris non-promo. */
+  if(typeof lpEval==='function'){const _le=lpEval;lpEval=function(){const p=P(),o=p.cart,f=o.filter(c=>!c.promo&&!c.hadiah);p.cart=f.length?f:o;try{return _le.apply(this,arguments)}finally{p.cart=o}}}
 
   if(typeof hjCek==='function'){const _hj=hjCek;hjCek=function(items,diskon){return _hj.call(this,(items||[]).filter(i=>!i.promo&&!i.hadiah&&!i.promoN),diskon)}}
 
@@ -30486,7 +30489,9 @@ ${Object.keys(R.K).length?`<h4 style="margin:14px 0 6px">D. Realisasi per salura
 
   /* kasir: baris paket sudah disetujui pemilik saat dibuat → tidak minta PIN batas harga */
 
-  if(typeof lpEval==='function'){const _le=lpEval;lpEval=function(){const p=P(),o=p.cart;p.cart=o.filter(c=>!c.paket&&!c.paketW);try{return _le.apply(this,arguments)}finally{p.cart=o}}}
+  /* Perbaikan 17 Des 2026: sama seperti promo/hadiah di atas -- jangan kosongkan keranjang yang dipakai
+     lpEval kalau SEMUA baris adalah paket, supaya panel "Status" tidak kosong total. */
+  if(typeof lpEval==='function'){const _le=lpEval;lpEval=function(){const p=P(),o=p.cart,f=o.filter(c=>!c.paket&&!c.paketW);p.cart=f.length?f:o;try{return _le.apply(this,arguments)}finally{p.cart=o}}}
 
   if(typeof hjCek==='function'){const _hj=hjCek;hjCek=function(items,diskon){return _hj.call(this,(items||[]).filter(i=>!i.paket),diskon)}}
 
