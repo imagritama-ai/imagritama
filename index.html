@@ -28204,17 +28204,21 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
     }
 
+    const sudahKirimPdfOtomatis=!!(sentText&&!autoErr);
+
+    if(kirimPdf&&!sudahKirimPdfOtomatis){try{XL.save(conf.o.blob,conf.o.name)}catch(e){}}
+
     const base='https://wa.me/'+conf.wa+(cap?'?text='+encodeURIComponent(cap):'');
 
     window.open(base,'_blank','noopener');
 
     tutupReviewWA();
 
-    if(autoErr&&sentText)toast('Pesan pembuka + link digital sudah terkirim, tetapi PDF gagal otomatis: '+String(autoErr.message||autoErr)+(kirimPdf?'. Kalau perlu, lampirkan PDF-nya sendiri lewat tombol "Unduh PDF".':'.'));
+    if(autoErr&&sentText)toast('Pesan pembuka + link digital sudah terkirim, tetapi PDF gagal otomatis: '+String(autoErr.message||autoErr)+(kirimPdf?'. PDF sudah disimpan di Unduhan — lampirkan ke chat WhatsApp yang terbuka.':'.'));
 
-    else if(autoErr)toast('Kirim otomatis gagal: '+String(autoErr.message||autoErr)+(kirimPdf?'. Chat WhatsApp sudah terbuka dengan pesan teks; kalau perlu, lampirkan PDF-nya sendiri lewat tombol "Unduh PDF".':'. Chat WhatsApp sudah terbuka dengan pesan teks.'));
+    else if(autoErr)toast('Kirim otomatis gagal (biasanya karena pelanggan belum chat dalam 24 jam terakhir): '+String(autoErr.message||autoErr)+(kirimPdf?'. Chat WhatsApp terbuka & PDF sudah disimpan di Unduhan — lampirkan manual.':'. Chat WhatsApp terbuka dengan pesan teks.'));
 
-    else if(kirimPdf)toast('Chat WhatsApp terbuka dengan pesan teks. Kalau perlu lampirkan PDF, klik tombol "Unduh PDF" (tidak wajib diunduh kalau tidak perlu).');
+    else if(kirimPdf)toast('Chat WhatsApp terbuka & PDF sudah disimpan di Unduhan — lampirkan ke chat yang terbuka.');
 
     else toast('Chat WhatsApp dengan pesan struk digital terbuka.');
 
