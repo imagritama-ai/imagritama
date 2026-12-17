@@ -28186,9 +28186,11 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
     const btn=document.querySelector('#sv-rev [data-act="sv-wa-kirim"]');
 
-    let file=null;if(kirimPdf){try{file=new File([conf.o.blob],conf.o.name,{type:'application/pdf'})}catch(e){}}
+    const hpDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
 
-    if(!sentText&&file&&navigator.canShare){
+    let file=null;if(kirimPdf&&hpDevice){try{file=new File([conf.o.blob],conf.o.name,{type:'application/pdf'})}catch(e){}}
+
+    if(hpDevice&&!sentText&&file&&navigator.canShare){
 
       let can=false;try{can=navigator.canShare({files:[file]})}catch(e){}
 
@@ -28202,19 +28204,17 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
     }
 
-    if(kirimPdf)XL.save(conf.o.blob,conf.o.name);
-
     const base='https://wa.me/'+conf.wa+(cap?'?text='+encodeURIComponent(cap):'');
 
     window.open(base,'_blank','noopener');
 
     tutupReviewWA();
 
-    if(autoErr&&sentText)toast('Pesan pembuka + link digital sudah terkirim, tetapi PDF gagal otomatis: '+String(autoErr.message||autoErr)+'. PDF disimpan; lampirkan manual.');
+    if(autoErr&&sentText)toast('Pesan pembuka + link digital sudah terkirim, tetapi PDF gagal otomatis: '+String(autoErr.message||autoErr)+(kirimPdf?'. Kalau perlu, lampirkan PDF-nya sendiri lewat tombol "Unduh PDF".':'.'));
 
-    else if(autoErr)toast('Kirim otomatis gagal: '+String(autoErr.message||autoErr)+(kirimPdf?'. PDF disimpan; lampirkan manual.':'.'));
+    else if(autoErr)toast('Kirim otomatis gagal: '+String(autoErr.message||autoErr)+(kirimPdf?'. Chat WhatsApp sudah terbuka dengan pesan teks; kalau perlu, lampirkan PDF-nya sendiri lewat tombol "Unduh PDF".':'. Chat WhatsApp sudah terbuka dengan pesan teks.'));
 
-    else if(kirimPdf)toast('PDF disimpan di Unduhan. Lampirkan ke chat WhatsApp yang terbuka.');
+    else if(kirimPdf)toast('Chat WhatsApp terbuka dengan pesan teks. Kalau perlu lampirkan PDF, klik tombol "Unduh PDF" (tidak wajib diunduh kalau tidak perlu).');
 
     else toast('Chat WhatsApp dengan pesan struk digital terbuka.');
 
