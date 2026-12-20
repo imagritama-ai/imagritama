@@ -33294,5 +33294,115 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   boot();
 })();
 </script>
+<script id="faktur-draft">
+(function(){
+  var KEY='imagr_nf_drafts_v1',BACK=null,CUR=null,INT=false;
+  function T(f){try{return f()}catch(e){try{console.warn('faktur-draft',e)}catch(_){}}}
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
+  function save(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+  function val(i){var e=document.getElementById(i);return e?e.value:''}
+  function snap(){return {id:CUR||('D'+Date.now()),ts:Date.now(),jual:!!NF.jual,tgl:val('nf-tgl'),mitra:val('nf-mitra'),jt:val('nf-jt'),sal:val('nf-sal'),metode:NF.metode,bayar:NF.bayar,dTipe:NF.dTipe,dNilai:NF.dNilai,
+    items:NF.items.filter(function(i){return i.sku}).map(function(i){return {sku:i.sku,qty:i.qty,harga:i.harga}}),pend:(NF.pend||[]).slice()}}
+  function has(d){return d.items.length||d.pend.length}
+  function put(d){var a=load().filter(function(x){return x.id!==d.id});a.unshift(d);save(a);CUR=d.id}
+  var css=document.createElement('style');css.id='faktur-draft-css';
+  css.textContent='.nf-pend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.nf-pend .pc{display:inline-flex;align-items:center;gap:6px;background:#fff7e0;border:1px solid #f3d38a;color:#7a4b00;border-radius:999px;padding:3px 6px 3px 10px;font-size:12.5px;font-weight:600}.nf-pend .pc button{border:0;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700;cursor:pointer;background:#2563eb;color:#fff}.nf-pend .pc .x{background:transparent;color:#7a4b00;padding:0 4px}.nfd-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #e3e9f5}.nfd-row:last-child{border-bottom:0}.nfd-m{min-width:0;flex:1 1 220px}.nfd-m b{display:block}.nfd-m span{font-size:12.5px;color:#5a6a87}';
+  document.head.appendChild(css);
+
+  function drawPend(){
+    var p=document.getElementById('nf-pend');if(!p||typeof NF==='undefined'||!NF)return;
+    var h='<div class="nf-pend">'+(NF.pend||[]).map(function(n,i){return '<span class="pc">Belum ada di katalog: '+esc(n)+' <button type="button" data-act="nf-sku-baru" data-n="'+esc(n)+'">Buat SKU</button><button type="button" class="x" data-act="nf-pend-x" data-i="'+i+'" aria-label="Hapus catatan">✕</button></span>'}).join('')
+      +'<button type="button" class="btn sm" data-act="nf-sku-baru" data-n="">＋ Produk belum ada? Buat SKU baru</button></div>';
+    p.innerHTML=h;
+  }
+  function inject(){
+    var sv=document.querySelector('[data-act="nf-save"]');
+    if(sv&&!document.getElementById('nf-draftbtn'))sv.insertAdjacentHTML('beforebegin','<button class="btn" id="nf-draftbtn" data-act="nf-draft">Simpan Draft</button>');
+    var box=document.getElementById('nf-items');
+    if(box&&!document.getElementById('nf-pend')){box.insertAdjacentHTML('afterend','<div id="nf-pend"></div>')}
+    drawPend();
+  }
+  var _tn=ACT['trx-new'];
+  ACT['trx-new']=function(){var r=_tn.apply(this,arguments);if(!INT)CUR=null;try{NF.pend=NF.pend||[]}catch(e){}T(inject);return r};
+  var _sku=ACT['nf-sku'];
+  ACT['nf-sku']=function(t){
+    var txt=((t&&t.value)||'').trim();
+    if(txt&&!parseSku(txt)){NF.pend=NF.pend||[];if(NF.pend.indexOf(txt)<0)NF.pend.push(txt);T(drawPend)}
+    var r=_sku.apply(this,arguments);T(drawPend);return r;
+  };
+  var _add=ACT['nf-add'];ACT['nf-add']=function(){var r=_add.apply(this,arguments);T(drawPend);return r};
+  ACT['nf-pend-x']=function(t){NF.pend.splice(+t.dataset.i,1);drawPend()};
+  ACT['nf-draft']=function(){
+    var d=snap();if(!has(d))return toast('Belum ada produk di faktur ini',true);
+    put(d);closeModal();toast('Draft tersimpan. Lanjutkan dari tombol Draft di atas.');refresh();
+  };
+  ACT['nf-sku-baru']=function(t){
+    var d=snap(),nama=(t&&t.dataset&&t.dataset.n)||'';
+    put(d);BACK={id:d.id,nama:nama};closeModal();
+    INT=true;try{ACT['stok-new']()}finally{INT=false}
+    setTimeout(function(){var e=document.getElementById('sk-nama');if(e&&nama&&!e.value){e.value=nama;try{e.focus()}catch(x){}}},120);
+    toast('Draft faktur disimpan. Isi SKU baru, lalu faktur dibuka kembali otomatis.');
+  };
+  var _sn=ACT['stok-new'];ACT['stok-new']=function(){if(!INT)BACK=null;return _sn.apply(this,arguments)};
+  var _sa=ACT['sk-add'];
+  ACT['sk-add']=function(){
+    var n0=S.sku.length,r=_sa.apply(this,arguments);
+    if(BACK&&S.sku.length>n0){
+      var code=S.sku[S.sku.length-1].sku,b=BACK;BACK=null;
+      var a=load(),d=a.filter(function(x){return x.id===b.id})[0];
+      if(d){d.pend=(d.pend||[]).filter(function(x){return x!==b.nama});save(a)}
+      setTimeout(function(){resume(b.id,code)},300);
+    }
+    return r;
+  };
+  var _cl=ACT.close;
+  ACT.close=function(){
+    T(function(){if(document.getElementById('nf-items')&&NF){var d=snap();if(has(d)){put(d);toast('Faktur belum selesai disimpan sebagai draft')}}else if(BACK){BACK=null}});
+    return _cl.apply(this,arguments);
+  };
+  var _ns=ACT['nf-save'];
+  ACT['nf-save']=function(){
+    var n0=S.docs.length,id=CUR,r=_ns.apply(this,arguments);
+    if(S.docs.length>n0&&id){save(load().filter(function(x){return x.id!==id}));CUR=null;T(badge)}
+    return r;
+  };
+  function resume(id,addSku){
+    var d=load().filter(function(x){return x.id===id})[0];if(!d)return toast('Draft tidak ditemukan',true);
+    ui.trx.mode=d.jual?'Jual':'Beli';
+    INT=true;try{ACT['trx-new']()}finally{INT=false}
+    CUR=d.id;
+    NF.items=d.items.length?d.items.map(function(i){return {sku:i.sku,qty:i.qty,harga:i.harga}}):[{sku:'',qty:1,harga:0}];
+    NF.pend=(d.pend||[]).slice();NF.metode=d.metode;NF.bayar=d.bayar;NF.dTipe=d.dTipe;NF.dNilai=d.dNilai;
+    if(addSku){var s=skuOf(addSku);if(s&&!NF.items.some(function(x){return x.sku===addSku})){
+      var row={sku:addSku,qty:1,harga:NF.jual?s.harga:Math.round((D.inv[addSku]&&D.inv[addSku].avg)||s.hpp0||0)};
+      var bi=NF.items.findIndex(function(x){return !x.sku});if(bi>=0)NF.items[bi]=row;else NF.items.push(row)}}
+    function set(i,v){var e=document.getElementById(i);if(e&&v!==undefined&&v!==null&&v!=='')e.value=v}
+    set('nf-tgl',d.tgl);set('nf-mitra',d.mitra);set('nf-jt',d.jt);set('nf-sal',d.sal);
+    nfR();drawPend();
+    var mt=document.querySelector('[data-chg="nf-met"]');if(mt)mt.value=NF.metode;
+    toast(addSku?'SKU baru dimasukkan ke draft. Isi qty dan harga, lalu simpan faktur.':'Draft dibuka. Lanjutkan pengisian.');
+  }
+  ACT['nf-drafts']=function(){
+    var a=load();
+    var h=a.length?a.map(function(d){var m=(typeof mitraOf==='function'&&mitraOf(d.mitra))||{};
+      return '<div class="nfd-row"><div class="nfd-m"><b>Faktur '+(d.jual?'Penjualan':'Pembelian')+' · '+esc(m.nama||(d.jual?'Pelanggan':'Pemasok belum dipilih'))+'</b><span>'+d.items.length+' produk'+((d.pend||[]).length?' · menunggu SKU: '+esc(d.pend.join(', ')):'')+' · '+new Date(d.ts).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+'</span></div><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn pri sm" data-act="nf-dr-open" data-id="'+d.id+'">Lanjutkan</button><button class="btn sm" data-act="nf-dr-del" data-id="'+d.id+'">Hapus</button></div></div>'}).join('')
+      :'<div class="small muted">Belum ada draft.</div>';
+    openModal('Draft Faktur',h,'<button class="btn pri" data-act="close">Tutup</button>','md');
+  };
+  ACT['nf-dr-open']=function(t){closeModal();resume(t.dataset.id)};
+  ACT['nf-dr-del']=function(t){save(load().filter(function(x){return x.id!==t.dataset.id}));badge();ACT['nf-drafts']()};
+  function badge(){
+    var b=document.querySelector('[data-act="trx-new"]'),old=document.getElementById('nf-dr-btn'),n=load().length;
+    if(!b){return}
+    if(!n){if(old)old.remove();return}
+    if(old){old.textContent='Draft ('+n+')';return}
+    b.insertAdjacentHTML('beforebegin','<button class="btn" id="nf-dr-btn" data-act="nf-drafts" title="Faktur yang belum selesai">Draft ('+n+')</button>');
+    var nb=document.getElementById('nf-dr-btn');if(nb)nb.style.marginLeft='auto',b.style.marginLeft='0';
+  }
+  function boot(){var v=document.getElementById('view');if(!v){setTimeout(boot,300);return}
+    var s=false;new MutationObserver(function(){if(s)return;s=true;requestAnimationFrame(function(){s=false;T(badge)})}).observe(v,{childList:true,subtree:true});T(badge)}
+  boot();
+})();
+</script>
 </body></html>
 
