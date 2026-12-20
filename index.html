@@ -33338,8 +33338,8 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   function inject(){
     var sv=document.querySelector('[data-act="nf-save"]');
     if(sv&&!document.getElementById('nf-draftbtn'))sv.insertAdjacentHTML('beforebegin','<button class="btn" id="nf-draftbtn" data-act="nf-draft">Simpan Draft</button>');
-    var ab=document.querySelector('[data-act="nf-add"]');
-    if(ab&&!document.getElementById('nf-pend')){var host=ab.parentElement;if(host&&host.children.length>1){ab.insertAdjacentHTML('afterend','<div id="nf-pend"></div>')}else{host.insertAdjacentHTML('afterend','<div id="nf-pend"></div>')}}
+    var box=document.getElementById('nf-items');
+    if(box&&!document.getElementById('nf-pend')){box.insertAdjacentHTML('afterend','<div id="nf-pend"></div>')}
     drawPend();
   }
   var _tn=ACT['trx-new'];
