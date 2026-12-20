@@ -16712,7 +16712,7 @@ async function olSyncAwal(){
 
     if(OL.readonly)throw new Error('Database masih kosong dan akun Anda hanya bisa melihat.');
 
-    const ins=await olRest('app_state',{method:'POST',prefer:'return=representation',body:JSON.stringify({id:'utama',data:S,versi:1})});
+    const ins=await olRest('app_state?select=versi',{method:'POST',prefer:'return=representation',body:JSON.stringify({id:'utama',data:S,versi:1})});
 
     OL.versi=ins[0].versi;olSetBase(S);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 
@@ -16804,7 +16804,7 @@ async function olPush(){
 
     const sent=JSON.stringify(S);
 
-    const j=await olRest('app_state?id=eq.utama&versi=eq.'+OL.versi,{method:'PATCH',prefer:'return=representation',body:'{"data":'+sent+',"versi":'+(OL.versi+1)+',"updated_at":"'+new Date().toISOString()+'"}'});
+    const j=await olRest('app_state?id=eq.utama&versi=eq.'+OL.versi+'&select=versi',{method:'PATCH',prefer:'return=representation',body:'{"data":'+sent+',"versi":'+(OL.versi+1)+',"updated_at":"'+new Date().toISOString()+'"}'});
 
     if(!j||!j.length){OL.busy=false;return olBentrok()}
 
