@@ -33097,6 +33097,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
       var card=w.parentElement,g=card&&card.parentElement;
       while(g&&g!==vw&&getComputedStyle(g).display!=='grid')g=g.parentElement;
       if(!g||g===vw||g.children.length<2)return;
+      if(getComputedStyle(g).gridTemplateColumns.trim().split(/\s+/).length<2||innerWidth<1000){[].slice.call(g.children).forEach(function(c){if(c.dataset.sp){c.style.maxHeight='';c.style.overflowY='';delete c.dataset.sp}});return}
       var col=w;while(col.parentElement!==g)col=col.parentElement;
       var top=g.getBoundingClientRect().top;
       if(vw.scrollTop>0)return;
