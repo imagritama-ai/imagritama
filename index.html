@@ -32923,7 +32923,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
     GROUPS.forEach(function(g){
       var box=document.createElement('div');box.className='ng';box.dataset.g=g[0];
       var h=document.createElement('button');h.type='button';h.className='ng-h';h.dataset.g=g[0];
-      h.innerHTML='<span>'+g[1].replace('&','&amp;')+'</span><span class="ng-c" aria-hidden="true">▸</span>';
+      var IC={'g-jual':'cart','g-stok':'box','g-keu':'wallet','g-str':'trend','g-agr':'leaf','g-adm':'gear'},ico='';try{ico=(typeof ic==='function'&&IC[g[0]])?ic(IC[g[0]]):''}catch(e){ico=''}h.innerHTML='<span class="ng-i" aria-hidden="true">'+ico+'</span><span class="ng-t">'+g[1].replace('&','&amp;')+'</span><span class="ng-c" aria-hidden="true">▸</span>';
       var b=document.createElement('div');b.className='ng-b';
       box.appendChild(h);box.appendChild(b);
       g[2].forEach(function(id){if(items[id]){b.appendChild(items[id]);used[id]=1}});
@@ -32985,6 +32985,9 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
    '.ng{display:flex;flex-direction:column;gap:2px}.ng[hidden]{display:none}',
    '.ng-h{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;border:0;color:inherit;font:inherit;font-size:12px;font-weight:700;letter-spacing:.2px;padding:9px 12px 5px;cursor:pointer;text-align:left;opacity:.78}',
    '.ng-h:hover{opacity:1}.ng-c{display:inline-block;transition:transform .15s;font-size:11px}',
+   '.ng-h{gap:10px;padding:9px 10px 5px;font-size:13px;opacity:.95}.ng-t{flex:1;text-align:left}.ng-i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none;background:rgba(37,99,235,.12);color:#2563eb}.ng-i svg{width:16px;height:16px}.ng.has-act>.ng-h .ng-i{background:#2563eb;color:#fff}',
+   '@media (max-width:1100px){.ng-i{width:20px;height:20px;border-radius:6px}.ng-i svg{width:13px;height:13px}.ng-h{gap:6px!important;padding:8px 10px!important}.ng-c{display:none}}',
+
    '.ng.open>.ng-h .ng-c{transform:rotate(90deg)}.ng.has-act>.ng-h{opacity:1}',
    '.ng-b{display:none;flex-direction:column;gap:2px}.ng.open>.ng-b{display:flex}',
    '.ng-b .qlink{text-decoration:none!important;color:inherit;font-size:12.5px;padding-left:34px;opacity:.9}',
