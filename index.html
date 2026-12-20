@@ -33538,7 +33538,9 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
 })();
 </script>
 <script id="modal-otomatis">
-/* Modal otomatis: ERP membaca seluruh catatan kas, menghitung modal tambahan pemilik yang diperlukan agar kas/bank tidak minus, dan mencatatnya dengan benar (Kas/Bank bertambah, Modal pemilik bertambah, laba tidak berubah) */
+/* Modal otomatis + Kesehatan modal.
+   - Kekurangan kas dihitung dari seluruh catatan, dicatat sebagai modal tambahan pemilik (kas dan modal sama-sama naik, laba tidak berubah). Ini CATATAN pembukuan, bukan peringatan, selama aset bersih masih sebanding dengan modal.
+   - Peringatan keras hanya bila modal terkikis atau biaya operasional melebihi laba kotor. */
 (function(){
   if(typeof cashEvents!=='function'||typeof PAGES==='undefined')return;
   const MODAL_KET='Modal tambahan pemilik (otomatis, menutup kekurangan kas)';
@@ -33557,20 +33559,48 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   window.modalAnalisis=modalAnalisis;
   const boleh=()=>{try{return typeof finOK==='function'?finOK():true}catch(e){return true}};
   function ringkas(m){return m.list.map(x=>(x.akun==='kasTunai'?'Tunai':'Bank')+' '+rp(x.nilai)+' ('+x.tgl+(x.refs.length?', untuk '+x.refs.slice(0,3).join(', ')+(x.refs.length>3?' dll':''):'')+')').join(' · ')}
-  function banner(m){
-    return '<div class="note" role="alert" style="margin-bottom:10px;border-left:4px solid #d97706;background:#fff7e6"><b>Kas kurang '+rp(m.total)+' — perlu modal tambahan pemilik.</b> '+esc(ringkas(m))+'<div style="margin-top:6px"><button class="btn pri sm" data-act="modal-oto">Catat sebagai modal tambahan pemilik</button> <span class="mut" style="font-size:12px">Kas bertambah dan Modal pemilik bertambah; laba tidak berubah.</span></div></div>';
+
+  /* ---- kesehatan modal ---- */
+  function bulanLalu(n){const [y,m]=curMonth().split('-').map(Number);const d=new Date(y,m-1-n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+  function kesehatan(){
+    const m=modalAnalisis(),kas=cashBalance();
+    const aset=kas.tunai+kas.bank+(D.invTotal||0)+(D.piutang||0)-(D.utang||0);
+    const modalPemilik=m.tercatat+m.total; /* termasuk modal yang akan dicatat */
+    const selisih=aset-modalPemilik; /* = laba (+) atau kikisan (-) kumulatif */
+    const bln=[];
+    for(let i=3;i>=0;i--){const k=bulanLalu(i),x=met(k);const opex=(x.beban||0)+(x.peny||0);if(x.omzet>0||opex>0)bln.push({k,omzet:x.omzet,lk:x.lk,opex,net:x.lk-opex})}
+    const cur=bln.find(b=>b.k===curMonth());
+    const rugi=bln.filter(b=>b.net<0);
+    const kikis=modalPemilik>0?Math.max(0,-selisih)/modalPemilik:0;
+    const burn=rugi.length>=2?-(rugi.reduce((s,b)=>s+b.net,0)/rugi.length):(cur&&cur.net<0?-cur.net:0);
+    let level='ok',pesan=[];
+    if(kikis>=0.02){level='bahaya';pesan.push('Modal terkikis '+rp(-selisih)+' ('+(kikis*100).toFixed(1).replace('.',',')+'% dari modal): nilai aset bersih lebih kecil daripada modal yang Anda tanam.')}
+    if(cur&&cur.opex>cur.lk&&cur.omzet>0){level='bahaya';pesan.push('Bulan ini biaya operasional '+rp(cur.opex)+' lebih besar daripada laba kotor '+rp(cur.lk)+' (rugi operasional '+rp(-cur.net)+').')}
+    else if(rugi.length>=2){level='bahaya';pesan.push('Biaya operasional melebihi laba kotor di '+rugi.length+' dari '+bln.length+' bulan terakhir.')}
+    else if(cur&&cur.lk>0&&cur.opex>=cur.lk*0.7){if(level==='ok')level='waspada';pesan.push('Biaya operasional bulan ini sudah '+Math.round(cur.opex/cur.lk*100)+'% dari laba kotor, hampir tidak ada sisa laba.')}
+    if(burn>0&&aset>0&&level==='bahaya')pesan.push('Bila berlanjut ±'+rp(burn)+' per bulan, modal persediaan habis dalam ±'+Math.max(1,Math.round(aset/burn))+' bulan.');
+    if(level!=='ok'&&cur&&cur.lk>0&&cur.opex>cur.lk){const mg=cur.omzet?cur.lk/cur.omzet:0;if(mg>0)pesan.push('Agar impas, omzet bulan ini perlu minimal '+rp(Math.ceil(cur.opex/mg))+' pada margin kotor '+(mg*100).toFixed(1).replace('.',',')+'%.')}
+    return {level,pesan,aset,modalPemilik,selisih,m,cur,bln};
   }
-  function info(m){
-    return '<div class="mut" style="font-size:12px;margin-bottom:8px">Modal pemilik tercatat: <b>'+rp(m.tercatat)+'</b> ('+m.kali+' kali setoran). Setiap pembelian yang melebihi saldo kas akan dihitung otomatis sebagai kebutuhan modal tambahan.</div>';
+  window.kesehatanModal=kesehatan;
+  function kartu(h){
+    const warna={ok:['#17a673','#eafaf3'],waspada:['#d97706','#fff7e6'],bahaya:['#c0392b','#fde8e6']}[h.level];
+    const judul={ok:'Modal sehat',waspada:'Waspada: laba hampir habis untuk biaya',bahaya:'Perhatian: modal berisiko terkikis'}[h.level];
+    const ket='Modal pemilik '+rp(h.modalPemilik)+' · aset bersih (kas + stok + piutang − utang) '+rp(h.aset)+' · '+(h.selisih>=0?'laba ditahan ':'kikisan ')+rp(Math.abs(h.selisih));
+    if(h.level==='ok')return '<div class="mut" style="font-size:12px;margin-bottom:8px;padding:6px 10px;border-left:3px solid '+warna[0]+';background:'+warna[1]+';border-radius:6px"><b style="color:'+warna[0]+'">'+judul+'.</b> '+esc(ket)+'</div>';
+    return '<div class="note" role="alert" style="margin-bottom:10px;border-left:4px solid '+warna[0]+';background:'+warna[1]+'"><b>'+judul+'</b><ul style="margin:6px 0 4px 18px;padding:0">'+h.pesan.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><span class="mut" style="font-size:12px">'+esc(ket)+'</span></div>';
+  }
+  function catatan(m){
+    return '<div class="mut" style="font-size:12px;margin-bottom:8px;padding:6px 10px;border-left:3px solid #8aa4c8;background:#f1f6fd;border-radius:6px">Catatan pembukuan: kas tercatat kurang <b>'+rp(m.total)+'</b> karena setoran modal tambahan belum dicatat ('+esc(ringkas(m))+'). <button class="btn sm" data-act="modal-oto">Catat sebagai modal tambahan</button></div>';
   }
   const _k=PAGES.keuangan;
   PAGES.keuangan=function(){
     const r=_k.apply(this,arguments);
     try{
       if(!r||typeof r.html!=='string'||!boleh())return r;
-      const m=modalAnalisis();
+      const h=kesehatan();
       r.html=r.html.replace(/<div class="note" role="alert"[^>]*><b>Saldo negatif:[\s\S]*?<\/div>/,'');
-      r.html=(m.total>0?banner(m):'')+(m.tercatat>0?info(m):'')+r.html;
+      r.html=kartu(h)+(h.m.total>0?catatan(h.m):'')+r.html;
     }catch(e){}
     return r;
   };
@@ -33581,20 +33611,6 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
     }
     commit();try{closeModal()}catch(e){}refresh();toast('Modal tambahan '+rp(m.total)+' dicatat');
   };
-  ACT['modal-nanti']=()=>{try{sessionStorage.setItem('imagr_modal_skip',String(modalAnalisis().total))}catch(e){}closeModal()};
-  /* tawarkan pencatatan segera setelah ada transaksi yang membuat kas kurang */
-  let tm=0;
-  function tawar(){
-    try{
-      if(!boleh()||document.getElementById('ov'))return;
-      const m=modalAnalisis();if(!(m.total>0))return;
-      let skip='';try{skip=sessionStorage.getItem('imagr_modal_skip')||''}catch(e){}
-      if(skip===String(m.total))return;
-      openModal('Kas kurang — catat modal tambahan?','<p>Saldo kas/bank tidak cukup untuk pembayaran yang baru dicatat. ERP menghitung kekurangannya dari seluruh catatan:</p><p><b>'+rp(m.total)+'</b><br><span class="mut">'+esc(ringkas(m))+'</span></p><p class="mut" style="font-size:12px">Jika ini memang uang pribadi Anda yang ditambahkan ke usaha, catat sebagai modal tambahan. Kas dan Modal pemilik sama-sama bertambah, laba tidak berubah. Jika tidak, periksa kembali pembayaran yang salah dicatat.</p>','<button class="btn" data-act="modal-nanti">Nanti</button><button class="btn pri" data-act="modal-oto">Catat modal tambahan</button>');
-    }catch(e){}
-  }
-  const _c=commit;
-  commit=function(){const r=_c.apply(this,arguments);clearTimeout(tm);tm=setTimeout(tawar,900);return r};
 })();
 </script>
 
