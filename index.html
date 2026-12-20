@@ -33537,5 +33537,66 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   boot();
 })();
 </script>
+<script id="modal-otomatis">
+/* Modal otomatis: ERP membaca seluruh catatan kas, menghitung modal tambahan pemilik yang diperlukan agar kas/bank tidak minus, dan mencatatnya dengan benar (Kas/Bank bertambah, Modal pemilik bertambah, laba tidak berubah) */
+(function(){
+  if(typeof cashEvents!=='function'||typeof PAGES==='undefined')return;
+  const MODAL_KET='Modal tambahan pemilik (otomatis, menutup kekurangan kas)';
+  function modalAnalisis(extra){
+    const ev=cashEvents().concat(extra||[]).map((e,i)=>({e,i})).sort((a,b)=>a.e.tgl<b.e.tgl?-1:a.e.tgl>b.e.tgl?1:((b.e.nilai>0)-(a.e.nilai>0))||a.i-b.i).map(x=>x.e);
+    const bal={kasTunai:0,bank:0},mp={},list=[];
+    for(const e of ev){
+      const a=e.akun==='kasTunai'?'kasTunai':'bank';bal[a]+=e.nilai;
+      if(bal[a]<-0.5){const need=Math.round(-bal[a]);bal[a]=0;const k=e.tgl+'|'+a;
+        if(!mp[k]){mp[k]={tgl:e.tgl,akun:a,nilai:0,refs:[]};list.push(mp[k])}
+        mp[k].nilai+=need;if(e.ref&&!mp[k].refs.includes(e.ref))mp[k].refs.push(e.ref)}
+    }
+    const modal=(S.kas||[]).filter(k=>k.tipe==='modal'&&k.arah==='masuk');
+    return {list,total:list.reduce((s,x)=>s+x.nilai,0),tercatat:modal.reduce((s,k)=>s+k.nilai,0),kali:modal.length};
+  }
+  window.modalAnalisis=modalAnalisis;
+  const boleh=()=>{try{return typeof finOK==='function'?finOK():true}catch(e){return true}};
+  function ringkas(m){return m.list.map(x=>(x.akun==='kasTunai'?'Tunai':'Bank')+' '+rp(x.nilai)+' ('+x.tgl+(x.refs.length?', untuk '+x.refs.slice(0,3).join(', ')+(x.refs.length>3?' dll':''):'')+')').join(' · ')}
+  function banner(m){
+    return '<div class="note" role="alert" style="margin-bottom:10px;border-left:4px solid #d97706;background:#fff7e6"><b>Kas kurang '+rp(m.total)+' — perlu modal tambahan pemilik.</b> '+esc(ringkas(m))+'<div style="margin-top:6px"><button class="btn pri sm" data-act="modal-oto">Catat sebagai modal tambahan pemilik</button> <span class="mut" style="font-size:12px">Kas bertambah dan Modal pemilik bertambah; laba tidak berubah.</span></div></div>';
+  }
+  function info(m){
+    return '<div class="mut" style="font-size:12px;margin-bottom:8px">Modal pemilik tercatat: <b>'+rp(m.tercatat)+'</b> ('+m.kali+' kali setoran). Setiap pembelian yang melebihi saldo kas akan dihitung otomatis sebagai kebutuhan modal tambahan.</div>';
+  }
+  const _k=PAGES.keuangan;
+  PAGES.keuangan=function(){
+    const r=_k.apply(this,arguments);
+    try{
+      if(!r||typeof r.html!=='string'||!boleh())return r;
+      const m=modalAnalisis();
+      r.html=r.html.replace(/<div class="note" role="alert"[^>]*><b>Saldo negatif:[\s\S]*?<\/div>/,'');
+      r.html=(m.total>0?banner(m):'')+(m.tercatat>0?info(m):'')+r.html;
+    }catch(e){}
+    return r;
+  };
+  ACT['modal-oto']=()=>{
+    const m=modalAnalisis();if(!(m.total>0))return toast('Tidak ada kekurangan kas');
+    for(const x of m.list){
+      S.kas.push({id:noFor('Kas',x.tgl),tgl:x.tgl,tipe:'modal',arah:'masuk',nilai:x.nilai,metode:x.akun==='kasTunai'?'Tunai':'Transfer',ket:'Tambah modal: '+MODAL_KET+(x.refs.length?' · '+x.refs.slice(0,3).join(', '):'')});
+    }
+    commit();try{closeModal()}catch(e){}refresh();toast('Modal tambahan '+rp(m.total)+' dicatat');
+  };
+  ACT['modal-nanti']=()=>{try{sessionStorage.setItem('imagr_modal_skip',String(modalAnalisis().total))}catch(e){}closeModal()};
+  /* tawarkan pencatatan segera setelah ada transaksi yang membuat kas kurang */
+  let tm=0;
+  function tawar(){
+    try{
+      if(!boleh()||document.getElementById('ov'))return;
+      const m=modalAnalisis();if(!(m.total>0))return;
+      let skip='';try{skip=sessionStorage.getItem('imagr_modal_skip')||''}catch(e){}
+      if(skip===String(m.total))return;
+      openModal('Kas kurang — catat modal tambahan?','<p>Saldo kas/bank tidak cukup untuk pembayaran yang baru dicatat. ERP menghitung kekurangannya dari seluruh catatan:</p><p><b>'+rp(m.total)+'</b><br><span class="mut">'+esc(ringkas(m))+'</span></p><p class="mut" style="font-size:12px">Jika ini memang uang pribadi Anda yang ditambahkan ke usaha, catat sebagai modal tambahan. Kas dan Modal pemilik sama-sama bertambah, laba tidak berubah. Jika tidak, periksa kembali pembayaran yang salah dicatat.</p>','<button class="btn" data-act="modal-nanti">Nanti</button><button class="btn pri" data-act="modal-oto">Catat modal tambahan</button>');
+    }catch(e){}
+  }
+  const _c=commit;
+  commit=function(){const r=_c.apply(this,arguments);clearTimeout(tm);tm=setTimeout(tawar,900);return r};
+})();
+</script>
+
 </body></html>
 
