@@ -33477,6 +33477,40 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
       +'<div class="as2-in"><textarea class="in" id="as-in" rows="1" placeholder="Tulis pertanyaan… (Enter = kirim, Shift+Enter = baris baru)" aria-label="Pertanyaan Anda"></textarea><button class="btn" data-act="as-salin" title="Salin pertanyaan dan ringkasan data" aria-label="Salin">'+ic('doc')+'</button><button class="btn pri" data-act="as-kirim" '+(A.busy?'disabled':'')+'>'+ic('send')+'<span class="t">Kirim</span></button></div></section>';
   };
   try{_aiHTML.asisten=window.aiAsistenHTML}catch(e){}
+  /* ---- konteks analisis bisnis untuk Asisten internal (hanya dikirim ke fungsi 'asisten' milik staf) ---- */
+  function bulanIni6(){var a=[],d=new Date();for(var i=5;i>=0;i--){var x=new Date(d.getFullYear(),d.getMonth()-i,1);a.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'))}return a}
+  function ktxPlus(){
+    var L=[],rpx=function(n){return rp(Math.round(n||0))};
+    try{
+      var bl=bulanIni6(),now=new Date(),mo=bl[bl.length-1];
+      L.push('TREN 6 BULAN (omzet bersih · laba kotor · margin · jumlah transaksi):');
+      bl.forEach(function(m){var sk=skuSales(m),om=0,hp=0;sk.forEach(function(x){om+=x.omzet;hp+=x.hpp});
+        var n=S.docs.filter(function(d){return d.status!=='BATAL'&&d.jenis==='Jual'&&inMonth(d.tgl,m)}).length;
+        L.push('- '+m+': '+rpx(om)+' · '+rpx(om-hp)+' · '+(om?Math.round((om-hp)/om*100):0)+'% · '+n+' trx')});
+      var tgt=+S.settings.targetOmzet||0,sk0=skuSales(mo),om0=0,hp0=0;sk0.forEach(function(x){om0+=x.omzet;hp0+=x.hpp});
+      var hr=now.getDate(),hm=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+      L.push('BULAN BERJALAN '+mo+': omzet '+rpx(om0)+' pada hari ke-'+hr+' dari '+hm+'; proyeksi akhir bulan ±'+rpx(om0/Math.max(1,hr)*hm)+(tgt?'; target '+rpx(tgt)+' (pencapaian '+Math.round(om0/tgt*100)+'%, proyeksi '+Math.round(om0/Math.max(1,hr)*hm/tgt*100)+'%)':'; target omzet belum diisi di Pengaturan'));
+      var kat={};sk0.forEach(function(x){var k=(skuOf(x.sku)||{}).kategori||'Lain';var o=kat[k]||(kat[k]={om:0,hp:0});o.om+=x.omzet;o.hp+=x.hpp});
+      var kr=Object.keys(kat).sort(function(a,b){return kat[b].om-kat[a].om}).slice(0,8);
+      if(kr.length)L.push('PER KATEGORI bulan ini (omzet · margin): '+kr.map(function(k){var o=kat[k];return k+' '+rpx(o.om)+' · '+(o.om?Math.round((o.om-o.hp)/o.om*100):0)+'%'}).join('; '));
+      var top=sk0.slice().sort(function(a,b){return b.omzet-a.omzet});var tot=om0||1,t5=top.slice(0,5).reduce(function(a,x){return a+x.omzet},0);
+      L.push('KONSENTRASI: 5 produk teratas = '+Math.round(t5/tot*100)+'% omzet; '+sk0.filter(function(x){return x.omzet>0}).length+' dari '+S.sku.length+' SKU terjual bulan ini');
+      var low=sk0.filter(function(x){return x.omzet>0&&(x.omzet-x.hpp)/x.omzet<0.08}).sort(function(a,b){return b.omzet-a.omzet}).slice(0,5);
+      if(low.length)L.push('MARGIN TIPIS (<8%): '+low.map(function(x){return (skuOf(x.sku)||{}).nama+' '+Math.round((x.omzet-x.hpp)/x.omzet*100)+'%'}).join('; '));
+      var sal={},cus={},nCus={};
+      S.docs.forEach(function(d){if(d.status==='BATAL'||d.jenis!=='Jual'||!inMonth(d.tgl,mo))return;var r=D.doc[d.no];if(!r)return;var s=0;d.items.forEach(function(it){s+=netSalesAmount(it.qty*it.harga*r.ratio)});
+        var k=d.saluran||'Offline Store';sal[k]=(sal[k]||0)+s;var m=(typeof mitraOf==='function'&&mitraOf(d.mitra))||{};var nm=m.nama||'Pelanggan Umum';cus[nm]=(cus[nm]||0)+s});
+      var sk=Object.keys(sal).sort(function(a,b){return sal[b]-sal[a]});if(sk.length)L.push('SALURAN bulan ini: '+sk.map(function(k){return k+' '+rpx(sal[k])}).join('; '));
+      var ck=Object.keys(cus).sort(function(a,b){return cus[b]-cus[a]}).slice(0,5);if(ck.length)L.push('PELANGGAN TERATAS bulan ini: '+ck.map(function(k){return k+' '+rpx(cus[k])}).join('; ')+' (total '+Object.keys(cus).length+' pelanggan bertransaksi)');
+      var persed=D.invTotal||0,hpp30=0;skuSales(mo).forEach(function(x){hpp30+=x.hpp});var per=hpp30/Math.max(1,hr)*30;
+      L.push('PERPUTARAN: persediaan '+rpx(persed)+(per>0?', ±'+Math.round(persed/per*30)+' hari stok (berdasar HPP bulan ini)':''));
+      var b=cashBalance();L.push('LIKUIDITAS: kas+bank '+rpx(b.tunai+b.bank)+', piutang '+rpx(D.piutang)+', utang '+rpx(D.utang)+' -> bersih '+rpx(b.tunai+b.bank+D.piutang-D.utang));
+      L.push('Catatan: toko tidak menjual pupuk bersubsidi; produk non-subsidi dan saprodi saling melengkapi.');
+    }catch(e){L.push('(sebagian data analisis tidak terbaca: '+e.message+')')}
+    return L.join('\n');
+  }
+  var _kt=window.asistenKonteks||asistenKonteks;
+  window.asistenKonteks=function(){var base=_kt.apply(this,arguments);var ex='';try{ex=ktxPlus()}catch(e){}return String(base)+'\n\n'+ex};
   ACT['as-baru']=function(){ui.ai.chat=[];refresh()};
   ACT['as-opt']=function(){ui.ai.opt=!ui.ai.opt;var el=document.querySelector('.as2-sel');if(el)el.classList.toggle('open',ui.ai.opt);var b=document.querySelector('[data-act="as-opt"]');if(b)b.setAttribute('aria-expanded',ui.ai.opt?'true':'false')};
   document.addEventListener('keydown',function(e){
