@@ -33587,9 +33587,16 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
     const warna={ok:['#17a673','#eafaf3'],waspada:['#d97706','#fff7e6'],bahaya:['#c0392b','#fde8e6']}[h.level];
     const judul={ok:'Modal sehat',waspada:'Waspada: laba hampir habis untuk biaya',bahaya:'Perhatian: modal berisiko terkikis'}[h.level];
     const ket='Modal pemilik '+rp(h.modalPemilik)+' · aset bersih (kas + stok + piutang − utang) '+rp(h.aset)+' · '+(h.selisih>=0?'laba ditahan ':'kikisan ')+rp(Math.abs(h.selisih));
-    if(h.level==='ok')return '<div class="mut" style="font-size:12px;margin-bottom:8px;padding:6px 10px;border-left:3px solid '+warna[0]+';background:'+warna[1]+';border-radius:6px"><b style="color:'+warna[0]+'">'+judul+'.</b> '+esc(ket)+'</div>';
-    return '<div class="note" role="alert" style="margin-bottom:10px;border-left:4px solid '+warna[0]+';background:'+warna[1]+'"><b>'+judul+'</b><ul style="margin:6px 0 4px 18px;padding:0">'+h.pesan.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><span class="mut" style="font-size:12px">'+esc(ket)+'</span></div>';
+    if(h.level==='ok')return '<div class="mut" style="font-size:12px;margin-bottom:8px;padding:6px 10px;border-left:3px solid '+warna[0]+';background:'+warna[1]+';border-radius:6px"><b style="color:'+warna[0]+'">'+judul+'.</b> '+esc(ket)+' <button class="btn sm" data-act="modal-rinci">Rincian modal</button></div>';
+    return '<div class="note" role="alert" style="margin-bottom:10px;border-left:4px solid '+warna[0]+';background:'+warna[1]+'"><b>'+judul+'</b><ul style="margin:6px 0 4px 18px;padding:0">'+h.pesan.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><span class="mut" style="font-size:12px">'+esc(ket)+'</span> <button class="btn sm" data-act="modal-rinci">Rincian modal</button></div>';
   }
+  ACT['modal-rinci']=()=>{
+    const L=(S.kas||[]).filter(k=>k.tipe==='modal'||k.tipe==='prive').slice().sort((x,y)=>x.tgl<y.tgl?-1:1);
+    const masuk=L.filter(k=>k.tipe==='modal').reduce((s,k)=>s+k.nilai,0),prive=L.filter(k=>k.tipe==='prive').reduce((s,k)=>s+k.nilai,0);
+    const h=kesehatan();
+    openModal('Rincian modal pemilik','<table class="tbl" style="width:100%"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Via</th><th style="text-align:right">Jumlah</th></tr></thead><tbody>'+(L.length?L.map(k=>'<tr><td>'+esc(k.tgl)+'</td><td>'+esc(String(k.ket||'').replace(/^(Tambah modal|Prive[^:]*):\s*/,''))+(k.tipe==='prive'?' <span class="mut">(prive)</span>':'')+'</td><td>'+esc(k.metode||'')+'</td><td style="text-align:right">'+(k.tipe==='prive'?'−':'')+rp(k.nilai)+'</td></tr>').join(''):'<tr><td colspan="4" class="mut">Belum ada setoran modal.</td></tr>')+'</tbody></table>'
+      +'<div style="margin-top:10px;line-height:1.7">Total modal disetor: <b>'+rp(masuk)+'</b>'+(prive?'<br>Prive (diambil pribadi): <b>'+rp(prive)+'</b>':'')+'<br>Modal bersih pemilik: <b>'+rp(masuk-prive)+'</b><br>Aset bersih saat ini (kas + stok + piutang − utang): <b>'+rp(h.aset)+'</b><br>'+(h.selisih>=0?'Laba ditahan: ':'Modal terkikis: ')+'<b>'+rp(Math.abs(h.selisih))+'</b></div><p class="mut" style="font-size:12px;margin-top:8px">Setoran baru dicatat lewat Keuangan › Kas & Bank › Catat Kas › "Tambah modal".</p>','<button class="btn pri" data-act="close">Tutup</button>');
+  };
   function catatan(m){
     return '<div class="mut" style="font-size:12px;margin-bottom:8px;padding:6px 10px;border-left:3px solid #8aa4c8;background:#f1f6fd;border-radius:6px">Catatan pembukuan: kas tercatat kurang <b>'+rp(m.total)+'</b> karena setoran modal tambahan belum dicatat ('+esc(ringkas(m))+'). <button class="btn sm" data-act="modal-oto">Catat sebagai modal tambahan</button></div>';
   }
