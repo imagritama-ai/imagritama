@@ -33317,36 +33317,39 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   function save(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
   function val(i){var e=document.getElementById(i);return e?e.value:''}
   function snap(){return {id:CUR||('D'+Date.now()),ts:Date.now(),jual:!!NF.jual,tgl:val('nf-tgl'),mitra:val('nf-mitra'),jt:val('nf-jt'),sal:val('nf-sal'),metode:NF.metode,bayar:NF.bayar,dTipe:NF.dTipe,dNilai:NF.dNilai,
-    items:NF.items.filter(function(i){return i.sku}).map(function(i){return {sku:i.sku,qty:i.qty,harga:i.harga}}),pend:(NF.pend||[]).slice()}}
+    items:NF.items.filter(function(i){return i.sku}).map(function(i){return {sku:i.sku,qty:i.qty,harga:i.harga}}),pend:pendAll()}}
+  function pendAll(){
+    var a=(NF&&NF.pend||[]).slice();
+    T(function(){document.querySelectorAll('#nf-items [data-chg="nf-sku"]').forEach(function(e){var x=(e.value||'').trim();if(x.length>=2&&!parseSku(x)&&a.indexOf(x)<0)a.push(x)})});
+    return a;
+  }
   function has(d){return d.items.length||d.pend.length}
   function put(d){var a=load().filter(function(x){return x.id!==d.id});a.unshift(d);save(a);CUR=d.id}
   var css=document.createElement('style');css.id='faktur-draft-css';
-  css.textContent='.nf-pend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.nf-pend .pc{display:inline-flex;align-items:center;gap:6px;background:#fff7e0;border:1px solid #f3d38a;color:#7a4b00;border-radius:999px;padding:3px 6px 3px 10px;font-size:12.5px;font-weight:600}.nf-pend .pc button{border:0;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700;cursor:pointer;background:#2563eb;color:#fff}.nf-pend .pc .x{background:transparent;color:#7a4b00;padding:0 4px}.nfd-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #e3e9f5}.nfd-row:last-child{border-bottom:0}.nfd-m{min-width:0;flex:1 1 220px}.nfd-m b{display:block}.nfd-m span{font-size:12.5px;color:#5a6a87}';
+  css.textContent='#nf-pend{width:100%;flex:1 1 100%}.nf-pend{display:flex;flex-wrap:wrap;flex-direction:row;gap:8px;align-items:center;margin-top:8px}.nf-pend .pc{display:inline-flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;max-width:100%;background:#fff7e0;border:1px solid #f3d38a;color:#7a4b00;border-radius:10px;padding:4px 6px 4px 10px;font-size:12.5px;font-weight:600}.nf-pend .pc .pn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nf-pend button{display:inline-flex;width:auto;margin:0;flex:0 0 auto;align-items:center;white-space:nowrap}.nf-pend .pc button{border:0;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;background:#2563eb;color:#fff}.nf-pend .pc .x{background:transparent;color:#7a4b00;padding:0 4px}.nfd-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #e3e9f5}.nfd-row:last-child{border-bottom:0}.nfd-m{min-width:0;flex:1 1 220px}.nfd-m b{display:block}.nfd-m span{font-size:12.5px;color:#5a6a87}';
   document.head.appendChild(css);
 
   function drawPend(){
     var p=document.getElementById('nf-pend');if(!p||typeof NF==='undefined'||!NF)return;
-    var h='<div class="nf-pend">'+(NF.pend||[]).map(function(n,i){return '<span class="pc">Belum ada di katalog: '+esc(n)+' <button type="button" data-act="nf-sku-baru" data-n="'+esc(n)+'">Buat SKU</button><button type="button" class="x" data-act="nf-pend-x" data-i="'+i+'" aria-label="Hapus catatan">✕</button></span>'}).join('')
+    var h='<div class="nf-pend">'+pendAll().map(function(n,i){return '<span class="pc"><span class="pn" title="'+esc(n)+'">Belum ada di katalog: <b>'+esc(n)+'</b></span> <button type="button" data-act="nf-sku-baru" data-n="'+esc(n)+'">Buat SKU</button><button type="button" class="x" data-act="nf-pend-x" data-n="'+esc(n)+'" aria-label="Hapus catatan">✕</button></span>'}).join('')
       +'<button type="button" class="btn sm" data-act="nf-sku-baru" data-n="">＋ Produk belum ada? Buat SKU baru</button></div>';
     p.innerHTML=h;
   }
   function inject(){
     var sv=document.querySelector('[data-act="nf-save"]');
     if(sv&&!document.getElementById('nf-draftbtn'))sv.insertAdjacentHTML('beforebegin','<button class="btn" id="nf-draftbtn" data-act="nf-draft">Simpan Draft</button>');
-    var box=document.getElementById('nf-items');
-    if(box&&!document.getElementById('nf-pend')){box.insertAdjacentHTML('afterend','<div id="nf-pend"></div>')}
+    var ab=document.querySelector('[data-act="nf-add"]');
+    if(ab&&!document.getElementById('nf-pend')){var host=ab.parentElement;if(host&&host.children.length>1){ab.insertAdjacentHTML('afterend','<div id="nf-pend"></div>')}else{host.insertAdjacentHTML('afterend','<div id="nf-pend"></div>')}}
     drawPend();
   }
   var _tn=ACT['trx-new'];
   ACT['trx-new']=function(){var r=_tn.apply(this,arguments);if(!INT)CUR=null;try{NF.pend=NF.pend||[]}catch(e){}T(inject);return r};
   var _sku=ACT['nf-sku'];
   ACT['nf-sku']=function(t){
-    var txt=((t&&t.value)||'').trim();
-    if(txt&&!parseSku(txt)){NF.pend=NF.pend||[];if(NF.pend.indexOf(txt)<0)NF.pend.push(txt);T(drawPend)}
     var r=_sku.apply(this,arguments);T(drawPend);return r;
   };
   var _add=ACT['nf-add'];ACT['nf-add']=function(){var r=_add.apply(this,arguments);T(drawPend);return r};
-  ACT['nf-pend-x']=function(t){NF.pend.splice(+t.dataset.i,1);drawPend()};
+  ACT['nf-pend-x']=function(t){var n=t.dataset.n;NF.pend=(NF.pend||[]).filter(function(x){return x!==n});T(function(){document.querySelectorAll('#nf-items [data-chg="nf-sku"]').forEach(function(e){if((e.value||'').trim()===n)e.value=''})});drawPend()};
   ACT['nf-draft']=function(){
     var d=snap();if(!has(d))return toast('Belum ada produk di faktur ini',true);
     put(d);closeModal();toast('Draft tersimpan. Lanjutkan dari tombol Draft di atas.');refresh();
@@ -33416,6 +33419,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   }
   function boot(){var v=document.getElementById('view');if(!v){setTimeout(boot,300);return}
     var s=false;new MutationObserver(function(){if(s)return;s=true;requestAnimationFrame(function(){s=false;T(badge)})}).observe(v,{childList:true,subtree:true});T(badge)}
+  var _pt=0;document.addEventListener('input',function(e){var el=e.target;if(el&&el.matches&&el.matches('#nf-items [data-chg="nf-sku"]')){clearTimeout(_pt);_pt=setTimeout(function(){T(drawPend)},350)}});
   boot();
 })();
 </script>
