@@ -32797,7 +32797,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   function role(){return (typeof OL!=='undefined'&&OL&&OL.sess)?OL.role:'admin'}
   function pg(){return (typeof ui!=='undefined'&&ui&&ui.page)||''}
   function canReveal(l2){var r=role();if(r==='kasir'||r==='gudang')return false;if(l2&&r!=='admin')return false;return true}
-  function hasPin(){try{return !!localStorage.getItem(PIN_KEY)}catch(e){return false}}
+  function hasPin(){return false}
   function sha(t){var b=new TextEncoder().encode('imagr|'+t);return crypto.subtle.digest('SHA-256',b).then(function(h){return Array.from(new Uint8Array(h)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')})}
   function isAll(){return Date.now()<allUntil}
   function skip(n){var e=n.parentElement;while(e){var t=e.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||t==='SCRIPT'||t==='STYLE'||t==='OPTION')return true;if(e.classList&&(e.classList.contains('pv')||e.classList.contains('omz')||e.hasAttribute('data-nopv')||e.id==='toast'))return true;if(e.id==='app')break;e=e.parentElement}return false}
@@ -32865,8 +32865,8 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   function menu(){var old=document.getElementById('pv-menu');if(old){old.remove();return}
     var b=document.getElementById('pv-btn'),r=b.getBoundingClientRect(),m=document.createElement('div');m.id='pv-menu';m.setAttribute('role','menu');m.setAttribute('data-nopv','1');
     m.style.cssText='position:fixed;z-index:9999;top:'+(r.bottom+6)+'px;right:'+Math.max(8,innerWidth-r.right)+'px;background:var(--card,#fff);border:1px solid var(--line,#dde3ee);border-radius:10px;box-shadow:0 10px 28px rgba(10,27,68,.2);padding:6px;min-width:230px';
-    var items=[['open','Buka semua angka ('+ALL_MS/1000+' dtk)'],['lock','Kunci sekarang  (Ctrl+Shift+H)'],['pin',hasPin()?'Ganti PIN':'Atur PIN pemilik']];
-    m.innerHTML=items.map(function(i){return '<button type="button" class="btn ghost" role="menuitem" data-pv="'+i[0]+'" style="display:block;width:100%;text-align:left;margin:0">'+i[1]+'</button>'}).join('')+'<div class="small muted" style="padding:6px 10px">'+(role()==='kasir'||role()==='gudang'?'Peran Anda tidak bisa membuka angka keuangan.':hasPin()?'Laba, HPP, persediaan, kas &amp; bank dilindungi PIN.':'Belum ada PIN. Disarankan atur PIN pemilik.')+'</div>';
+    var items=[['open','Buka semua angka ('+ALL_MS/1000+' dtk)'],['lock','Kunci sekarang  (Ctrl+Shift+H)']];
+    m.innerHTML=items.map(function(i){return '<button type="button" class="btn ghost" role="menuitem" data-pv="'+i[0]+'" style="display:block;width:100%;text-align:left;margin:0">'+i[1]+'</button>'}).join('')+'<div class="small muted" style="padding:6px 10px">'+(role()==='kasir'||role()==='gudang'?'Peran Anda tidak bisa membuka angka keuangan.':'Klik angka yang tertutup untuk melihatnya sebentar.')+'</div>';
     document.body.appendChild(m);
     setTimeout(function(){document.addEventListener('click',function c(e){if(!m.contains(e.target)&&e.target.id!=='pv-btn'){m.remove();document.removeEventListener('click',c,true)}},true)},0)}
   function openAll(){if(!canReveal(false)){if(typeof toast==='function')toast('Peran Anda tidak bisa membuka angka keuangan',true);return}
