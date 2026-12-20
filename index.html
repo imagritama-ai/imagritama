@@ -32782,5 +32782,115 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
 #wa-th .wa-note{white-space:pre-wrap!important;overflow-wrap:anywhere!important;line-height:1.5!important;font-size:12.5px!important;text-align:left!important;padding:7px 11px!important}
 #wa-th .wa-note small{display:block;margin-top:4px}
 </style>
+<script id="mode-privasi">
+/* ====== MODE PRIVASI: angka rupiah sensitif tertutup secara otomatis ====== */
+(function(){
+  'use strict';
+  var PIN_KEY='imagr_priv_pin_v1',REVEAL_MS=15000,ALL_MS=30000,IDLE_MS=120000,UNLOCK_MS=300000;
+  var RP=/\(?-?\s?Rp\s?-?\d[\d.,]*(?:\s?(?:Ribu|Juta|Miliar|Triliun|rb|jt|M|T|k))?\b\)?/g;
+  var FULL={dashboard:1,transaksi:1,pesanan:1,keuangan:1,laporan:1,program:1,velocity:1,hpp:1,hargabeli:1,uangmuka:1,penerimaan:1,strategi:1,keputusan:1,gudang:1,persetujuan:1,mitra:1};
+  var PART={stok:1,masterdata:1};
+  var LV2PAGE={keuangan:1,laporan:1,hpp:1};
+  var LV2TXT=/laba|hpp|margin|persediaan|modal|ekuitas|neraca|kas\b|bank/i;
+  var COLTXT=/nilai|hpp|modal|beli|laba|margin|total|utang|piutang|saldo|omzet|harga pokok/i;
+  var allUntil=0,unlockUntil=0,idleT=null,busy=false,sched=false,timers=new WeakMap();
+  function role(){return (typeof OL!=='undefined'&&OL&&OL.sess)?OL.role:'admin'}
+  function pg(){return (typeof ui!=='undefined'&&ui&&ui.page)||''}
+  function canReveal(l2){var r=role();if(r==='kasir'||r==='gudang')return false;if(l2&&r!=='admin')return false;return true}
+  function hasPin(){try{return !!localStorage.getItem(PIN_KEY)}catch(e){return false}}
+  function sha(t){var b=new TextEncoder().encode('imagr|'+t);return crypto.subtle.digest('SHA-256',b).then(function(h){return Array.from(new Uint8Array(h)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')})}
+  function isAll(){return Date.now()<allUntil}
+  function skip(n){var e=n.parentElement;while(e){var t=e.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||t==='SCRIPT'||t==='STYLE'||t==='OPTION')return true;if(e.classList&&(e.classList.contains('pv')||e.classList.contains('omz')||e.hasAttribute('data-nopv')||e.id==='toast'))return true;if(e.id==='app')break;e=e.parentElement}return false}
+  function colHeader(td){var tr=td.closest('tr'),tb=td.closest('table');if(!tr||!tb)return '';var i=Array.prototype.indexOf.call(tr.children,td),th=tb.querySelector('thead tr')||tb.querySelector('tr');return th&&th.children[i]?th.children[i].textContent:''}
+  function level(n){var p=pg();var e=n.parentElement,ctx='';var td=e.closest('td');if(td)ctx=colHeader(td);var k=e.closest('.kpi');if(k)ctx+=' '+(k.textContent||'').replace(RP,' ').slice(0,80);return (LV2PAGE[p]||LV2TXT.test(ctx))?2:1}
+  function wantMask(n){var p=pg();if(FULL[p])return true;if(PART[p]){var e=n.parentElement,td=e.closest('td');if(td)return COLTXT.test(colHeader(td));var k=e.closest('.kpi');if(k)return COLTXT.test(k.textContent.replace(RP,' '));}return false}
+  function mkSpan(txt,lv){var s=document.createElement('span');s.className='pv';s.dataset.v=txt;s.dataset.l=lv;s.setAttribute('role','button');s.setAttribute('tabindex','0');s.title=canReveal(lv===2)?'Klik untuk melihat sebentar':'Angka ini tertutup untuk peran Anda';s.textContent='Rp ••••••';s.style.cursor=canReveal(lv===2)?'pointer':'default';return s}
+  function scan(){if(busy)return;busy=true;try{
+    var root=document.getElementById('app');if(!root)return;
+    var all=isAll(),w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),nodes=[],n;
+    while((n=w.nextNode())){if(n.nodeValue.indexOf('Rp')>-1)nodes.push(n)}
+    nodes.forEach(function(n){
+      if(!n.parentNode||skip(n)||!wantMask(n))return;
+      var txt=n.nodeValue;RP.lastIndex=0;if(!RP.test(txt))return;RP.lastIndex=0;
+      var lv=level(n),inSvg=n.parentElement.namespaceURI==='http://www.w3.org/2000/svg';
+      if(inSvg){var pe=n.parentElement;if(!all&&pe.dataset.pvs===undefined){pe.dataset.pvs=txt;n.nodeValue=txt.replace(RP,'•••')}return}
+      if(all&&canReveal(false))return;
+      var frag=document.createDocumentFragment(),last=0,m;
+      while((m=RP.exec(txt))){if(m.index>last)frag.appendChild(document.createTextNode(txt.slice(last,m.index)));frag.appendChild(mkSpan(m[0],lv));last=m.index+m[0].length}
+      if(last<txt.length)frag.appendChild(document.createTextNode(txt.slice(last)));
+      n.parentNode.replaceChild(frag,n);
+    });
+    if(all)document.querySelectorAll('.pv').forEach(function(s){if(canReveal(s.dataset.l==='2'))show(s,true)});
+    else document.querySelectorAll('.pv.on').forEach(function(s){if(!timers.get(s))hide(s)});
+    document.querySelectorAll('[data-pvs]').forEach(function(pe){if(all&&canReveal(false)){setSvg(pe,true)}});
+    btn();
+  }finally{busy=false}}
+  function setSvg(pe,open){var t=Array.prototype.find.call(pe.childNodes,function(c){return c.nodeType===3});if(t&&pe.dataset.pvs!==undefined&&open){t.nodeValue=pe.dataset.pvs;delete pe.dataset.pvs}}
+  function show(s,keep){s.textContent=s.dataset.v;s.classList.add('on');s.title='Klik untuk menutup';if(!keep){clearTimeout(timers.get(s));timers.set(s,setTimeout(function(){hide(s)},REVEAL_MS))}}
+  function hide(s){clearTimeout(timers.get(s));timers.delete(s);s.textContent='Rp ••••••';s.classList.remove('on');s.title='Klik untuk melihat sebentar'}
+  function lockAll(){allUntil=0;unlockUntil=0;document.querySelectorAll('.pv.on').forEach(hide);rescan();btn()}
+  function rescan(){var pe=document.querySelectorAll('[data-pvs]');if(!sched){sched=true;requestAnimationFrame(function(){sched=false;scan()})}}
+  /* PIN */
+  function askPin(msg){return new Promise(function(res){
+    if(!hasPin())return res(true);
+    if(Date.now()<unlockUntil)return res(true);
+    var ov=document.createElement('div');ov.className='ov';ov.id='pv-ov';
+    ov.innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-label="Masukkan PIN"><div class="mh"><h2>Masukkan PIN</h2></div><div class="mb"><p class="small muted">'+(msg||'Angka ini dilindungi PIN pemilik.')+'</p><input id="pv-pin" class="in" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="PIN" style="width:100%"><p id="pv-err" class="small" style="color:var(--bad,#c0392b);min-height:18px;margin:6px 0 0"></p></div><div class="mf"><button class="btn" id="pv-cancel">Batal</button><button class="btn pri" id="pv-ok">Buka</button></div></div>';
+    document.body.appendChild(ov);var inp=ov.querySelector('#pv-pin');inp.focus();
+    function done(v){ov.remove();res(v)}
+    function go(){sha(inp.value).then(function(h){if(h===localStorage.getItem(PIN_KEY)){unlockUntil=Date.now()+UNLOCK_MS;done(true)}else{ov.querySelector('#pv-err').textContent='PIN salah';inp.value='';inp.focus()}})}
+    ov.querySelector('#pv-ok').onclick=go;ov.querySelector('#pv-cancel').onclick=function(){done(false)};
+    inp.addEventListener('keydown',function(e){if(e.key==='Enter')go();if(e.key==='Escape')done(false)});
+  })}
+  function setPin(){
+    var old=hasPin();
+    (old?askPin('Masukkan PIN lama dulu.'):Promise.resolve(true)).then(function(ok){if(!ok)return;
+      var ov=document.createElement('div');ov.className='ov';ov.id='pv-ov';
+      ov.innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-label="Atur PIN"><div class="mh"><h2>'+(old?'Ganti PIN':'Atur PIN')+'</h2></div><div class="mb"><p class="small muted">PIN 4–12 angka. Dipakai untuk membuka laba, HPP, nilai persediaan, kas &amp; bank. Disimpan hanya di perangkat ini (bentuk terenkripsi).</p><input id="pv-n1" class="in" type="password" inputmode="numeric" maxlength="12" placeholder="PIN baru" style="width:100%;margin-bottom:8px"><input id="pv-n2" class="in" type="password" inputmode="numeric" maxlength="12" placeholder="Ulangi PIN baru" style="width:100%"><p id="pv-err" class="small" style="color:var(--bad,#c0392b);min-height:18px;margin:6px 0 0"></p></div><div class="mf"><button class="btn" id="pv-cancel">Batal</button><button class="btn pri" id="pv-ok">Simpan</button></div></div>';
+      document.body.appendChild(ov);ov.querySelector('#pv-n1').focus();
+      ov.querySelector('#pv-cancel').onclick=function(){ov.remove()};
+      ov.querySelector('#pv-ok').onclick=function(){var a=ov.querySelector('#pv-n1').value,b=ov.querySelector('#pv-n2').value,er=ov.querySelector('#pv-err');
+        if(!/^\d{4,12}$/.test(a)){er.textContent='PIN harus 4–12 angka';return}if(a!==b){er.textContent='Kedua PIN tidak sama';return}
+        sha(a).then(function(h){localStorage.setItem(PIN_KEY,h);unlockUntil=Date.now()+UNLOCK_MS;ov.remove();if(typeof toast==='function')toast('PIN tersimpan')})};
+    })}
+  /* tombol di header + menu */
+  function btn(){var bar=document.getElementById('olbar');if(!bar)return;var b=document.getElementById('pv-btn');
+    if(!b){b=document.createElement('button');b.id='pv-btn';b.type='button';b.className='btn sm';b.setAttribute('data-nopv','1');bar.insertBefore(b,bar.firstChild)}
+    var open=isAll(),secs=Math.max(0,Math.ceil((allUntil-Date.now())/1000));
+    var t=open?'🔓 Terbuka '+secs+' dtk':'🔒 Privasi';if(b.textContent!==t)b.textContent=t;
+    b.title='Mode Privasi: angka rupiah sensitif tertutup. Klik untuk menu.';b.setAttribute('aria-haspopup','menu')}
+  function menu(){var old=document.getElementById('pv-menu');if(old){old.remove();return}
+    var b=document.getElementById('pv-btn'),r=b.getBoundingClientRect(),m=document.createElement('div');m.id='pv-menu';m.setAttribute('role','menu');m.setAttribute('data-nopv','1');
+    m.style.cssText='position:fixed;z-index:9999;top:'+(r.bottom+6)+'px;right:'+Math.max(8,innerWidth-r.right)+'px;background:var(--card,#fff);border:1px solid var(--line,#dde3ee);border-radius:10px;box-shadow:0 10px 28px rgba(10,27,68,.2);padding:6px;min-width:230px';
+    var items=[['open','Buka semua angka ('+ALL_MS/1000+' dtk)'],['lock','Kunci sekarang  (Ctrl+Shift+H)'],['pin',hasPin()?'Ganti PIN':'Atur PIN pemilik']];
+    m.innerHTML=items.map(function(i){return '<button type="button" class="btn ghost" role="menuitem" data-pv="'+i[0]+'" style="display:block;width:100%;text-align:left;margin:0">'+i[1]+'</button>'}).join('')+'<div class="small muted" style="padding:6px 10px">'+(role()==='kasir'||role()==='gudang'?'Peran Anda tidak bisa membuka angka keuangan.':hasPin()?'Laba, HPP, persediaan, kas &amp; bank dilindungi PIN.':'Belum ada PIN. Disarankan atur PIN pemilik.')+'</div>';
+    document.body.appendChild(m);
+    setTimeout(function(){document.addEventListener('click',function c(e){if(!m.contains(e.target)&&e.target.id!=='pv-btn'){m.remove();document.removeEventListener('click',c,true)}},true)},0)}
+  function openAll(){if(!canReveal(false)){if(typeof toast==='function')toast('Peran Anda tidak bisa membuka angka keuangan',true);return}
+    var need=hasPin();(need?askPin('Buka semua angka keuangan selama '+ALL_MS/1000+' detik.'):Promise.resolve(true)).then(function(ok){if(!ok)return;allUntil=Date.now()+ALL_MS;rescan();scan()})}
+  document.addEventListener('click',function(e){
+    var s=e.target.closest&&e.target.closest('.pv');
+    if(s){e.preventDefault();e.stopPropagation();if(s.classList.contains('on')){hide(s);return}var l2=s.dataset.l==='2';
+      if(!canReveal(l2)){if(typeof toast==='function')toast(l2?'Angka ini hanya untuk Owner/Admin':'Peran Anda tidak bisa membuka angka keuangan',true);return}
+      (l2?askPin('Angka ini dilindungi PIN pemilik.'):Promise.resolve(true)).then(function(ok){if(ok)show(s)});return}
+    var b=e.target.closest&&e.target.closest('#pv-btn');if(b){e.preventDefault();menu();return}
+    var mi=e.target.closest&&e.target.closest('[data-pv]');if(mi){var a=mi.dataset.pv,mm=document.getElementById('pv-menu');if(mm)mm.remove();if(a==='open')openAll();else if(a==='lock')lockAll();else if(a==='pin')setPin()}
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(e.ctrlKey&&e.shiftKey&&(e.key==='H'||e.key==='h')){e.preventDefault();lockAll();if(typeof toast==='function')toast('Angka dikunci')}
+    var s=e.target&&e.target.classList&&e.target.classList.contains('pv');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click()}
+    resetIdle()},true);
+  function resetIdle(){clearTimeout(idleT);idleT=setTimeout(function(){lockAll()},IDLE_MS)}
+  ['mousemove','mousedown','touchstart','scroll'].forEach(function(ev){document.addEventListener(ev,resetIdle,{passive:true})});
+  document.addEventListener('visibilitychange',function(){if(document.hidden)lockAll()});
+  setInterval(function(){if(isAll()){btn();if(!isAll())lockAll()}else if(allUntil){allUntil=0;lockAll()}},1000);
+  /* gaya: hanya penanda kecil, tidak mengubah tema */
+  var st=document.createElement('style');st.id='pv-css';st.textContent='.pv{border-radius:5px;padding:0 3px;letter-spacing:.5px;outline-offset:1px}.pv:not(.on){background:rgba(120,130,150,.14)}.pv:focus-visible{outline:2px solid #2563eb}#pv-btn{white-space:nowrap}';document.head.appendChild(st);
+  var mo=new MutationObserver(function(){rescan()});
+  function start(){var a=document.getElementById('app');if(!a){setTimeout(start,300);return}mo.observe(a,{childList:true,subtree:true,characterData:true});window.addEventListener('hashchange',function(){setTimeout(rescan,50)});resetIdle();scan()}
+  start();
+  window.__privasi={scan:scan,lock:lockAll,openAll:openAll};
+})();
+</script>
 </body></html>
 
