@@ -28557,7 +28557,16 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
       const k24=new Date(Date.now()-864e5).toISOString();
 
-      const rows=(await olRest(penuh?'wa_pesan?select='+KOLW+'&order=waktu.desc&limit=300':'wa_pesan?select=id,waktu,arah,wa_id,nama,tipe,teks,status,sumber&or=(status.eq.baru,status.in.(perlu-admin,warning,cek-kompetitor))&waktu=gte.'+k24+'&order=waktu.desc&limit=100'))||[];
+      const OR1='or=(status.eq.baru,status.in.(perlu-admin,warning,cek-kompetitor))&waktu=gte.'+k24+'&order=waktu.desc&limit=100';
+      let rows;
+      if(penuh){rows=(await olRest('wa_pesan?select='+KOLW+'&order=waktu.desc&limit=300'))||[]}
+      else{
+        /* hemat data: cek ringan (id+status) dulu; isi pesan penuh hanya diunduh bila ada perubahan */
+        const L=(await olRest('wa_pesan?select=id,wa_id,status&'+OR1))||[];
+        const sig=L.map(x=>x.id+':'+x.status).join('|');
+        if(W._sig===sig&&W._rows0)rows=W._rows0;
+        else{rows=(await olRest('wa_pesan?select=id,waktu,arah,wa_id,nama,tipe,teks,status,sumber&'+OR1))||[];W._sig=sig;W._rows0=rows}
+      }
 
       if(penuh&&Date.now()-W.lastFlag>60000){W.lastFlag=Date.now();muatFlag()}
 
@@ -29241,7 +29250,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   try{if(typeof ROLE_PAGES!=='undefined')['kasir','manager'].forEach(k=>{if(Array.isArray(ROLE_PAGES[k])&&!ROLE_PAGES[k].includes('wainbox'))ROLE_PAGES[k].push('wainbox')});setTimeout(()=>{try{if(Array.isArray(ROLE_PAGES.manager)&&!ROLE_PAGES.manager.includes('wainbox'))ROLE_PAGES.manager.push('wainbox')}catch(e){}},2000)}catch(e){}
 
-  let jejak=0;setInterval(()=>{if(document.visibilityState!=='visible'||!okOnline()||W.busy)return;const di=ui.page==='wainbox';if(Date.now()-jejak<(di?3000:15000))return;jejak=Date.now();
+  let jejak=0;setInterval(()=>{if(document.visibilityState!=='visible'||!okOnline()||W.busy)return;const di=ui.page==='wainbox';if(Date.now()-jejak<(di?3000:30000))return;jejak=Date.now();
 
     if(di&&W.rows.length&&Date.now()-W.last<60000)muatBaru();else muat(false)},1000);
 
