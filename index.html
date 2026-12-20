@@ -33172,5 +33172,98 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   window.__tampilan={run:run};
 })();
 </script>
+<script id="pos-konfirmasi">
+(function(){
+  var KF=false;
+  function T(f){try{return f()}catch(e){try{console.warn('pos-konfirmasi',e)}catch(_){}}}
+  var css=document.createElement('style');css.id='pos-konf-css';
+  css.textContent=[
+   '.pmode{position:relative;display:inline-flex}',
+   '.pmode>.pm-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid #2563eb;background:#fff;color:#2563eb;border-radius:10px;padding:4px 10px;min-height:36px;font-weight:700;font-size:12.5px;cursor:pointer}',
+   '.pmode>.pm-btn svg{width:18px;height:18px}',
+   '.pm-menu{position:fixed;z-index:400;background:#fff;border:1px solid #dbe4f3;border-radius:12px;box-shadow:0 10px 30px rgba(15,35,80,.18);padding:6px;min-width:210px;display:none}',
+   '.pm-menu.open{display:block}',
+   '.pm-menu button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;background:transparent;padding:9px 10px;border-radius:8px;font-size:13px;font-weight:600;color:#1b2b4b;cursor:pointer}',
+   '.pm-menu button:hover{background:rgba(37,99,235,.08)}',
+   '.pm-menu button.on{background:rgba(37,99,235,.14);color:#1d4ed8}',
+   '.pm-menu button svg{width:18px;height:18px}',
+   '.tabs.pm-hide{display:none!important}',
+   '.kf-pay{margin-top:10px;border:1px solid #dbe4f3;border-radius:12px;padding:8px 12px;background:#f7faff}',
+   '.kf-pay .line{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:13.5px}',
+   '.kf-pay .line.big{font-size:16px;font-weight:800;border-top:1px dashed #c7d3ea;margin-top:4px;padding-top:6px}',
+   '.kf-ok{color:#15803d}.kf-bad{color:#b91c1c}'
+  ].join('\n');document.head.appendChild(css);
+
+  var menu=null;
+  function getMenu(){if(!menu){menu=document.createElement('div');menu.className='pm-menu';document.body.appendChild(menu)}return menu}
+  function modeMenu(){
+    var tabs=document.querySelector('#view .tabs:has(>button[data-act="pos-tab"])');
+    var head=document.querySelector('#view .cathead');
+    if(!tabs||!head)return;                       // tab lain: bar tab tetap tampil
+    if(head.querySelector('.pmode'))return;
+    var btns=[].slice.call(tabs.querySelectorAll('button[data-act="pos-tab"]'));
+    var on=btns.filter(function(b){return b.classList.contains('on')})[0]||btns[0];
+    var wrap=document.createElement('div');wrap.className='pmode';
+    var b=document.createElement('button');b.type='button';b.className='pm-btn';b.title='Pindah mode: Kasir, Konsultasi, Simulasi, Banding & Paket, Pelanggan CRM';
+    var svg=on.querySelector('svg');
+    b.innerHTML=(svg?svg.outerHTML:'')+'<span class="fl">Mode</span><span style="font-size:10px">▾</span>';
+    wrap.appendChild(b);head.appendChild(wrap);
+    tabs.classList.add('pm-hide');
+    b.addEventListener('click',function(e){
+      e.stopPropagation();var m=getMenu();
+      if(m.classList.contains('open')){m.classList.remove('open');return}
+      m.innerHTML='';
+      btns.forEach(function(o){
+        var c=document.createElement('button');c.type='button';c.className=o===on?'on':'';
+        c.innerHTML=(o.querySelector('svg')?o.querySelector('svg').outerHTML:'')+'<span>'+o.textContent.trim()+'</span>';
+        c.addEventListener('click',function(){m.classList.remove('open');o.click()});
+        m.appendChild(c)});
+      var r=b.getBoundingClientRect();m.style.top=(r.bottom+4)+'px';m.style.left=Math.max(8,Math.min(innerWidth-230,r.right-210))+'px';
+      m.classList.add('open');
+    });
+  }
+  document.addEventListener('click',function(){if(menu)menu.classList.remove('open')});
+
+  function labelTrx(){
+    document.querySelectorAll('#view [data-act="pos-proses"]').forEach(function(b){
+      if(b.dataset.kl)return;b.dataset.kl='1';
+      var n=[].slice.call(b.childNodes).filter(function(x){return x.nodeType===3&&x.textContent.trim()})[0];
+      if(n)n.textContent='Transaksi';
+    });
+  }
+  function run(){T(modeMenu);T(labelTrx)}
+
+  /* --- pratinjau lengkap sebelum transaksi --- */
+  var orig=ACT['pos-proses'];
+  ACT['pos-proses']=function(){
+    var self=this,args=arguments;
+    if(KF){return orig.apply(self,args)}
+    var p=P();if(!p.cart.length)return toast('Keranjang masih kosong',true);
+    var t=posCalc(),metode=p.metode||'Tunai',pay='';
+    var dt=+p.diterima||0,ok=true;
+    if(metode==='Tunai'){
+      if(p.diterima===''||p.diterima==null){pay='<div class="line"><span>Uang diterima</span><b>Pas (belum diisi)</b></div><div class="line big"><span>Kembalian</span><span class="kf-ok">'+rp(0)+'</span></div>'}
+      else{var d=dt-t.total;
+        pay='<div class="line"><span>Uang diterima</span><b>'+rp(dt)+'</b></div><div class="line big"><span>'+(d>=0?'Kembalian':'Kurang')+'</span><span class="'+(d>=0?'kf-ok':'kf-bad')+'">'+rp(Math.abs(d))+'</span></div>';
+        if(d<0)ok=false}
+    }else if(metode==='Tempo'){
+      var dp=+p.dp||0;pay='<div class="line"><span>DP dibayar</span><b>'+rp(dp)+'</b></div><div class="line"><span>Jatuh tempo</span><b>'+esc(p.jt||'-')+'</b></div><div class="line big"><span>Sisa piutang</span><span>'+rp(Math.max(0,t.total-dp))+'</span></div>';
+    }else{pay='<div class="line big"><span>Dibayar via '+esc(metode)+'</span><span>'+rp(t.total)+'</span></div>'}
+    var mt=(typeof mitraOf==='function'&&mitraOf(p.mitra))||{};
+    var html=posPratinjauHTML()+'<div class="kf-pay"><div class="line"><span>Pelanggan</span><b>'+esc(mt.nama||'Pelanggan Umum')+'</b></div><div class="line"><span>Metode pembayaran</span><b>'+esc(metode)+'</b></div>'+pay+'</div>'
+      +(ok?'':'<div class="note kf-bad" style="margin-top:8px">Uang diterima masih kurang. Kembali dulu dan perbaiki nominalnya.</div>');
+    openModal('Periksa Transaksi',html,'<button class="btn" data-act="pos-konf-batal">← Kembali / Revisi</button><button class="btn pri" data-act="pos-konf-ok"'+(ok?'':' disabled')+'>Konfirmasi Pesanan</button>','md');
+  };
+  ACT['pos-konf-batal']=function(){closeModal()};
+  ACT['pos-konf-ok']=function(){
+    closeModal();KF=true;
+    try{ACT['pos-proses']()}finally{KF=false}
+  };
+
+  function boot(){var v=document.getElementById('view');if(!v){setTimeout(boot,300);return}
+    var s=false;new MutationObserver(function(){if(s)return;s=true;requestAnimationFrame(function(){s=false;run()})}).observe(v,{childList:true,subtree:true});run()}
+  boot();
+})();
+</script>
 </body></html>
 
