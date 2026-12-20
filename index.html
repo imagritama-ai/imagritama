@@ -9252,7 +9252,7 @@ function posPratinjauHTML(){
 
   const hem=(h.hp||0)+(h.hd||0);
 
-  return '<div class="pv">'
+  return '<div class="pvx">'
 
    +'<div class="small muted" style="margin-bottom:6px">Mohon dicek bersama pelanggan: nama barang, jumlah, dan harga.'+(m.nama?' Pelanggan: <b>'+esc(m.nama)+'</b>.':'')+'</div>'
 
@@ -9304,7 +9304,7 @@ ACT['pos-pv-lanjut']=()=>{
 
     let h=_c.apply(this,arguments);
 
-    try{h=h.replace(/(<div class="cs" id="cartsum">[\s\S]*?)(<\/div>)/,(m,a,b)=>a+'<button class="cschip pv" data-act="pos-pratinjau" title="Lihat ringkasan pesanan untuk dikonfirmasi ke pelanggan">Pratinjau</button>'+b)}catch(e){}
+    
 
     return h;
 
@@ -9314,7 +9314,7 @@ ACT['pos-pv-lanjut']=()=>{
 
 
 
-;(function(){var s=document.createElement('style');s.id='pos-pratinjau-css';s.textContent="/* ===== SMART POS: pratinjau pesanan ===== */\nbutton.cschip.pv{background:var(--blue,#1763e0);color:#fff;border:0;cursor:pointer;min-height:26px}\n.pv .pvt td,.pv .pvt th{padding:6px 8px;font-size:14px}.pv .pvt td.c,.pv .pvt th.c{text-align:center}\n.pv .totbox .line{font-size:15px}.pv .totbox .grand{font-size:22px}\n";document.head.appendChild(s)})();
+;(function(){var s=document.createElement('style');s.id='pos-pratinjau-css';s.textContent="/* ===== SMART POS: pratinjau pesanan ===== */\nbutton.cschip.pv{background:var(--blue,#1763e0);color:#fff;border:0;cursor:pointer;min-height:26px}\n.pv .pvt td,.pv .pvt th{padding:6px 8px;font-size:14px}.pv .pvt td.c,.pv .pvt th.c{text-align:center}\n.pvx .totbox .line{font-size:15px}.pvx .totbox .grand{font-size:22px}\n";document.head.appendChild(s)})();
 
 /* ====== Header ringkas, omzet disembunyikan (klik untuk lihat), dan hak akses KASIR di Pembelian & Penjualan ====== */
 
