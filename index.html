@@ -33231,7 +33231,8 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
       if(n)n.textContent='Transaksi';
     });
   }
-  function run(){T(modeMenu);T(labelTrx)}
+  function fixUndef(){var c=document.getElementById('cartsum');if(!c)return;[].slice.call(c.childNodes).forEach(function(n){if(n.nodeType===3&&/^\s*undefined\s*$/.test(n.textContent))n.textContent=''})}
+  function run(){T(modeMenu);T(labelTrx);T(fixUndef)}
 
   /* --- pratinjau lengkap sebelum transaksi --- */
   var orig=ACT['pos-proses'];
@@ -33250,7 +33251,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
       var dp=+p.dp||0;pay='<div class="line"><span>DP dibayar</span><b>'+rp(dp)+'</b></div><div class="line"><span>Jatuh tempo</span><b>'+esc(p.jt||'-')+'</b></div><div class="line big"><span>Sisa piutang</span><span>'+rp(Math.max(0,t.total-dp))+'</span></div>';
     }else{pay='<div class="line big"><span>Dibayar via '+esc(metode)+'</span><span>'+rp(t.total)+'</span></div>'}
     var mt=(typeof mitraOf==='function'&&mitraOf(p.mitra))||{};
-    var html=posPratinjauHTML()+'<div class="kf-pay"><div class="line"><span>Pelanggan</span><b>'+esc(mt.nama||'Pelanggan Umum')+'</b></div><div class="line"><span>Metode pembayaran</span><b>'+esc(metode)+'</b></div>'+pay+'</div>'
+    var html=posPratinjauHTML()+'<div class="kf-pay"><div class="line"><span>Pelanggan</span><b>'+esc(mt.nama||'Pelanggan Umum')+'</b></div>'+pay+'</div>'
       +(ok?'':'<div class="note kf-bad" style="margin-top:8px">Uang diterima masih kurang. Kembali dulu dan perbaiki nominalnya.</div>');
     openModal('Periksa Transaksi',html,'<button class="btn" data-act="pos-konf-batal">← Kembali / Revisi</button><button class="btn pri" data-act="pos-konf-ok"'+(ok?'':' disabled')+'>Konfirmasi Pesanan</button>','md');
   };
