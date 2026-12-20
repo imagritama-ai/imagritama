@@ -33445,6 +33445,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
    '.as2-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line,#e3e9f5)}',
    '.as2-top h3{margin:0;display:flex;align-items:center;gap:8px;font-size:16px}',
    '.as2-st{font-size:12px;color:#118c5e;background:#e2f5ec;border-radius:999px;padding:2px 10px;font-weight:600}.as2-st.off{color:#8a5a00;background:#fff3d6}',
+   '.as2-top{padding:6px 12px!important;gap:8px!important}.as2-act{margin-left:auto;display:flex;gap:6px}.as2-act .btn{min-height:32px;padding:3px 10px}.as2-sel{display:none!important;flex:1 0 100%;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0 2px}.as2-sel.open{display:flex!important}',
    '.as2-sel{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap}.as2-sel label{font-size:12px;color:var(--mut,#5a6a87)}.as2-sel .in{max-width:200px;min-height:34px;padding:4px 8px}',
    '.as2-log{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px;background:linear-gradient(180deg,#f8fbff,#f3f7ff);scroll-behavior:smooth}',
    '.as2-m{display:flex;gap:10px;align-items:flex-start;max-width:100%}.as2-m.u{flex-direction:row-reverse}',
@@ -33467,15 +33468,17 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
       :'<div class="as2-welcome"><span class="as2-av" style="width:46px;height:46px;margin:0 auto">'+AVA+'</span><h4>Halo, saya Asisten IMAGRITAMA</h4><p>Konsultasi teknis (hama, penyakit, pupuk), analisis bisnis toko, dan panduan memakai aplikasi. Pilih contoh di bawah atau tulis pertanyaan Anda.</p><div class="as2-grid">'+ASISTEN_CHIP.slice(0,6).map(function(c,i){return '<button type="button" data-act="as-chip" data-i="'+i+'">'+esc(c)+'</button>'}).join('')+'</div></div>';
     var busy=A.busy?'<div class="as2-m a"><span class="as2-av">'+AVA+'</span><div class="as2-b"><span class="as2-dots"><i></i><i></i><i></i></span></div></div>':'';
     return '<section class="card as2"><div class="as2-top"><h3>'+ic('chat')+'Asisten IMAGRITAMA</h3><span class="as2-st'+(ok?'':' off')+'">'+(ok?'● Terhubung':'● Offline')+'</span>'
-      +'<div class="as2-sel"><label for="as-p">Sudut pandang</label><select class="in" id="as-p" data-chg="as-persona"><option>Umum</option>'+AGEN.map(function(g){return '<option value="'+g.id+'" '+(A.persona===g.id?'selected':'')+'>'+AGEN_JABATAN[g.id]+'</option>'}).join('')+'</select>'
+      +'<div class="as2-act">'+(A.chat.length?'<button class="btn sm" data-act="as-baru" title="Mulai percakapan baru">'+ic('plus')+'<span class="t">Baru</span></button>':'')+'<button class="btn sm" data-act="as-opt" aria-expanded="'+(A.opt?'true':'false')+'" title="Sudut pandang dan pelanggan">'+ic('gear')+'<span class="t">'+(A.persona&&A.persona!=='Umum'?esc(AGEN_JABATAN[A.persona]||'Umum'):'Umum')+(A.pel?' · pelanggan':'')+'</span> ▾</button></div>'
+      +'<div class="as2-sel'+(A.opt?' open':'')+'"><label for="as-p">Sudut pandang</label><select class="in" id="as-p" data-chg="as-persona"><option>Umum</option>'+AGEN.map(function(g){return '<option value="'+g.id+'" '+(A.persona===g.id?'selected':'')+'>'+AGEN_JABATAN[g.id]+'</option>'}).join('')+'</select>'
       +'<label for="as-pel">Pelanggan</label><select class="in" id="as-pel" data-chg="as-pel"><option value="">(tidak dipilih)</option>'+S.mitra.filter(function(m){return m.jenis==='Pelanggan'&&m.id!=='CUS-0001'}).map(function(m){return '<option value="'+esc(m.id)+'" '+(A.pel===m.id?'selected':'')+'>'+esc(m.nama)+'</option>'}).join('')+'</select>'
-      +(A.chat.length?'<button class="btn sm" data-act="as-baru" title="Mulai percakapan baru">Percakapan baru</button>':'')+'</div></div>'
+      +'</div></div>'
       +'<div id="as-log" class="as2-log">'+msgs+busy+'</div>'
       +(A.chat.length?'<div class="as2-chips">'+ASISTEN_CHIP.map(function(c,i){return '<button class="chip" data-act="as-chip" data-i="'+i+'">'+esc(c)+'</button>'}).join('')+'</div>':'')
       +'<div class="as2-in"><textarea class="in" id="as-in" rows="1" placeholder="Tulis pertanyaan… (Enter = kirim, Shift+Enter = baris baru)" aria-label="Pertanyaan Anda"></textarea><button class="btn" data-act="as-salin" title="Salin pertanyaan dan ringkasan data" aria-label="Salin">'+ic('doc')+'</button><button class="btn pri" data-act="as-kirim" '+(A.busy?'disabled':'')+'>'+ic('send')+'<span class="t">Kirim</span></button></div></section>';
   };
   try{_aiHTML.asisten=window.aiAsistenHTML}catch(e){}
   ACT['as-baru']=function(){ui.ai.chat=[];refresh()};
+  ACT['as-opt']=function(){ui.ai.opt=!ui.ai.opt;var el=document.querySelector('.as2-sel');if(el)el.classList.toggle('open',ui.ai.opt);var b=document.querySelector('[data-act="as-opt"]');if(b)b.setAttribute('aria-expanded',ui.ai.opt?'true':'false')};
   document.addEventListener('keydown',function(e){
     var t=e.target;if(!t||t.id!=='as-in'||e.key!=='Enter'||e.shiftKey||e.isComposing)return;
     e.preventDefault();if(t.value.trim())ACT['as-kirim']();
