@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261220-faktur3"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261220-foto1"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 
 @media (max-width:600px){
 
@@ -29426,17 +29426,17 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
       const n=await olRest('rpc/publish_katalog',{method:'POST',body:JSON.stringify({items,fotos:null})});
 
-      const pids=[...new Set(items.map(i=>i.pid).filter(x=>x&&imgOf(x)))];
+      const pids=[...new Set(items.map(i=>i.pid).filter(x=>x&&imgFull(x)))];
 
       let fl={};try{fl=JSON.parse(localStorage.getItem(FK)||'{}')}catch(e){}
 
-      const kirim=pids.filter(x=>fl[x]!==hs(imgOf(x)));
+      const kirim=pids.filter(x=>fl[x]!==hs(imgFull(x)));
 
-      for(let k=0;k<kirim.length;k+=8){const part={},bag=kirim.slice(k,k+8);bag.forEach(x=>part[x]=imgOf(x));
+      for(let k=0;k<kirim.length;k+=8){const part={},bag=kirim.slice(k,k+8);bag.forEach(x=>part[x]=imgFull(x));
 
         await olRest('rpc/publish_foto',{method:'POST',body:JSON.stringify({fotos:part})});
 
-        bag.forEach(x=>fl[x]=hs(imgOf(x)));try{localStorage.setItem(FK,JSON.stringify(fl))}catch(e){}}
+        bag.forEach(x=>fl[x]=hs(imgFull(x)));try{localStorage.setItem(FK,JSON.stringify(fl))}catch(e){}}
 
       return {mode:'semua',ubah:+n||items.length,sama:0};
 
@@ -33621,6 +33621,71 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
       S.kas.push({id:noFor('Kas',x.tgl),tgl:x.tgl,tipe:'modal',arah:'masuk',nilai:x.nilai,metode:x.akun==='kasTunai'?'Tunai':'Transfer',ket:'Tambah modal: '+MODAL_KET+(x.refs.length?' · '+x.refs.slice(0,3).join(', '):'')});
     }
     commit();try{closeModal()}catch(e){}refresh();toast('Modal tambahan '+rp(m.total)+' dicatat');
+  };
+})();
+</script>
+
+<script id="foto-katalog">
+/* Foto katalog baku: persegi 1:1, master 1200x1200 (detail, website, WhatsApp/Meta Catalog) + thumbnail 400x400 (kartu, POS).
+   Disimpan di Supabase Storage (bucket publik "katalog"); ERP hanya menyimpan alamat (URL), sehingga data aplikasi tetap ringan.
+   Bila penyimpanan belum siap / offline / bukan admin, otomatis kembali ke cara lama (360 px di data aplikasi) agar tidak ada foto hilang. */
+(function(){
+  var BUCKET='katalog',M=1200,TH=400,PAD=.06,MAXKB=380;
+  var _imgOf=window.imgOf,_fp=window.fotoProses,_fb=window.fotoBody;
+  var isUrl=function(s){return /^https?:\/\//.test(String(s||''))};
+  var thumbOf=function(v){return isUrl(v)&&/\.jpg(\?.*)?$/.test(v)&&!/_t\.jpg/.test(v)?v.replace(/\.jpg(\?.*)?$/,'_t.jpg$1'):v};
+  window.imgFull=function(pid){return (S.gambar&&S.gambar[pid])||IMG[pid]||''};
+  window.imgOf=function(pid){return thumbOf(window.imgFull(pid))};
+  function kanvas(im,size,q){
+    var c=document.createElement('canvas');c.width=c.height=size;var x=c.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,size,size);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+    var av=size*(1-2*PAD),k=Math.min(av/im.width,av/im.height),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k));
+    var src=im;
+    /* kecilkan bertahap agar tajam (hindari aliasing saat foto asli sangat besar) */
+    var cw=im.width,ch=im.height;
+    while(cw*0.5>w&&ch*0.5>h){var t=document.createElement('canvas');t.width=Math.round(cw*0.5);t.height=Math.round(ch*0.5);var tx=t.getContext('2d');tx.imageSmoothingQuality='high';tx.drawImage(src,0,0,t.width,t.height);src=t;cw=t.width;ch=t.height}
+    x.drawImage(src,Math.round((size-w)/2),Math.round((size-h)/2),w,h);
+    return new Promise(function(res){c.toBlob(function(b){res(b)},'image/jpeg',q)});
+  }
+  async function bikin(im){
+    var q=.88,b=await kanvas(im,M,q);
+    while(b&&b.size>MAXKB*1024&&q>.7){q-=.06;b=await kanvas(im,M,q)}
+    var t=await kanvas(im,TH,.82);return {master:b,thumb:t};
+  }
+  async function unggah(path,blob){
+    var tok=await olToken();
+    var r=await fetch(SB_CFG.url+'/storage/v1/object/'+BUCKET+'/'+path,{method:'POST',headers:{'apikey':SB_CFG.key,'Authorization':'Bearer '+tok,'Content-Type':'image/jpeg','x-upsert':'true','cache-control':'max-age=31536000'},body:blob});
+    if(!r.ok){var m='';try{m=(await r.json()).message||''}catch(e){}throw new Error(m||('Penyimpanan '+r.status))}
+  }
+  function siap(){return typeof OL!=='undefined'&&OL.sess&&typeof ONLINE!=='undefined'&&ONLINE&&!OL.sim&&!OL.readonly&&navigator.onLine!==false}
+  window.fotoProses=function(file,cb){
+    if(!file||!/^image\//.test(file.type)){toast('Pilih file gambar (JPG, PNG, atau WebP)',true);return}
+    var u=URL.createObjectURL(file),im=new Image();
+    im.onerror=function(){URL.revokeObjectURL(u);toast('File ini tidak bisa dibuka sebagai gambar',true)};
+    im.onload=async function(){
+      var kecil=Math.max(im.width,im.height)<800,sisi=im.width+'×'+im.height;
+      try{
+        if(!siap())throw new Error('offline');
+        var o=await bikin(im),id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+        await unggah(id+'.jpg',o.master);await unggah(id+'_t.jpg',o.thumb);
+        URL.revokeObjectURL(u);
+        if(kecil)toast('Foto asli kecil ('+sisi+' px): tersimpan, tetapi kurang tajam. Disarankan minimal 800×800 px.',true);
+        cb(SB_CFG.url+'/storage/v1/object/public/'+BUCKET+'/'+id+'.jpg');
+      }catch(e){
+        URL.revokeObjectURL(u);
+        /* cadangan: cara lama (kecil, di data aplikasi) */
+        toast('Foto disimpan versi kecil (penyimpanan foto belum siap: '+(e&&e.message||'gagal')+')',true);
+        _fp(file,cb);
+      }
+    };
+    im.src=u;
+  };
+  /* pengiriman ke website memakai foto ukuran penuh (website memilih thumbnail sendiri) */
+  var css=document.createElement('style');css.textContent='.fkstd{border:1px solid #cfe0fb;background:#f3f8ff;border-radius:10px;padding:8px 10px;margin:0 0 10px;font-size:12.5px;line-height:1.55}.fkstd b{color:#1c4fa8}.fkstd ul{margin:4px 0 0 18px;padding:0}';document.head.appendChild(css);
+  var info='<div class="fkstd"><b>Ukuran baku foto katalog: persegi 1:1.</b> ERP otomatis membuat <b>1200×1200 px</b> (detail, website, WhatsApp / katalog Meta) dan <b>400×400 px</b> (kartu produk dan kasir), lalu langsung dipakai di website. <ul><li>Unggah foto asli <b>minimal 800×800 px</b> (makin besar makin tajam, tidak perlu diperkecil dulu).</li><li>Latar polos terang, produk di tengah dan memenuhi ±85% bingkai, tanpa teks atau watermark.</li><li>Format JPG, PNG, atau WebP. Hasil akhir JPG jernih, maksimal ±380 KB.</li></ul></div>';
+  window.fotoBody=function(){
+    var h=_fb.apply(this,arguments);
+    return info+h.replace(/<p class="small muted" style="margin:0 0 8px">[\s\S]*?<\/p>/,'<p class="small muted" style="margin:0 0 8px">Satu foto berlaku untuk semua kemasan (SKU) produk yang sama.</p>');
   };
 })();
 </script>

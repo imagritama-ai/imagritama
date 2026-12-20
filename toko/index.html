@@ -338,7 +338,8 @@ function list(){
   return S[u]?[...L].sort(S[u]):[...L].sort((a,b)=>((b.stok>0)-(a.stok>0))||((b.promo!=null)-(a.promo!=null))||(b.foto-a.foto)||(a.urut-b.urut));
 }
 const wishes=()=>store.get('imt.wish',[]);
-function picHTML(p){const f=FOTO[p.pid];if(f)return `<img src="${f}" alt="${esc(p.nama)}" loading="lazy">`;return `<span class="ph${p.foto&&f!==''?' ld':''}" style="--c:${CC[p.k]}">${svg(IC[p.k],40)}</span>`}
+const ft=u=>/^https?:\/\//.test(u||'')&&/\.jpg(\?.*)?$/.test(u)&&!/_t\.jpg/.test(u)?u.replace(/\.jpg(\?.*)?$/,'_t.jpg$1'):u;const fe=el=>{const u=el.getAttribute('data-full');if(u&&el.src!==u){el.removeAttribute('data-full');el.src=u}};
+function picHTML(p){const f=FOTO[p.pid];if(f)return `<img src="${ft(f)}" data-full="${f}" onerror="fe(this)" width="400" height="400" alt="${esc(p.nama)}" loading="lazy">`;return `<span class="ph${p.foto&&f!==''?' ld':''}" style="--c:${CC[p.k]}">${svg(IC[p.k],40)}</span>`}
 function render(){
   const all=list(),L=all.slice(0,st.lim),g=$('#grid'),W=wishes();g.className='grid'+(st.view==='list'?' list':'');
   if(!P.length)g.innerHTML='<div class="empty">Etalase sedang disiapkan. Silakan tanya produk lewat WhatsApp.</div>';
@@ -361,7 +362,7 @@ async function loadFoto(pids){
   pids=[...new Set(pids)].filter(p=>p&&!fBusy.has(p));
   for(let i=0;i<pids.length;i+=12){const b=pids.slice(i,i+12);b.forEach(p=>fBusy.add(p));
     try{const r=await fetch(SB.url+'/rest/v1/katalog_foto?select=pid,data&pid=in.('+b.map(encodeURIComponent).join(',')+')',{headers:H});const j=await r.json();
-      (j||[]).forEach(x=>{FOTO[x.pid]=x.data;document.querySelectorAll('.pic[data-pid="'+CSS.escape(x.pid)+'"] .ph').forEach(el=>{const im=new Image();im.alt='';im.loading='lazy';im.src=x.data;el.replaceWith(im)})});
+      (j||[]).forEach(x=>{FOTO[x.pid]=x.data;document.querySelectorAll('.pic[data-pid="'+CSS.escape(x.pid)+'"] .ph').forEach(el=>{const im=new Image();im.alt='';im.loading='lazy';im.width=400;im.height=400;im.dataset.full=x.data;im.onerror=function(){fe(im)};im.src=ft(x.data);el.replaceWith(im)})});
       b.forEach(p=>{if(!(p in FOTO)){FOTO[p]='';document.querySelectorAll('.pic[data-pid="'+CSS.escape(p)+'"] .ph').forEach(el=>el.classList.remove('ld'))}})}catch(e){b.forEach(p=>fBusy.delete(p))}}
 }
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1900)}
@@ -373,7 +374,7 @@ function add(s,d){const p=item(s);if(!p)return false;const n=Math.max(0,(cart[s]
 
 function openD(step){ui=step||'cart';$('#drawer').classList.add('on');document.body.style.overflow='hidden';if(ui==='cart')drawCart();else if(ui==='form')drawForm();else if(ui==='konsul')drawKonsul()}
 function closeD(){$('#drawer').classList.remove('on');document.body.style.overflow='';render()}
-function thumb(p){const f=FOTO[p.pid];return f?`<img src="${f}" alt="">`:`<span style="color:${CC[p.k]}">${svg(IC[p.k],26)}</span>`}
+function thumb(p){const f=FOTO[p.pid];return f?`<img src="${ft(f)}" data-full="${f}" onerror="fe(this)" alt="">`:`<span style="color:${CC[p.k]}">${svg(IC[p.k],26)}</span>`}
 function drawCart(){
   $('#dTitle').textContent='Keranjang';const L=cartList();
   if(!L.length){$('#dBody').innerHTML='<div class="empty" style="margin-top:20px">Keranjang masih kosong.</div>';$('#dFoot').innerHTML='<button class="btn ghost" data-close>Lanjut belanja</button>';return}
