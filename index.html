@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261220-foto2"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261220-foto3"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 
 @media (max-width:600px){
 
@@ -29518,13 +29518,15 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   }
 
+  /* tanda perubahan foto (ringan): foto baru/diganti ikut memicu pengiriman ke website */
+  const fotoSig=()=>{try{return Object.keys(S.gambar||{}).sort().map(k=>{const v=String(S.gambar[k]||'');return k+':'+v.length+v.slice(-24)}).join('|')}catch(e){return ''}};
   async function webKirim(paksa){
 
     if(!webCfg()||!bolehKirim()||sim())return false;
 
     if(WEB.busy)return false;
 
-    const items=webKatalog(),hadiah=typeof hadiahUntukWeb==='function'?hadiahUntukWeb():[],paket=typeof paketUntukWeb==='function'?paketUntukWeb():[],tutup=(S.settings&&Array.isArray(S.settings.tutup)?S.settings.tutup:[]).filter(d=>d>=todayISO()).sort(),h=hs(JSON.stringify(items)+JSON.stringify(hadiah)+JSON.stringify(paket)+JSON.stringify(tutup)+JSON.stringify(typeof liburAktifKirim==='function'?liburAktifKirim():[])+'|'+webCfg().url+'|'+webCfg().tok);
+    const items=webKatalog(),hadiah=typeof hadiahUntukWeb==='function'?hadiahUntukWeb():[],paket=typeof paketUntukWeb==='function'?paketUntukWeb():[],tutup=(S.settings&&Array.isArray(S.settings.tutup)?S.settings.tutup:[]).filter(d=>d>=todayISO()).sort(),h=hs(JSON.stringify(items)+JSON.stringify(hadiah)+JSON.stringify(paket)+JSON.stringify(tutup)+JSON.stringify(typeof liburAktifKirim==='function'?liburAktifKirim():[])+'|'+webCfg().url+'|'+webCfg().tok+'|'+fotoSig());
 
     let lama='';try{lama=localStorage.getItem(HMK)||''}catch(e){}
 
@@ -29556,7 +29558,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
     if(webSB()||!sesi()||!isAdmin()||sim()||etBusy||typeof ONLINE==='undefined'||!ONLINE||typeof olRest!=='function'||(typeof OL!=='undefined'&&OL.readonly))return false;
 
-    const items=webKatalog(),h=hs(todayISO()+JSON.stringify(items.map(i=>[i.sku,i.pid,i.nama,i.kategori,i.kemasan,i.harga,i.promo&&i.promo.harga,i.promo&&i.promo.selesai,i.web])));
+    const items=webKatalog(),h=hs(todayISO()+JSON.stringify(items.map(i=>[i.sku,i.pid,i.nama,i.kategori,i.kemasan,i.harga,i.promo&&i.promo.harga,i.promo&&i.promo.selesai,i.web]))+'|'+fotoSig());
 
     let lama='';try{lama=localStorage.getItem(EK)||''}catch(e){}
 
