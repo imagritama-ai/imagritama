@@ -32806,7 +32806,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   function wantMask(n){var p=pg();if(FULL[p])return true;if(PART[p]){var e=n.parentElement,td=e.closest('td');if(td)return COLTXT.test(colHeader(td));var k=e.closest('.kpi');if(k)return COLTXT.test(k.textContent.replace(RP,' '));}return false}
   function mkSpan(txt,lv){var s=document.createElement('span');s.className='pv';s.dataset.v=txt;s.dataset.l=lv;s.setAttribute('role','button');s.setAttribute('tabindex','0');s.title=canReveal(lv===2)?'Klik untuk melihat sebentar':'Angka ini tertutup untuk peran Anda';s.textContent='Rp ••••••';s.style.cursor=canReveal(lv===2)?'pointer':'default';return s}
   function scan(){if(busy)return;busy=true;try{
-    var root=document.getElementById('app');if(!root)return;
+    var root=document.getElementById('app');if(!root)return;if(!FULL[pg()]&&!PART[pg()]){document.querySelectorAll('.pv').forEach(function(x){x.replaceWith(document.createTextNode(x.dataset.v))});btn();return}
     var all=isAll(),w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),nodes=[],n;
     while((n=w.nextNode())){if(n.nodeValue.indexOf('Rp')>-1)nodes.push(n)}
     nodes.forEach(function(n){
