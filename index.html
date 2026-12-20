@@ -33474,6 +33474,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
       +(A.chat.length?'<div class="as2-chips">'+ASISTEN_CHIP.map(function(c,i){return '<button class="chip" data-act="as-chip" data-i="'+i+'">'+esc(c)+'</button>'}).join('')+'</div>':'')
       +'<div class="as2-in"><textarea class="in" id="as-in" rows="1" placeholder="Tulis pertanyaan… (Enter = kirim, Shift+Enter = baris baru)" aria-label="Pertanyaan Anda"></textarea><button class="btn" data-act="as-salin" title="Salin pertanyaan dan ringkasan data" aria-label="Salin">'+ic('doc')+'</button><button class="btn pri" data-act="as-kirim" '+(A.busy?'disabled':'')+'>'+ic('send')+'<span class="t">Kirim</span></button></div></section>';
   };
+  try{_aiHTML.asisten=window.aiAsistenHTML}catch(e){}
   ACT['as-baru']=function(){ui.ai.chat=[];refresh()};
   document.addEventListener('keydown',function(e){
     var t=e.target;if(!t||t.id!=='as-in'||e.key!=='Enter'||e.shiftKey||e.isComposing)return;
