@@ -2666,7 +2666,7 @@ PAGES.dashboard=()=>{
 
   const s=MUSIM(new Date().getMonth()+1);
 
-  const aside=`<div class="card"><div class="panelhead">${ic('bot')}Asisten IMAGRITAMA</div>${asistenPanel()}</div>
+  const aside=`<div class="card"><div class="panelhead">${ic('bot')}Tanya Cepat</div>${asistenPanel()}</div>
 
   <div class="card"><div class="panelhead">${ic('leaf')}Intelijen Agronomi</div>
 
@@ -2708,13 +2708,16 @@ function asistenPanel(){
 
 function chatHTML(){return ui.chat.length?ui.chat.map(c=>`<div class="msg ${c.r}">${esc(c.t)}</div>`).join(''):'<div class="msg a">Halo! Tanyakan stok, piutang, laba, atau panduan budidaya.</div>'}
 
+function asistenBisaAI(){try{if(typeof ONLINE!=='undefined'&&!ONLINE)return false;const rp=ROLE_PAGES&&OL&&ROLE_PAGES[OL.role];return !rp||rp.indexOf('aicore')>=0||rp==='*'}catch(e){return true}}
+function asistenKeAI(q){q=(q||'').trim();if(!q)return;try{DK.a.open=false;dkSave();const d=document.getElementById('dock');if(d)d._s={};dockSync()}catch(e){}ui.ai.tab='asisten';if(ui.page==='aicore'){refresh(false);setTimeout(()=>asistenKirim(q),150)}else{location.hash='#aicore';setTimeout(()=>asistenKirim(q),900)}}
+ACT['asisten-lanjut']=()=>{const inp=$('#chatin');let q=inp?inp.value.trim():'';if(!q){const u=ui.chat.filter(c=>c.r==='u');q=u.length?u[u.length-1].t:''}if(!q)return toast('Tulis pertanyaan dulu, lalu tekan tombol ini',true);if(!asistenBisaAI())return toast('Asisten AI memerlukan koneksi internet atau hak akses Office AI',true);if(inp)inp.value='';asistenKeAI(q)};
 ACT['asisten-on']=()=>{S.settings.asisten=true;commit();refresh();toast('Asisten aktif (mode lokal)')};
 
 ACT['asisten-ask']=t=>{
 
   const inp=$('#chatin');const q=(t.dataset.q||(inp?inp.value:'')).trim();if(!q)return;
 
-  ui.chat.push({r:'u',t:q});ui.chat.push({r:'a',t:askAssistant(q)});if(ui.chat.length>40)ui.chat.splice(0,2);
+  ui.chat.push({r:'u',t:q});const _ans=askAssistant(q);if(/^Saya bisa menjawab:/.test(_ans)&&asistenBisaAI()){ui.chat.push({r:'a',t:'Pertanyaan ini perlu analisis lebih lengkap. Saya teruskan ke Asisten AI di Office AI…'});setTimeout(()=>asistenKeAI(q),300)}else ui.chat.push({r:'a',t:_ans});if(ui.chat.length>40)ui.chat.splice(0,2);
 
   const box=$('#chatbox');if(box){box.innerHTML=chatHTML();box.scrollTop=box.scrollHeight}if(inp){inp.value='';inp.focus()}
 
@@ -3646,7 +3649,7 @@ function dkSave(){try{localStorage.setItem(DKEY,JSON.stringify(DK))}catch(e){}}
 
 let dkZ=60;
 
-const DKP={a:{t:'Asisten IMAGRITAMA',icon:'bot',cls:'a'},g:{t:'Intelijen Agronomi',icon:'leaf',cls:'g'}};
+const DKP={a:{t:'Tanya Cepat',icon:'bot',cls:'a'},g:{t:'Intelijen Agronomi',icon:'leaf',cls:'g'}};
 
 
 
@@ -3700,7 +3703,7 @@ function dkBar(){
 
   const bar=document.getElementById('dkbar');if(!bar)return;
 
-  bar.innerHTML=['a'].map(k=>`<button class="dkb ${DK[k].open?'on':''}" data-act="dk-toggle" data-k="${k}" title="${DKP[k].t}">${ic(DKP[k].icon)}<span>${k==='a'?'Asisten':'Agronomi'}</span></button>`).join('');
+  bar.innerHTML=['a'].map(k=>`<button class="dkb ${DK[k].open?'on':''}" data-act="dk-toggle" data-k="${k}" title="${DKP[k].t}">${ic(DKP[k].icon)}<span>${k==='a'?'Tanya Cepat':'Agronomi'}</span></button>`).join('');
 
 }
 
@@ -3936,7 +3939,7 @@ PAGES.kasir0=()=>{
 
    <section class="card kb"><h3 class="ch">${ic('book')}Knowledge Base<a class="sp small" style="color:var(--blue);cursor:pointer;font-weight:600" data-act="goto" data-p="agronomi">Lihat Semua</a></h3>${ARTIKEL.slice(0,4).map(a=>`<button class="lnk" data-act="kb-open" data-id="${a.id}">${ic('doc')}<span style="flex:1">${esc(a.t)}</span>${ic('ext')}</button>`).join('')}</section>
 
-   <section class="card"><h3 class="ch">${ic('bot')}Asisten IMAGRITAMA</h3>${asistenPanel()}</section></div></div>`};
+   <section class="card"><h3 class="ch">${ic('bot')}Tanya Cepat</h3>${asistenPanel()}</section></div></div>`};
 
 };
 
@@ -32117,7 +32120,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
 
     const p=putusan();if(!p)return;
 
-    const h=`<div id="ai4" style="display:flex;gap:10px;align-items:center;background:${p.bg};border:1px solid ${p.cl}33;border-left:6px solid ${p.cl};border-radius:12px;padding:8px 12px"><div style="font-size:24px;line-height:1">${p.ik}</div><div style="min-width:0"><div style="font-weight:700;color:${p.cl};font-size:14.5px">Putusan: ${p.jud}</div><div style="font-size:12.3px;color:#33405a;line-height:1.4">${p.ket}</div><div style="font-size:11px;color:#6b7686;margin-top:2px">${p.info} · perkiraan, bukan bukti sebab-akibat</div></div></div>`;
+    const h=`<div id="ai4" style="display:flex;gap:10px;align-items:center;background:${p.bg};border:1px solid ${p.cl}33;border-left:6px solid ${p.cl};border-radius:12px;padding:8px 12px"><div style="font-size:24px;line-height:1">${p.ik}</div><div style="min-width:0"><div style="font-weight:700;color:${p.cl};font-size:14.5px">Putusan: ${p.jud}</div><div style="font-size:12.3px;color:#33405a;line-height:1.4">${p.ket}</div><div style="font-size:11px;color:#6b7686;margin-top:2px">${p.info} · perkiraan, bukan bukti sebab-akibat</div></div></div><button class="btn full sm" style="margin-top:8px" data-act="asisten-lanjut" title="Buka Asisten AI di Office AI untuk analisis dan konsultasi lebih lengkap">${ic('chat')}Tanya lebih lanjut ke Asisten AI →</button>`;
 
     const bar=a.querySelector('.bar');if(bar)bar.insertAdjacentHTML('afterend',h);else a.insertAdjacentHTML('afterbegin',h);
 
