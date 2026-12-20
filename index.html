@@ -2702,7 +2702,7 @@ function asistenPanel(){
 
   if(!S.settings.asisten)return `<div style="background:#eef2f9;border-radius:8px;padding:10px 12px;margin-bottom:10px"><div class="bold"><span class="pill off">● Belum terhubung</span></div><p class="small muted" style="margin:8px 0 0">Aktifkan asisten untuk menjawab pertanyaan stok, piutang, laba, dan panduan komoditas dari data toko dan knowledge base lokal.</p></div><button class="btn pri full" data-act="asisten-on">${ic('link')}Hubungkan Asisten</button>`;
 
-  return `<div style="margin-bottom:8px"><span class="pill on">● Aktif · Knowledge Base lokal</span></div><div class="chat" id="chatbox">${chatHTML()}</div><div class="row" style="gap:6px;flex-wrap:nowrap"><input class="in" id="chatin" placeholder="Tanya stok, piutang, laba, hama jagung…" data-enter="asisten-ask" aria-label="Pertanyaan untuk asisten"><button class="btn pri" data-act="asisten-ask" aria-label="Kirim">${ic('send')}</button></div><div class="chips" style="margin-top:8px">${['Stok menipis','Piutang','Laba bulan ini','Produk terlaris'].map(q=>`<button class="chip" data-act="asisten-ask" data-q="${q}">${q}</button>`).join('')}</div><div class="note">Asisten ini memakai aturan lokal pada data Anda.</div>`;
+  return `<div style="margin-bottom:8px"><span class="pill on">● Aktif · Knowledge Base lokal</span></div><div class="chat" id="chatbox">${chatHTML()}</div><div class="row" style="gap:6px;flex-wrap:nowrap"><input class="in" id="chatin" placeholder="Tanya stok, piutang, laba, hama jagung…" data-enter="asisten-ask" aria-label="Pertanyaan untuk asisten"><button class="btn pri" data-act="asisten-ask" aria-label="Kirim">${ic('send')}</button></div><div class="chips" style="margin-top:8px">${['Stok menipis','Piutang','Laba bulan ini','Produk terlaris'].map(q=>`<button class="chip" data-act="asisten-ask" data-q="${q}">${q}</button>`).join('')}</div><button class="btn full sm" style="margin-top:8px" data-act="asisten-lanjut" title="Buka Asisten AI di Office AI untuk analisis dan konsultasi lebih lengkap">${ic('chat')}Tanya lebih lanjut ke Asisten AI →</button><div class="note">Tanya Cepat memakai aturan lokal pada data Anda (gratis, tanpa internet).</div>`;
 
 }
 
@@ -2717,7 +2717,7 @@ ACT['asisten-ask']=t=>{
 
   const inp=$('#chatin');const q=(t.dataset.q||(inp?inp.value:'')).trim();if(!q)return;
 
-  ui.chat.push({r:'u',t:q});const _ans=askAssistant(q);if(/^Saya bisa menjawab:/.test(_ans)&&asistenBisaAI()){ui.chat.push({r:'a',t:'Pertanyaan ini perlu analisis lebih lengkap. Saya teruskan ke Asisten AI di Office AI…'});setTimeout(()=>asistenKeAI(q),300)}else ui.chat.push({r:'a',t:_ans});if(ui.chat.length>40)ui.chat.splice(0,2);
+  ui.chat.push({r:'u',t:q});const _ans=askAssistant(q);if((/^Saya bisa menjawab:/.test(_ans)||/(kenapa|mengapa|penyebab|gejala|solusi|mengatasi|rekomendasi|saran|lengkap|analisis|jelaskan|keriting|layu|busuk|bercak|hama|penyakit|menguning|kerdil)/i.test(q))&&asistenBisaAI()){ui.chat.push({r:'a',t:'Pertanyaan ini perlu analisis lebih lengkap. Saya teruskan ke Asisten AI di Office AI…'});setTimeout(()=>asistenKeAI(q),300)}else ui.chat.push({r:'a',t:_ans});if(ui.chat.length>40)ui.chat.splice(0,2);
 
   const box=$('#chatbox');if(box){box.innerHTML=chatHTML();box.scrollTop=box.scrollHeight}if(inp){inp.value='';inp.focus()}
 
