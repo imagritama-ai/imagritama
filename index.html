@@ -33242,7 +33242,8 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
     });
   }
   function fixUndef(){var c=document.getElementById('cartsum');if(!c)return;[].slice.call(c.childNodes).forEach(function(n){if(n.nodeType===3&&/^\s*undefined\s*$/.test(n.textContent))n.textContent=''})}
-  function run(){T(modeMenu);T(labelTrx);T(fixUndef)}
+  function movePv(){var h=document.querySelector('#view .cathead'),pv=document.getElementById('pvtog');if(h&&pv&&pv.parentNode!==h)h.appendChild(pv)}
+  function run(){T(modeMenu);T(movePv);T(labelTrx);T(fixUndef)}
 
   /* --- pratinjau lengkap sebelum transaksi --- */
   var orig=ACT['pos-proses'];
