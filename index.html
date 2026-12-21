@@ -29898,7 +29898,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     const web=hoHitung(s,hoCfg('web'),'web');if(k==='web'||k==='wa')return web==null?base:web;
     const own=hoHitung(s,hoCfg(k),k);return own!=null?own:(web==null?base:web)}
   function hoPromo(s,cfg){const base=Math.round(+s.harga||0),p=Math.round(+s.promo.harga);if(base<=0)return p;const c=cfg||hoCfg('web'),b=c.bulat>0?c.bulat:1;return Math.round(p*hoHarga(s,cfg)/base/b)*b}
-  const HG={q:'',kat:'Semua',margin:false,buka:false,kanal:'web',ling:'semua',sku:'',tipe:'%',nilai:'',sampai:'',bulat:'100'};
+  const HG={q:'',kat:'Semua',katOpen:false,margin:false,buka:false,kanal:'web',ling:'semua',arah:'naik',sku:'',tipe:'%',nilai:'',sampai:'',bulat:'100'};
   const hoKat=s=>{const x=HOKAT.find(y=>y[1]===s.kategori&&y[1]!=='*');return x?x[1]:'*'};
   function hoDaftar(){const q=HG.q.trim().toLowerCase(),f=(HOKAT.find(x=>x[0]===HG.kat)||HOKAT[0])[1];
     return (S.sku||[]).filter(s=>{if(f==='*'){if(hoDiTabel.has(s.kategori))return false}else if(f&&s.kategori!==f)return false;if(q&&!((s.nama||'')+' '+(s.sku||'')+' '+(s.kemasan||'')+' '+(s.kategori||'')).toLowerCase().includes(q))return false;return true}).sort((a,b)=>String(a.nama).localeCompare(String(b.nama),'id'))}
@@ -29916,34 +29916,36 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   }
   function hoSegar(){const L=hoDaftar(),tb=document.getElementById('ho-tb');if(tb)tb.innerHTML=hoBaris(L);const r=document.getElementById('ho-sum');if(r)r.innerHTML=hoRingkas(L)}
   const hoKanalNama=k=>(HOK.find(x=>x[0]===k)||[0,k])[1];
-  function hoEditor(){
-    const ad=isAdmin(),dis=ad?'':'disabled',kk=hoKunciKanal(HG.kanal),cfg=hoCfg(kk),kf=(HOKAT.find(x=>x[0]===HG.kat)||[])[1];
-    const sk=(S.sku||[]).find(x=>x.sku===HG.sku);
-    const ket=a=>(a.lingkup==='semua'?'Semua produk':a.lingkup==='kategori'?'Kategori '+esc(a.kunci==='Plant Health'?'Nutrisi & Biostimulan':a.kunci):'Produk '+esc(((S.sku||[]).find(s=>s.sku===a.kunci)||{}).nama||a.kunci))+': <b>'+(a.nilai>0?'+':'')+String(a.nilai).replace('.',',')+(a.sampai!=null&&a.sampai!==''?' s/d '+(+a.sampai>0?'+':'')+String(a.sampai).replace('.',','):'')+(a.tipe==='Rp'?' Rp':'%')+'</b>';
-    const daftar=cfg.aturan.length?cfg.aturan.map((a,i)=>'<span class="ho-tag">'+ket(a)+(ad?' <button type="button" class="ho-x" data-act="ho-hapus" data-i="'+i+'" aria-label="Hapus aturan">×</button>':'')+'</span>').join(' '):'<span class="muted small">'+(kk==='web'?'Belum ada aturan: harga Website = harga toko.':'Belum ada aturan sendiri: mengikuti harga Website.')+'</span>';
-    const seg=(att,opts,cur)=>'<div class="seg">'+opts.map(o=>'<button type="button" class="'+(String(cur)===String(o[0])?'on':'')+'" data-act="'+att+'" data-v="'+esc(o[0])+'" '+dis+'>'+esc(o[1])+'</button>').join('')+'</div>';
-    return '<div id="ho-ed" class="ho-ed"><div class="ho-r"><label class="small">Saluran'+seg('ho-set-kanal',[['web','Website & WA'],['shopee','Shopee'],['tokopedia','Tokopedia'],['tiktok','TikTok Shop']],kk==='web'?'web':HG.kanal)+'</label>'
-    +'<label class="small">Berlaku untuk'+seg('ho-set-ling',[['semua','Semua produk'],['kategori','Kategori: '+(HG.kat==='Semua'||kf==='*'?'(pilih chip)':HG.kat)],['sku','Produk: '+(sk?sk.nama:'(klik baris)')]],HG.ling)+'</label></div>'
-    +'<div class="ho-r"><label class="small">Satuan'+seg('ho-set-tipe',[['%','%'],['Rp','Rp']],HG.tipe)+'</label>'
-    +'<label class="small">Penyesuaian<input class="in ho-in" data-inp="ho-in-nilai" inputmode="decimal" placeholder="mis. 5" value="'+esc(HG.nilai)+'" '+dis+'></label>'
-    +'<label class="small">Sampai (acak)<input class="in ho-in" data-inp="ho-in-sampai" inputmode="decimal" placeholder="opsional mis. 8" value="'+esc(HG.sampai)+'" '+dis+'></label>'
-    +'<label class="small">Pembulatan'+seg('ho-set-bulat',[['0','Tidak'],['100','Rp100'],['500','Rp500'],['1000','Rp1.000']],HG.bulat)+'</label></div>'
-    +'<div class="ho-r"><button class="btn" data-act="ho-pratinjau" '+dis+'>Pratinjau</button>'+(ad?'<button class="btn pri" data-act="ho-simpan">Simpan & terapkan</button><button class="btn" data-act="ho-undo">Batalkan terakhir</button>':'')+'<span id="ho-prev" class="small" style="flex:1;min-width:200px"></span></div>'
-    +'<div class="ho-r small"><span class="muted">Aturan aktif ('+esc(hoKanalNama(kk==='web'?'web':HG.kanal))+'):</span> '+daftar+'</div></div>';
+  const hoSeg=(att,opts,cur,dis)=>'<div class="seg">'+opts.map(o=>'<button type="button" class="'+(String(cur)===String(o[0])?'on':'')+'" data-act="'+att+'" data-v="'+esc(o[0])+'" '+(dis||'')+'>'+esc(o[1])+'</button>').join('')+'</div>';
+  const hoTarget=()=>{const kf=(HOKAT.find(x=>x[0]===HG.kat)||[])[1],sk=(S.sku||[]).find(x=>x.sku===HG.sku);return {kat:(HG.kat==='Semua'||kf==='*')?'':HG.kat,sku:sk?sk.nama:''}};
+  function hoDrawer(){
+    const ad=isAdmin(),dis=ad?'':'disabled',kk=hoKunciKanal(HG.kanal),cfg=hoCfg(kk),T=hoTarget();
+    const ket=a=>(a.lingkup==='semua'?'Semua produk':a.lingkup==='kategori'?esc(a.kunci==='Plant Health'?'Nutrisi & Biostimulan':a.kunci):esc(((S.sku||[]).find(x=>x.sku===a.kunci)||{}).nama||a.kunci))+' <b>'+(a.nilai>0?'+':'')+String(a.nilai).replace('.',',')+(a.sampai!=null&&a.sampai!==''?'…'+(+a.sampai>0?'+':'')+String(a.sampai).replace('.',','):'')+(a.tipe==='Rp'?' Rp':'%')+'</b>';
+    const tags=cfg.aturan.length?cfg.aturan.map((a,i)=>'<span class="ho-tag">'+ket(a)+(ad?'<button type="button" class="ho-x" data-act="ho-hapus" data-i="'+i+'" aria-label="Hapus aturan">×</button>':'')+'</span>').join(''):'<span class="muted small">'+(kk==='web'?'Belum ada aturan: harga Website = harga toko.':'Belum ada aturan sendiri: mengikuti harga Website.')+'</span>';
+    return '<div class="ho-ov" data-act="ho-buka"></div><aside class="ho-dr" role="dialog" aria-label="Atur harga online"><div class="ho-dh"><b>Atur harga online</b><button type="button" class="ho-x2" data-act="ho-buka" aria-label="Tutup">×</button></div><div class="ho-db">'
+    +'<div class="ho-s"><div class="ho-l">1 · Saluran</div>'+hoSeg('ho-set-kanal',[['web','Website & WA'],['shopee','Shopee'],['tokopedia','Tokopedia'],['tiktok','TikTok']],kk==='web'?'web':HG.kanal,dis)+'</div>'
+    +'<div class="ho-s"><div class="ho-l">2 · Produk yang diubah</div>'+hoSeg('ho-set-ling',[['semua','Semua'],['kategori',T.kat?'Kategori':'Kategori'],['sku','Satu produk']],HG.ling,dis)
+    +'<div class="ho-hint">'+(HG.ling==='semua'?'Semua produk di ERP.':HG.ling==='kategori'?(T.kat?'Kategori: <b>'+esc(T.kat)+'</b> (dari filter di atas tabel).':'Pilih kategori di filter atas tabel dulu.'):(T.sku?'Produk: <b>'+esc(T.sku)+'</b>':'Klik satu baris di tabel untuk memilih produk.'))+'</div></div>'
+    +'<div class="ho-s"><div class="ho-l">3 · Ubah harga</div><div class="ho-g">'+hoSeg('ho-set-arah',[['naik','Naik'],['turun','Turun']],HG.arah,dis)+hoSeg('ho-set-tipe',[['%','%'],['Rp','Rp']],HG.tipe,dis)+'</div>'
+    +'<div class="ho-g"><label>Sebesar<input class="in ho-in" data-inp="ho-in-nilai" inputmode="decimal" placeholder="5" value="'+esc(HG.nilai)+'" '+dis+'></label><label>Sampai (acak, opsional)<input class="in ho-in" data-inp="ho-in-sampai" inputmode="decimal" placeholder="8" value="'+esc(HG.sampai)+'" '+dis+'></label></div></div>'
+    +'<div class="ho-s"><div class="ho-l">4 · Pembulatan</div>'+hoSeg('ho-set-bulat',[['0','Tidak'],['100','Rp100'],['500','Rp500'],['1000','Rp1.000']],HG.bulat,dis)+'</div>'
+    +'<div class="ho-pv" id="ho-prev">Isi angka untuk melihat pratinjau.</div>'
+    +'<div class="ho-s"><div class="ho-l">Aturan aktif · '+esc(hoKanalNama(kk==='web'?'web':HG.kanal))+'</div><div class="ho-tags">'+tags+'</div></div></div>'
+    +'<div class="ho-df">'+(ad?'<button class="btn" data-act="ho-undo">Batalkan terakhir</button><button class="btn pri" data-act="ho-simpan">Simpan & terapkan</button>':'<span class="muted small">Hanya admin yang bisa mengubah.</span>')+'</div></aside>';
   }
-  function hoCSS(){return '<style>.ho-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.ho-bar .in{flex:1 1 220px;min-width:0;max-width:340px}.ho-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;scrollbar-width:thin}.ho-chips .chip{flex:none;padding:4px 12px;font-size:12.5px}.ho-sum{font-size:12.5px;margin:2px 0 6px;color:var(--mut)}.ho-wrap{overflow:auto;max-height:calc(100vh - 250px);min-height:260px;border:1px solid var(--line);border-radius:12px;background:#fff}.ho-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}.ho-t th{position:sticky;top:0;z-index:2;background:var(--blue-h);padding:8px 10px;text-align:right;font-size:12px;white-space:nowrap}.ho-t th:first-child{text-align:left;left:0;z-index:3}.ho-t td{padding:6px 10px;border-top:1px solid var(--line);vertical-align:middle}.ho-t tbody tr{cursor:pointer}.ho-t tbody tr:hover td{background:#f4f8ff}.ho-t tr.ho-sel td{background:#e6f0ff}.ho-nm{position:sticky;left:0;background:#fff;z-index:1;min-width:210px;max-width:300px}.ho-nm b{display:block;font-weight:600;line-height:1.25}.ho-nm small,.ho-n small{display:block;font-size:11px;color:var(--mut);line-height:1.2}.ho-n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.ho-up{color:#0a8a4a!important;font-weight:700}.ho-dn{color:#c81e1e!important;font-weight:700}.ho-m{color:#6b7a99!important}.ho-bad{background:#fff1f1}.ho-ed{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px;margin-bottom:8px}.ho-r{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:flex-end;margin:4px 0}.ho-r label{display:flex;flex-direction:column;gap:3px}.ho-in{width:150px}.ho-tag{display:inline-flex;gap:6px;align-items:center;background:#eef2f9;border-radius:99px;padding:2px 10px}.ho-x{border:0;background:transparent;cursor:pointer;font-size:15px;line-height:1;color:#c81e1e}@media(max-width:700px){.ho-wrap{max-height:calc(100vh - 200px)}.ho-nm{min-width:128px;max-width:150px}.ho-t{font-size:12px}.ho-t td{padding:4px 7px}.ho-t th{padding:6px 7px}.ho-nm b{font-size:12px}.ho-nm small{display:none}.ho-n small{font-size:10px}.ho-in{width:120px}.ho-ed{padding:8px}.ho-r{gap:6px 10px}}</style>'}
+  function hoCSS(){return '<style>.ho-pg{display:flex;flex-direction:column;gap:8px}.ho-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ho-bar .in{flex:1 1 200px;min-width:0;height:38px}.ho-bar .btn{height:38px;padding:0 14px;white-space:nowrap}.ho-km{position:relative}.ho-km>.btn{min-width:150px;display:flex;justify-content:space-between;gap:8px;align-items:center}.ho-menu{position:absolute;top:42px;left:0;z-index:60;min-width:220px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(10,27,68,.18);padding:6px;max-height:60vh;overflow:auto}.ho-menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 12px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer}.ho-menu button:hover{background:#eef4ff}.ho-menu button.on{background:#dbe8ff;font-weight:700}.ho-sum{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ho-wrap{overflow:auto;height:calc(100vh - 230px);min-height:240px;border:1px solid var(--line);border-radius:12px;background:#fff}.ho-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}.ho-t th{position:sticky;top:0;z-index:2;background:var(--blue-h);padding:8px 10px;text-align:right;font-size:12px;white-space:nowrap}.ho-t th:first-child{text-align:left;left:0;z-index:3}.ho-t td{padding:5px 10px;border-top:1px solid var(--line);vertical-align:middle}.ho-t tbody tr{cursor:pointer}.ho-t tbody tr:hover td{background:#f4f8ff}.ho-t tr.ho-sel td{background:#e6f0ff}.ho-nm{position:sticky;left:0;background:#fff;z-index:1;min-width:210px;max-width:300px}.ho-nm b{display:block;font-weight:600;line-height:1.25}.ho-nm small,.ho-n small{display:block;font-size:11px;color:var(--mut);line-height:1.2}.ho-n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.ho-up{color:#0a8a4a!important;font-weight:700}.ho-dn{color:#c81e1e!important;font-weight:700}.ho-m{color:#6b7a99!important}.ho-bad{background:#fff1f1}.ho-ov{position:fixed;inset:0;background:rgba(10,27,68,.35);z-index:900}.ho-dr{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);background:#fff;z-index:901;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(10,27,68,.25)}.ho-dh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);font-size:16px}.ho-x2{border:0;background:#eef2f9;border-radius:50%;width:32px;height:32px;font-size:20px;line-height:1;cursor:pointer}.ho-db{flex:1;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:14px}.ho-l{font-size:12px;font-weight:700;color:#44546f;margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}.ho-hint{font-size:12px;color:var(--mut);margin-top:6px}.ho-g{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}.ho-g label{display:flex;flex-direction:column;gap:4px;font-size:12px;flex:1 1 120px}.ho-in{height:40px;font-size:15px}.ho-pv{background:#f4f8ff;border:1px solid #d6e4ff;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5}.ho-tags{display:flex;flex-wrap:wrap;gap:6px}.ho-tag{display:inline-flex;gap:6px;align-items:center;background:#eef2f9;border-radius:99px;padding:3px 10px;font-size:12px}.ho-x{border:0;background:transparent;cursor:pointer;font-size:15px;line-height:1;color:#c81e1e}.ho-df{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line);background:#fff}.ho-df .pri{flex:1}.ho-seg2 .seg button{padding:6px 10px}@media(max-width:700px){.ho-wrap{height:calc(100vh - 205px)}.ho-nm{min-width:128px;max-width:150px}.ho-t{font-size:12px}.ho-t td{padding:4px 7px}.ho-t th{padding:6px 7px}.ho-nm b{font-size:12px}.ho-nm small{display:none}.ho-n small{font-size:10px}.ho-sum{white-space:normal}}</style>'}
+  function hoFit(){const w=document.querySelector('.ho-wrap');if(!w)return;const t=w.getBoundingClientRect().top,h=Math.max(240,window.innerHeight-t-(window.innerWidth<=700?64:14));w.style.height=h+'px'}
+  window.addEventListener('resize',()=>setTimeout(hoFit,50));
   PAGES.hargaonline=()=>{
-    const L=hoDaftar();
-    return {title:'Harga Jual Online',sub:'Bandingkan harga Offline, Website, WhatsApp, Shopee, Tokopedia, TikTok Shop; atur penyesuaian per saluran',right:'',
-    html:hoCSS()+'<div class="ho-bar"><input class="in" id="ho-q" data-inp="ho-cari" placeholder="Cari nama produk, SKU, kemasan…" value="'+esc(HG.q)+'" aria-label="Cari produk"><div class="seg"><button type="button" class="'+(HG.margin?'on':'')+'" data-act="ho-margin">Margin</button></div><button class="btn" data-act="ho-buka">'+(HG.buka?'Tutup pengaturan':'Atur harga')+'</button><button class="btn" data-act="ho-csv">Unduh CSV</button></div>'
-    +'<div class="ho-chips">'+HOKAT.map(x=>'<button type="button" class="chip'+(HG.kat===x[0]?' on':'')+'" data-act="ho-kat" data-v="'+esc(x[0])+'">'+esc(x[0])+'</button>').join('')+'</div>'
-    +(HG.buka?hoEditor():'')+'<div class="ho-sum" id="ho-sum">'+hoRingkas(L)+'</div>'
-    +'<div class="ho-wrap"><table class="ho-t"><thead><tr><th>Produk</th><th>Offline</th><th>Website</th><th>WhatsApp</th><th>Shopee</th><th>Tokopedia</th><th>TikTok</th></tr></thead><tbody id="ho-tb">'+hoBaris(L)+'</tbody></table></div><p class="small muted" style="margin:6px 0 0">Offline = harga kasir (tidak berubah). WhatsApp selalu sama dengan Website. Shopee, Tokopedia, dan TikTok mengikuti Website kecuali diberi aturan sendiri; harganya bisa diunduh (CSV) untuk diisi di pusat penjual. Klik baris untuk memilih produk.</p>'};
+    const L=hoDaftar(),kl=HG.kat==='Semua'?'Semua kategori':HG.kat;
+    setTimeout(hoFit,0);setTimeout(hoFit,250);
+    return {title:'Harga Jual Online',sub:'',right:'',
+    html:hoCSS()+'<div class="ho-pg"><div class="ho-bar"><input class="in" id="ho-q" data-inp="ho-cari" placeholder="Cari nama produk, SKU, kemasan…" value="'+esc(HG.q)+'" aria-label="Cari produk"><div class="ho-km"><button type="button" class="btn" data-act="ho-katmenu"><span>'+esc(kl)+'</span><span>▾</span></button>'+(HG.katOpen?'<div class="ho-menu">'+HOKAT.map(x=>'<button type="button" class="'+(HG.kat===x[0]?'on':'')+'" data-act="ho-kat" data-v="'+esc(x[0])+'">'+esc(x[0]==='Semua'?'Semua kategori':x[0])+'</button>').join('')+'</div>':'')+'</div><button type="button" class="btn'+(HG.margin?' pri':'')+'" data-act="ho-margin">Margin</button><button class="btn pri" data-act="ho-buka">Atur harga</button><button class="btn" data-act="ho-csv" title="Unduh daftar harga (CSV)">CSV</button></div>'
+    +'<div class="ho-sum" id="ho-sum">'+hoRingkas(L)+'</div>'
+    +'<div class="ho-wrap"><table class="ho-t"><thead><tr><th>Produk</th><th>Offline</th><th>Website</th><th>WhatsApp</th><th>Shopee</th><th>Tokopedia</th><th>TikTok</th></tr></thead><tbody id="ho-tb">'+hoBaris(L)+'</tbody></table></div></div>'+(HG.buka?hoDrawer():'')};
   };
   function hoBaca(){
-    const nilai=parseFloat(String(HG.nilai).replace(',','.')),sr=String(HG.sampai).trim(),sampai=sr===''?null:parseFloat(sr.replace(',','.'));
-    if(!isFinite(nilai))return {err:'Isi angka penyesuaian (minus = turun)'};
-    if(sr!==''&&!isFinite(sampai))return {err:'Kolom "sampai" harus angka'};
+    const sg=HG.arah==='turun'?-1:1,nilai0=parseFloat(String(HG.nilai).replace(',','.')),sr=String(HG.sampai).trim(),sampai0=sr===''?null:parseFloat(sr.replace(',','.')),nilai=Math.abs(nilai0)*sg,sampai=sampai0==null?null:Math.abs(sampai0)*sg;if(!isFinite(nilai0))return {err:'Isi angka besar perubahan'};if(sr!==''&&!isFinite(sampai0))return {err:'Kolom "sampai" harus angka'};
     const a={lingkup:HG.ling,tipe:HG.tipe,nilai,sampai,seed:String(Date.now()%100000)};
     if(HG.ling==='kategori'){const f=(HOKAT.find(x=>x[0]===HG.kat)||[])[1];if(!f||f==='*')return {err:'Pilih satu kategori lewat chip di atas tabel'};a.kunci=f}
     if(HG.ling==='sku'){if(!HG.sku)return {err:'Klik satu baris produk di tabel dulu'};a.kunci=HG.sku}
@@ -29955,7 +29957,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
     const L=(S.sku||[]).filter(s=>+s.harga>0&&(r.aturan.lingkup==='semua'||(r.aturan.lingkup==='kategori'&&s.kategori===r.aturan.kunci)||(r.aturan.lingkup==='sku'&&s.sku===r.aturan.kunci)));
     if(!L.length)return 'Tidak ada produk yang terkena.';
     const R=L.map(s=>(hoHitung(s,t,r.kanal)-s.harga)/s.harga*100),f=n=>(Math.round(n*10)/10).toString().replace('.',',');
-    return '<b>'+num(L.length)+' produk</b> · rata-rata '+f(R.reduce((a,b)=>a+b,0)/R.length)+'% (terkecil '+f(Math.min(...R))+'%, terbesar '+f(Math.max(...R))+'%). Tidak turun di bawah batas margin.';
+    const ex=L.slice(0,3).map(s=>esc(s.nama)+': '+num(s.harga)+' → <b>'+num(hoHitung(s,t,r.kanal))+'</b>').join('<br>');return '<b>'+num(L.length)+' produk</b> · rata-rata '+f(R.reduce((a,b)=>a+b,0)/R.length)+'% (terkecil '+f(Math.min(...R))+'%, terbesar '+f(Math.max(...R))+'%). Tidak turun di bawah batas margin.<br>'+ex;
   }
   function hoSimpanCfg(k,aturan,bulat,ket){
     k=hoKunciKanal(k);const c=hoCfg(k),riw=[{t:new Date().toISOString(),ket,sebelum:{aturan:c.aturan.slice(),bulat:c.bulat}}].concat(c.riwayat).slice(0,30),n={aturan,bulat,riwayat:riw};
@@ -29966,22 +29968,24 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   }
   const hoUlang=()=>{const q=document.getElementById('ho-q'),pos=q?q.selectionStart:0;refresh();const n=document.getElementById('ho-q');if(n&&HG.q){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}};
   ACT['ho-cari']=t=>{HG.q=t.value;hoSegar()};
-  ACT['ho-kat']=t=>{HG.kat=t.dataset.v;hoUlang()};
+  ACT['ho-kat']=t=>{HG.kat=t.dataset.v;HG.katOpen=false;hoUlang()};
+  ACT['ho-katmenu']=()=>{HG.katOpen=!HG.katOpen;hoUlang()};
+  ACT['ho-set-arah']=t=>{HG.arah=t.dataset.v;hoUlang();hoPv()};
   ACT['ho-margin']=()=>{HG.margin=!HG.margin;hoUlang()};
-  ACT['ho-buka']=()=>{HG.buka=!HG.buka;hoUlang()};
+  ACT['ho-buka']=()=>{HG.buka=!HG.buka;HG.katOpen=false;hoUlang();if(HG.buka)hoPv()};
   ACT['ho-pilih']=t=>{HG.sku=HG.sku===t.dataset.sku?'':t.dataset.sku;if(HG.sku&&HG.buka)HG.ling='sku';hoUlang()};
-  ACT['ho-set-kanal']=t=>{HG.kanal=t.dataset.v;hoUlang()};
-  ACT['ho-set-ling']=t=>{HG.ling=t.dataset.v;hoUlang()};
-  ACT['ho-set-tipe']=t=>{HG.tipe=t.dataset.v;hoUlang()};
-  ACT['ho-set-bulat']=t=>{HG.bulat=t.dataset.v;hoUlang()};
-  ACT['ho-in-nilai']=t=>{HG.nilai=t.value};
-  ACT['ho-in-sampai']=t=>{HG.sampai=t.value};
-  ACT['ho-pratinjau']=()=>{const r=hoBaca();if(r.err)return toast(r.err,true);const e=document.getElementById('ho-prev');if(e)e.innerHTML=hoPratinjauHTML(r)};
+  ACT['ho-set-kanal']=t=>{HG.kanal=t.dataset.v;hoUlang();hoPv()};
+  ACT['ho-set-ling']=t=>{HG.ling=t.dataset.v;hoUlang();hoPv()};
+  ACT['ho-set-tipe']=t=>{HG.tipe=t.dataset.v;hoUlang();hoPv()};
+  ACT['ho-set-bulat']=t=>{HG.bulat=t.dataset.v;hoUlang();hoPv()};
+  ACT['ho-in-nilai']=t=>{HG.nilai=t.value;hoPv()};
+  ACT['ho-in-sampai']=t=>{HG.sampai=t.value;hoPv()};
+  function hoPv(){const e=document.getElementById('ho-prev');if(!e)return;if(String(HG.nilai).trim()===''){e.innerHTML='Isi besar perubahan untuk melihat pratinjau.';return}const r=hoBaca();e.innerHTML=r.err?esc(r.err):hoPratinjauHTML(r)}
   ACT['ho-simpan']=()=>{
     if(!isAdmin())return toast('Hanya admin yang bisa mengubah harga online',true);
     const r=hoBaca();if(r.err)return toast(r.err,true);
     const c=hoCfg(r.kanal);
-    if(hoSimpanCfg(r.kanal,c.aturan.filter(a=>!hoSama(a,r.aturan)).concat([r.aturan]),r.bulat,'Simpan aturan'))toast('Harga '+hoKanalNama(r.kanal)+' diperbarui'+(r.kanal==='web'?' dan dikirim ke website':''));
+    if(hoSimpanCfg(r.kanal,c.aturan.filter(a=>!hoSama(a,r.aturan)).concat([r.aturan]),r.bulat,'Simpan aturan')){toast('Harga '+hoKanalNama(r.kanal)+' diperbarui'+(r.kanal==='web'?' dan dikirim ke website':''));HG.buka=false}
     refresh();
   };
   ACT['ho-hapus']=t=>{if(!isAdmin())return;const k=hoKunciKanal(HG.kanal),c=hoCfg(k),i=+t.dataset.i;if(!(i>=0&&i<c.aturan.length))return;const A=c.aturan.slice();A.splice(i,1);if(hoSimpanCfg(k,A,c.bulat,'Hapus aturan'))toast('Aturan dihapus');refresh()};
