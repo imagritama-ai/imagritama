@@ -29644,7 +29644,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   function prosesMasuk(baru,label){
 
-    const pakai={},jual=[],draf=[],tgs=[],KAN=label==='whatsapp'?'WhatsApp':'Website',ref=label==='whatsapp'?'WA ':'WEB ';
+    const pakai={},jual=[],draf=[],tgs=[],KAN=label==='whatsapp'?'WhatsApp':label==='shopee'?'Shopee':'Website',ref=label==='whatsapp'?'WA ':label==='shopee'?'SHP ':'WEB ';
 
     for(const b of baru){
 
@@ -29658,7 +29658,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
         const doc={no:noFor('Jual',tgl),jenis:'Jual',tgl,mitra:b.mitra||'CUS-0001',items:b.cart.map(c=>({sku:c.sku,qty:c.qty,harga:c.harga})),diskon:{tipe:b.dTipe,nilai:+b.dNilai||0},metode:b.metode,jt:null,
 
-          bayar:[{tgl,ket:'Pembayaran online '+KAN.toLowerCase()+' '+b.web.no,nilai:tot,metode:b.metode,ref:ref+b.web.no,verif:true}],kasir:KAN+' (otomatis)',webId:b.web.id,web:Object.assign({},b.web,{tahap:'Siap kirim'})};
+          bayar:[{tgl,ket:(label==='shopee'?'Saldo penjual Shopee (cair setelah pesanan selesai) ':'Pembayaran online '+KAN.toLowerCase()+' ')+b.web.no,nilai:tot,metode:b.metode,ref:ref+b.web.no,verif:true}],kasir:KAN+' (otomatis)',webId:b.web.id,web:Object.assign({},b.web,{tahap:'Siap kirim'})};
 
         S.docs.push(doc);jual.push(doc);
 
@@ -30020,9 +30020,9 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   /* draft dari website diberi tanda di daftar draft kasir */
 
-  if(ACT['pos-drafts']){const _pd=ACT['pos-drafts'];ACT['pos-drafts']=function(){_pd.apply(this,arguments);(S.drafts||[]).forEach(d=>{if(!d||!d.web)return;const b=document.querySelector('[data-act="pos-dload"][data-id="'+d.id+'"]');const tr=b&&b.closest('tr');if(!tr)return;const ths=[...(tr.closest('table')||document).querySelectorAll('thead th')];let ci=ths.findIndex(th=>/pemesan|pelanggan/i.test(th.textContent));if(ci<0)ci=0;if(tr.children[ci])tr.children[ci].innerHTML='<b>'+(d.web.kanal==='WhatsApp'?'WhatsApp':'Web')+' #'+esc(d.web.no)+'</b> · '+esc(d.web.nama)+'<div class="small muted">'+esc([d.web.telp,d.web.metode,d.web.ongkir?'ongkir '+rp(d.web.ongkir):'',d.web.luar&&d.web.luar.length?'di luar IMAGRITAMA: '+d.web.luar.join(', '):'',d.web.hadiah&&d.web.hadiah.length?'🎁 '+d.web.hadiah.join(', '):''].filter(Boolean).join(' · '))+'</div>'})}}
+  if(ACT['pos-drafts']){const _pd=ACT['pos-drafts'];ACT['pos-drafts']=function(){_pd.apply(this,arguments);(S.drafts||[]).forEach(d=>{if(!d||!d.web)return;const b=document.querySelector('[data-act="pos-dload"][data-id="'+d.id+'"]');const tr=b&&b.closest('tr');if(!tr)return;const ths=[...(tr.closest('table')||document).querySelectorAll('thead th')];let ci=ths.findIndex(th=>/pemesan|pelanggan/i.test(th.textContent));if(ci<0)ci=0;if(tr.children[ci])tr.children[ci].innerHTML='<b>'+(d.web.kanal==='WhatsApp'||d.web.kanal==='Shopee'?d.web.kanal:'Web')+' #'+esc(d.web.no)+'</b> · '+esc(d.web.nama)+'<div class="small muted">'+esc([d.web.telp,d.web.metode,d.web.ongkir?'ongkir '+rp(d.web.ongkir):'',d.web.luar&&d.web.luar.length?'di luar IMAGRITAMA: '+d.web.luar.join(', '):'',d.web.hadiah&&d.web.hadiah.length?'🎁 '+d.web.hadiah.join(', '):''].filter(Boolean).join(' · '))+'</div>'})}}
 
-  if(ACT['pos-dload']){const _pl=ACT['pos-dload'];ACT['pos-dload']=function(t){const d=(S.drafts||[]).find(x=>x.id===t.dataset.id);_pl.apply(this,arguments);if(d&&d.web){try{P().ref='Pesanan web #'+d.web.no;rCart()}catch(e){}}}}
+  if(ACT['pos-dload']){const _pl=ACT['pos-dload'];ACT['pos-dload']=function(t){const d=(S.drafts||[]).find(x=>x.id===t.dataset.id);_pl.apply(this,arguments);if(d&&d.web){try{P().ref=(d.web.kanal==='Shopee'?'Pesanan Shopee #':'Pesanan web #')+d.web.no;rCart()}catch(e){}}}}
 
 
 
@@ -30035,6 +30035,161 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   if(typeof olStart==='function'){const _os=olStart;olStart=async function(){await _os.apply(this,arguments);setTimeout(()=>{webKirim(false);webPesanan(false)},5000)}}
 
   setInterval(()=>{webPesanan(false);waPesanan(false)},45000);setTimeout(()=>waPesanan(false),15000);
+
+
+  /* ===== JEMBATAN EXCEL SHOPEE (sementara, sampai API Shopee Open Platform terbuka: syarat 30 pesanan/30 hari) =====
+     1) Impor Pesanan: file ekspor "Pesanan Saya" Seller Centre (.xlsx/.csv) -> pratinjau -> prosesMasuk(...,'shopee') (aturan stok sama dgn website/WA)
+     2) File Stok & Harga: template "Perbarui Massal" dari Seller Centre diisi stok (dgn stok penyangga) & harga saluran Shopee */
+  const SHP={mode:'',nama:'',psn:[],tpl:null};
+  const shpGet=()=>{const c=(S.settings&&S.settings.shopee)||{};return {map:c.map||{},penyangga:c.penyangga==null?5:Math.max(0,Math.floor(+c.penyangga||0)),harga:c.harga!==false,sudah:Array.isArray(c.sudah)?c.sudah:[],akhir:c.akhir||null}};
+  const shpSet=f=>{S.settings=S.settings||{};const c=S.settings.shopee=S.settings.shopee||{};f(c);return c};
+  let xlsxP=null;
+  const xlsxLoad=()=>window.XLSX?Promise.resolve(window.XLSX):(xlsxP=xlsxP||new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=()=>window.XLSX?ok(window.XLSX):(xlsxP=null,no(new Error('Pustaka Excel gagal dimuat')));s.onerror=()=>{xlsxP=null;s.remove();no(new Error('Pustaka Excel gagal dimuat, periksa koneksi internet'))};document.head.appendChild(s)}));
+  const shpN=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const shpAngka=v=>{if(typeof v==='number')return v;let t=String(v??'').replace(/[^0-9,.\-]/g,'');if(!t)return 0;if(/^-?\d+\.\d{1,2}$/.test(t))return +t;if(/^-?\d+,\d{1,2}$/.test(t))return +t.replace(',','.');t=t.replace(/[.,](?=\d{3}(\D|$))/g,'');return +t.replace(',','.')||0};
+  const shpTgl=v=>{if(typeof v==='number'&&v>20000)return fmtISO(new Date(Math.round((v-25569)*864e5)));const m=String(v||'').match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];const n=String(v||'').match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);return n?n[3]+'-'+p2(+n[2])+'-'+p2(+n[1]):todayISO()};
+  const SHP_KOL={
+    no:['no pesanan','nomor pesanan','order id','order sn','order no'],
+    status:['status pesanan','order status'],
+    sku:['nomor referensi sku','sku reference no','referensi sku','sku variasi','variation sku','sku'],
+    skuInduk:['sku induk','parent sku'],
+    nama:['nama produk','product name'],
+    variasi:['nama variasi','variation name'],
+    qty:['jumlah','quantity','qty'],
+    harga:['harga setelah diskon','deal price','harga awal','original price'],
+    total:['total pembayaran','grand total','total payment'],
+    pembeli:['username pembeli','username buyer','buyer username'],
+    penerima:['nama penerima','receiver name','recipient name'],
+    telp:['no telepon','nomor telepon','phone number'],
+    alamat:['alamat pengiriman','delivery address','shipping address'],
+    kota:['kota kabupaten','city'],
+    prov:['provinsi','province'],
+    waktu:['waktu pesanan dibuat','order creation date','order created time'],
+    kirim:['opsi pengiriman','shipping option'],
+    resi:['no resi','tracking number'],
+    catatan:['catatan dari pembeli','buyer note','remark from buyer'],
+    metode:['metode pembayaran','payment method']
+  };
+  const SHP_PAS=new Set(['qty','sku','total','status']); /* kolom yang harus sama persis (hindari 'Jumlah Produk di Pesan' dsb.) */
+  function shpKolom(hdr,spec){const H=hdr.map(shpN),k={};Object.keys(spec).forEach(key=>{let i=-1;for(const c of spec[key]){i=H.indexOf(c);if(i>=0)break}if(i<0&&!SHP_PAS.has(key)){for(const c of spec[key]){i=H.findIndex(h=>h&&h.startsWith(c));if(i>=0)break}}if(i>=0)k[key]=i});return k}
+  function shpBarisJudul(rows,uji){for(let r=0;r<Math.min(rows.length,20);r++){const H=(rows[r]||[]).map(shpN);if(uji(H))return r}return -1}
+  const shpMapKey=(sku,nama,variasi)=>sku?'s:'+String(sku).trim().toUpperCase():'n:'+shpN(String(nama||'')+' '+String(variasi||''));
+  function shpCocok(sku,skuInduk,nama,variasi,harga){
+    const map=shpGet().map;
+    for(const k0 of [sku,skuInduk]){const k=String(k0??'').trim();if(!k)continue;const s=skuKatalog(k,harga)||skuKatalog(k.toUpperCase(),harga);if(s)return s}
+    const m=map[shpMapKey(sku||skuInduk,nama,variasi)]||map[shpMapKey('',nama,variasi)];return m?skuOf(m)||null:null;
+  }
+  async function shpBacaFile(f){const X=await xlsxLoad();const buf=await f.arrayBuffer();const wb=/\.csv$/i.test(f.name)?X.read(new TextDecoder('utf-8').decode(buf),{type:'string',raw:false}):X.read(buf,{type:'array'});return {X,wb}}
+  function shpPilih(cb){const i=document.createElement('input');i.type='file';i.accept='.xlsx,.xls,.csv';i.style.display='none';document.body.appendChild(i);i.addEventListener('change',()=>{const f=i.files&&i.files[0];i.remove();if(f)cb(f)});i.click()}
+  const shpSkuOpsi=sel=>'<option value="">— pilih produk ERP —</option>'+(S.sku||[]).filter(s=>s&&s.sku).slice().sort((a,b)=>String(a.nama).localeCompare(String(b.nama))).map(s=>`<option value="${esc(s.sku)}"${s.sku===sel?' selected':''}>${esc(s.nama)} · ${esc(s.sku)}</option>`).join('');
+  const shpStat=s=>{s=shpN(s);if(/batal|cancel|pengembalian|return|refund|gagal/.test(s))return 'batal';if(/belum bayar|unpaid|to pay|menunggu pembayaran/.test(s))return 'belum';return 'bayar'};
+  const shpPernah=no=>{const id='SHP-'+no;return shpGet().sudah.includes(String(no))||(S.drafts||[]).some(d=>d&&d.id===id)||(S.docs||[]).some(d=>d&&d.webId===id)};
+  const shpTersedia=k=>{let r=0;(S.drafts||[]).forEach(d=>{if(d&&d.web)(d.cart||[]).forEach(c=>{if(c.sku===k)r+=+c.qty||0})});return Math.max(0,Math.floor(((typeof D!=='undefined'&&D&&D.inv&&D.inv[k]?D.inv[k].qty:0)-r)+1e-6))};
+  const shpStokKirim=s=>{const t=shpTersedia(s.sku);return s.web===false?t:Math.max(t,shpGet().penyangga)};
+
+  /* ---- 1. Impor pesanan ---- */
+  ACT['shp-impor']=()=>{if(!bolehPsn())return toast('Hanya admin atau kasir yang bisa mengimpor pesanan',true);if(sim())return toast('Tidak tersedia di mode simulasi',true);
+    shpPilih(async f=>{try{toast('Membaca '+f.name+'…');const {X,wb}=await shpBacaFile(f);shpPesananDariWb(X,wb,f.name)}catch(e){toast('Gagal membaca file: '+e.message,true)}})};
+  function shpPesananDariWb(X,wb,nama){
+    let rows=null,hi=-1;
+    for(const sn of wb.SheetNames){const r=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true});const i=shpBarisJudul(r,H=>SHP_KOL.no.some(c=>H.includes(c))&&(H.some(h=>h.startsWith('nama produk')||h.startsWith('product name'))));if(i>=0){rows=r;hi=i;break}}
+    if(!rows)return openModal('Impor pesanan Shopee',`<div class="note" style="border-color:var(--amber)">Kolom <b>No. Pesanan</b> dan <b>Nama Produk</b> tidak ditemukan di file <b>${esc(nama)}</b>.</div><div class="small muted" style="margin-top:8px">Gunakan file dari Seller Centre › <b>Pesanan Saya</b> › <b>Ekspor</b> (format Excel), tanpa diubah.</div>`,'<button class="btn pri" data-act="close">Tutup</button>','sm');
+    const K=shpKolom(rows[hi],SHP_KOL),g=(r,k)=>K[k]!=null?r[K[k]]:'',psn=[],idx={};
+    for(let i=hi+1;i<rows.length;i++){const r=rows[i]||[];const no=String(g(r,'no')??'').trim();if(!no||!/[0-9A-Z]{6,}/i.test(no))continue;
+      let o=idx[no];if(!o){o=idx[no]={no,items:[]};psn.push(o)}
+      ['status','pembeli','penerima','telp','alamat','kota','prov','kirim','resi','catatan','metode'].forEach(k=>{const v=String(g(r,k)??'').trim();if(v&&!o[k])o[k]=v});
+      if(!o.tgl&&g(r,'waktu')!=='')o.tgl=shpTgl(g(r,'waktu'));const tot=shpAngka(g(r,'total'));if(tot>0&&!o.total)o.total=tot;
+      const it={sku:String(g(r,'sku')??'').trim(),skuInduk:String(g(r,'skuInduk')??'').trim(),nama:String(g(r,'nama')??'').trim(),variasi:String(g(r,'variasi')??'').trim(),qty:Math.max(0,Math.round(shpAngka(g(r,'qty'))||0)),harga:Math.round(shpAngka(g(r,'harga')))};
+      if(it.nama||it.sku){if(!it.qty)it.qty=1;o.items.push(it)}}
+    psn.forEach(o=>{o.stat=shpStat(o.status);o.pernah=shpPernah(o.no);o.tgl=o.tgl||todayISO()});
+    SHP.mode='psn';SHP.nama=nama;SHP.psn=psn;shpPratinjauPesanan();
+  }
+  function shpPratinjauPesanan(){
+    const P=SHP.psn,baru=P.filter(o=>!o.pernah&&o.stat==='bayar'),blm=P.filter(o=>!o.pernah&&o.stat==='belum'),btl=P.filter(o=>!o.pernah&&o.stat==='batal'),lama=P.filter(o=>o.pernah);
+    let tak=0;baru.forEach(o=>o.items.forEach(it=>{it.erp=shpCocok(it.sku,it.skuInduk,it.nama,it.variasi,it.harga);if(!it.erp)tak++}));
+    const kotak=(c,l,v)=>`<div style="flex:1;min-width:120px;border:1px solid #dfe5ef;border-left:4px solid ${c};border-radius:10px;padding:8px 10px"><div class="small muted">${l}</div><b style="font-size:20px">${v}</b></div>`;
+    const tabel=baru.length?`<div class="scroll" style="max-height:46vh"><table class="tbl"><thead><tr><th>No. Pesanan</th><th>Pembeli</th><th>Produk Shopee</th><th class="r">Qty</th><th class="r">Harga</th><th>Produk ERP</th></tr></thead><tbody>${baru.map(o=>o.items.map((it,j)=>`<tr>${j?'<td></td><td></td>':`<td><b>${esc(o.no)}</b><div class="small muted">${esc(o.status||'')} · ${fmtTgl(o.tgl)}</div></td><td>${esc(o.penerima||o.pembeli||'-')}<div class="small muted">${esc(o.kota||'')}</div></td>`}<td>${esc(it.nama)}${it.variasi?'<div class="small muted">'+esc(it.variasi)+'</div>':''}${it.sku||it.skuInduk?'<div class="small muted">SKU '+esc(it.sku||it.skuInduk)+'</div>':''}</td><td class="r">${num(it.qty)}</td><td class="r">${rp(it.harga)}</td><td style="min-width:220px">${it.erp?'<span style="color:var(--green,#16a34a)">✓</span> '+esc(it.erp.nama)+'<div class="small muted">'+esc(it.erp.sku)+(it.sku?'':' · ingat otomatis')+'</div>':`<select class="in" style="border-color:var(--amber,#f59e0b)" data-chg="shp-map" data-k="${esc(shpMapKey(it.sku||it.skuInduk,it.nama,it.variasi))}">${shpSkuOpsi('')}</select>`}</td></tr>`).join('')).join('')}</tbody></table></div>`:'<div class="note">Tidak ada pesanan baru yang sudah dibayar di file ini.</div>';
+    openModal('Impor pesanan Shopee · '+SHP.nama,`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${kotak('#2563eb','Pesanan baru (sudah dibayar)',num(baru.length))}${kotak(tak?'#f59e0b':'#16a34a','Produk belum dikenali',num(tak))}${kotak('#94a3b8','Sudah pernah diimpor',num(lama.length))}${kotak('#94a3b8','Belum bayar / batal (dilewati)',num(blm.length+btl.length))}</div>
+${tak?'<div class="note" style="border-color:var(--amber);margin-bottom:8px">Pilih produk ERP untuk baris berwarna kuning. Pilihan disimpan, jadi impor berikutnya otomatis dikenali. Supaya langsung cocok, isi <b>SKU</b> produk di Shopee dengan kode SKU ERP (mis. SKU-0127).</div>':''}
+${tabel}
+<div class="small muted" style="margin-top:8px">Aturan sama dengan pesanan website/WhatsApp: stok ERP cukup → otomatis tercatat penjualan <b>Siap kirim</b> (pembayaran dicatat sebagai saldo Shopee); stok kurang → <b>Perlu sumber stok</b> + tugas cari pemasok. Pesanan "Belum Bayar" diimpor nanti setelah dibayar.</div>`,
+      `<button class="btn" data-act="close">Batal</button>${baru.length?`<button class="btn pri" data-act="shp-proses"${tak?' disabled title="Pilih dulu produk ERP yang belum dikenali"':''}>Proses ${num(baru.length)} pesanan</button>`:''}`,'lg');
+  }
+  ACT['shp-map']=t=>{const k=t.dataset.k,v=t.value;if(!k)return;shpSet(c=>{c.map=c.map||{};if(v)c.map[k]=v;else delete c.map[k]});if(SHP.mode==='psn')shpPratinjauPesanan();else if(SHP.mode==='stok')shpPratinjauStok()};
+  ACT['shp-proses']=()=>{
+    if(!bolehPsn())return toast('Hanya admin atau kasir',true);
+    const P=SHP.psn.filter(o=>!o.pernah&&o.stat==='bayar'&&!shpPernah(o.no));if(!P.length)return toast('Tidak ada pesanan baru',true);
+    const baru=[];
+    for(const o of P){const cart=[],luar=[];
+      o.items.forEach(it=>{const s=shpCocok(it.sku,it.skuInduk,it.nama,it.variasi,it.harga);if(s&&it.qty>0){const ada=cart.find(c=>c.sku===s.sku&&c.harga===(it.harga||Math.round(+s.harga||0)));if(ada)ada.qty+=it.qty;else cart.push({sku:s.sku,qty:it.qty,harga:it.harga||Math.round(+s.harga||0)})}else luar.push(it.nama+(it.variasi?' ('+it.variasi+')':'')+' x'+it.qty)});
+      const t62=String(o.telp||'').replace(/[^0-9]/g,'').replace(/^0/,'62'),m=t62.length>8&&!/\*/.test(o.telp||'')?(S.mitra||[]).find(x=>x&&x.jenis==='Pelanggan'&&x.telp&&String(x.telp).replace(/[^0-9]/g,'').replace(/^0/,'62')===t62):null;
+      const id='SHP-'+o.no;
+      baru.push({id,tgl:o.tgl,cart,dTipe:'Rp',dNilai:0,metode:'Transfer',mitra:m?m.id:'CUS-0001',
+        web:{id,no:o.no,nama:o.penerima||o.pembeli||'Pembeli Shopee',telp:o.telp||'',alamat:[o.alamat,o.kota,o.prov].filter(Boolean).filter((v,i,a)=>!a.slice(0,i).some(x=>x.includes(v))).join(', '),metode:'Shopee'+(o.metode?' · '+o.metode:''),ongkir:0,total:Math.round(+o.total||0),status:'paid',
+          catatan:[o.catatan,o.kirim?'Kirim: '+o.kirim:'',o.resi?'Resi '+o.resi:'',o.pembeli?'Pembeli @'+o.pembeli:''].filter(Boolean).join(' · '),luar,hadiah:[],hadiahRaw:[],paket:[],shopee:{status:o.status||'',pembeli:o.pembeli||'',kirim:o.kirim||'',resi:o.resi||''}}});
+    }
+    const lamaSudah=shpGet().sudah.slice(),lamaAkhir=shpGet().akhir;
+    shpSet(c=>{c.sudah=lamaSudah.concat(P.map(o=>String(o.no))).slice(-3000);c.akhir={waktu:new Date().toISOString(),file:SHP.nama,n:P.length}});
+    try{prosesMasuk(baru,'shopee')}catch(e){shpSet(c=>{c.sudah=lamaSudah;c.akhir=lamaAkhir});return toast('Gagal memproses: '+e.message,true)}
+    AUD('Shopee','Impor '+P.length+' pesanan dari '+SHP.nama,'');try{commit()}catch(e){}
+    SHP.psn=[];closeModal();try{refresh()}catch(e){}
+  };
+
+  /* ---- 2. File stok & harga (isi template Perbarui Massal) ---- */
+  const SHP_TPL={kode:['kode produk','product id','id produk'],nama:['nama produk','product name'],kodeVar:['kode variasi','variation id','id variasi'],variasi:['nama variasi','variation name'],skuInduk:['sku induk','parent sku'],sku:['sku','nomor referensi sku','sku variasi','variation sku','sku reference no'],harga:['harga','price','harga satuan'],stok:['stok','stock']};
+  ACT['shp-stok']=()=>{if(!bolehKirim())return toast('Peran Anda tidak bisa membuat file stok',true);
+    shpPilih(async f=>{try{toast('Membaca '+f.name+'…');const {X,wb}=await shpBacaFile(f);shpTemplate(X,wb,f.name)}catch(e){toast('Gagal membaca file: '+e.message,true)}})};
+  function shpTemplate(X,wb,nama){
+    let sn=null,rows=null,hi=-1;
+    for(const n of wb.SheetNames){const r=X.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true});const i=shpBarisJudul(r,H=>H.some(h=>h==='stok'||h==='stock'||h.startsWith('stok '))&&H.some(h=>h==='sku'||h==='sku induk'||h==='parent sku'||h.startsWith('nama produk')||h.startsWith('product name')));if(i>=0){sn=n;rows=r;hi=i;break}}
+    if(!rows)return openModal('File stok & harga Shopee',`<div class="note" style="border-color:var(--amber)">Kolom <b>Stok</b> dan <b>SKU/Nama Produk</b> tidak ditemukan di <b>${esc(nama)}</b>.</div><div class="small muted" style="margin-top:8px">Unduh template dari Seller Centre › <b>Produk Saya</b> › <b>Perbarui Massal</b> (Ubah Info Penjualan: harga & stok), lalu pilih file itu di sini tanpa diubah.</div>`,'<button class="btn pri" data-act="close">Tutup</button>','sm');
+    const K=shpKolom(rows[hi],SHP_TPL);
+    SHP.mode='stok';SHP.nama=nama;SHP.tpl={X,wb,sn,rows,hi,K};shpPratinjauStok();
+  }
+  function shpBarisTpl(){
+    const {rows,hi,K}=SHP.tpl,g=(r,k)=>K[k]!=null?r[K[k]]:'',out=[];
+    for(let i=hi+1;i<rows.length;i++){const r=rows[i]||[];const nm=String(g(r,'nama')??'').trim(),sku=String(g(r,'sku')??'').trim(),si=String(g(r,'skuInduk')??'').trim(),va=String(g(r,'variasi')??'').trim(),kd=String(g(r,'kode')??'').trim();
+      if(!nm&&!sku&&!si)continue;if(K.kode!=null&&!/^\d{5,}$/.test(kd))continue; /* lewati baris petunjuk template */
+      const hLama=shpAngka(g(r,'harga')),sLama=shpAngka(g(r,'stok')),s=shpCocok(sku,si,nm,va,hLama);
+      out.push({i,nama:nm,variasi:va,sku:sku||si,erp:s,hLama,sLama,hBaru:s?hoHarga(s,null,'shopee'):null,sBaru:s?shpStokKirim(s):null,key:shpMapKey(sku||si,nm,va)})}
+    return out;
+  }
+  function shpPratinjauStok(){
+    const B=shpBarisTpl(),cocok=B.filter(b=>b.erp),tak=B.filter(b=>!b.erp),cfg=shpGet();
+    const tabel=B.length?`<div class="scroll" style="max-height:46vh"><table class="tbl"><thead><tr><th>Produk Shopee</th><th>Produk ERP</th><th class="r">Harga</th><th class="r">Stok</th></tr></thead><tbody>${B.map(b=>`<tr><td>${esc(b.nama)}${b.variasi?'<div class="small muted">'+esc(b.variasi)+'</div>':''}${b.sku?'<div class="small muted">SKU '+esc(b.sku)+'</div>':''}</td><td style="min-width:220px">${b.erp?esc(b.erp.nama)+'<div class="small muted">'+esc(b.erp.sku)+'</div>':`<select class="in" style="border-color:var(--amber,#f59e0b)" data-chg="shp-map" data-k="${esc(b.key)}">${shpSkuOpsi('')}</select>`}</td><td class="r">${b.erp?(cfg.harga?rp(b.hLama)+' → <b>'+rp(b.hBaru)+'</b>':rp(b.hLama)+' (tetap)'):rp(b.hLama)}</td><td class="r">${b.erp?num(b.sLama)+' → <b>'+num(b.sBaru)+'</b>'+(shpTersedia(b.erp.sku)<b.sBaru?'<div class="small muted">penyangga</div>':''):num(b.sLama)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="note">Template tidak berisi produk.</div>';
+    openModal('File stok & harga Shopee · '+SHP.nama,`<div class="small" style="margin-bottom:8px"><b>${num(cocok.length)}</b> produk dikenali${tak.length?' · <b style="color:var(--amber,#b45309)">'+num(tak.length)+' belum dikenali</b> (dibiarkan apa adanya kecuali Anda pilih produk ERP-nya)':''}. Stok = stok ERP tersedia (dikurangi pesanan online yang belum diproses), minimal <b>${num(cfg.penyangga)}</b> sebagai stok penyangga agar produk tidak tampil habis. Harga = harga jual saluran Shopee di ERP.</div>
+<label class="small" style="display:block;margin-bottom:8px"><input type="checkbox" data-chg="shp-harga-tog" ${cfg.harga?'checked':''}> Perbarui harga juga (hapus centang bila hanya stok)</label>${tabel}`,
+      `<button class="btn" data-act="close">Batal</button>${cocok.length?`<button class="btn pri" data-act="shp-stok-unduh">Unduh file untuk diunggah ke Shopee</button>`:''}`,'lg');
+  }
+  ACT['shp-harga-tog']=t=>{shpSet(c=>{c.harga=!!t.checked});shpPratinjauStok()};
+  ACT['shp-stok-unduh']=()=>{
+    const T=SHP.tpl;if(!T)return;const {X,wb,sn,K}=T,ws=wb.Sheets[sn],B=shpBarisTpl().filter(b=>b.erp),cfg=shpGet(),rg=X.utils.decode_range(ws['!ref']||'A1');let n=0;
+    const set=(r,c,v)=>{const a=X.utils.encode_cell({r:r+rg.s.r,c:c+rg.s.c});const old=ws[a]||{};ws[a]=Object.assign({},old,{t:'n',v});delete ws[a].w;delete ws[a].f;n++};
+    B.forEach(b=>{if(K.stok!=null)set(b.i,K.stok,b.sBaru);if(cfg.harga&&K.harga!=null&&b.hBaru>0)set(b.i,K.harga,b.hBaru)});
+    const ext=(SHP.nama.match(/\.(xlsx|xls|csv)$/i)||[,'xlsx'])[1].toLowerCase(),nm='Shopee-stok-harga-'+todayISO()+'.'+(ext==='xls'?'xlsx':ext);
+    try{X.writeFile(wb,nm,{bookType:ext==='csv'?'csv':'xlsx'})}catch(e){return toast('Gagal membuat file: '+e.message,true)}
+    AUD('Shopee','File stok & harga: '+B.length+' produk ('+SHP.nama+')','');try{commit()}catch(e){}
+    closeModal();toast('File '+nm+' diunduh. Unggah di Seller Centre › Produk Saya › Perbarui Massal.');
+  };
+  /* daftar lengkap SKU, harga & stok Shopee (untuk input manual / produk baru) */
+  ACT['shp-daftar']=async()=>{try{const X=await xlsxLoad(),cfg=shpGet();
+      const L=[['SKU (isi di Shopee)','Nama produk','Kategori','Kemasan','Harga Shopee','Stok untuk Shopee','Stok ERP tersedia']].concat((S.sku||[]).filter(s=>s&&s.sku&&s.web!==false).map(s=>[s.sku,s.nama||'',s.kategori||'',s.kemasan||'',hoHarga(s,null,'shopee'),shpStokKirim(s),shpTersedia(s.sku)]));
+      const wb=X.utils.book_new(),ws=X.utils.aoa_to_sheet(L);ws['!cols']=[{wch:12},{wch:44},{wch:18},{wch:14},{wch:13},{wch:16},{wch:16}];X.utils.book_append_sheet(wb,ws,'Shopee');X.writeFile(wb,'Daftar-SKU-Shopee-'+todayISO()+'.xlsx');toast('Daftar '+(L.length-1)+' produk diunduh (stok penyangga '+cfg.penyangga+')')}catch(e){toast(e.message,true)}};
+  ACT['shp-simpan']=()=>{if(!isAdmin())return toast('Hanya admin',true);const v=Math.max(0,Math.min(999,Math.floor(+(($('#shp-pny')||{}).value)||0)));shpSet(c=>{c.penyangga=v});if(commit()!==false){toast('Stok penyangga Shopee: '+v);try{refresh()}catch(e){}}};
+  function shpCardHTML(){
+    const c=shpGet(),ad=isAdmin(),a=c.akhir,ndr=(S.drafts||[]).filter(d=>d&&d.web&&d.web.kanal==='Shopee').length;
+    return `<div class="card" style="margin-top:12px" id="shp-card"><h3><span style="color:#ee4d2d">●</span> Integrasi Shopee (jembatan Excel)</h3><p class="small muted">Sementara API Shopee belum terbuka (syarat Shopee: min. 30 pesanan dalam 30 hari), pesanan dan stok Shopee disambungkan lewat file Excel dari Seller Centre. Pesanan diproses dengan aturan stok yang sama seperti website & WhatsApp.</p>
+<div class="row" style="align-items:flex-end"><div class="field" style="max-width:220px"><label class="lbl" for="shp-pny">Stok penyangga (minimal tampil di Shopee)</label><input class="in" id="shp-pny" type="number" min="0" max="999" value="${c.penyangga}" ${ad?'':'disabled'}></div>${ad?'<button class="btn" data-act="shp-simpan">Simpan</button>':''}</div>
+<div class="row" style="margin-top:10px"><button class="btn pri" data-act="shp-impor">Impor pesanan Shopee</button><button class="btn" data-act="shp-stok">Buat file stok & harga</button><button class="btn" data-act="shp-daftar">Unduh daftar SKU & harga</button></div>
+<div class="small" style="margin-top:10px;line-height:1.7">${a?'Impor terakhir: <b>'+num(a.n)+' pesanan</b> · '+jam(a.waktu)+' · '+esc(a.file):'Belum ada pesanan Shopee yang diimpor.'}${ndr?' · <b>'+ndr+' menunggu diproses</b> di Kasir › Draft':''} · produk dipasangkan manual: ${num(Object.keys(c.map).length)}</div>
+<details class="small" style="margin-top:8px"><summary style="cursor:pointer"><b>Cara pakai (1–2 kali sehari)</b></summary><ol style="margin:6px 0 0 18px;line-height:1.7">
+<li><b>Pesanan:</b> Seller Centre › Pesanan Saya › tab <i>Perlu Dikirim</i> (atau Semua) › <b>Ekspor</b> → unduh file → klik <b>Impor pesanan Shopee</b> di sini. Pesanan yang sudah pernah diimpor otomatis dilewati.</li>
+<li><b>Stok & harga:</b> Seller Centre › Produk Saya › <b>Perbarui Massal</b> › unduh template harga & stok → klik <b>Buat file stok & harga</b> → pilih template itu → unggah file hasil ke Perbarui Massal.</li>
+<li><b>Agar produk langsung dikenali:</b> isi kolom <b>SKU</b> produk di Shopee dengan kode SKU ERP (lihat <b>Unduh daftar SKU & harga</b>). Produk tanpa SKU cukup dipasangkan sekali saat impor.</li>
+<li>Harga Shopee mengikuti <b>Harga Jual Online › Shopee</b>; biaya admin Shopee diisi di <b>Biaya per saluran penjualan</b>.</li></ol></details></div>`;
+  }
+  if(typeof PAGES!=='undefined'&&PAGES.pengaturan){const _pg2=PAGES.pengaturan;PAGES.pengaturan=function(){const r=_pg2.apply(this,arguments);if(r&&typeof r.html==='string')r.html+=shpCardHTML();return r}}
+  window.SHOPEEXL={shpKolom,shpAngka,shpTgl,shpStat,shpCocok,shpPesananDariWb,shpTemplate,shpBarisTpl,SHP,xlsxLoad};
 
   window.WEBINT={waPesanan,webKatalog,webKirim,webPesanan,webPost,WEB,etalaseKirim,prosesMasuk,webCekStok};
 
@@ -32756,7 +32911,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
 
   function prosesSetelahBayar(d){
     var W = window.WEBINT;
-    var label = (d.web && d.web.kanal === 'WhatsApp') ? 'whatsapp' : 'website';
+    var label = (d.web && d.web.kanal === 'WhatsApp') ? 'whatsapp' : (d.web && d.web.kanal === 'Shopee') ? 'shopee' : 'website';
     if(!W || typeof W.webCekStok !== 'function' || typeof W.prosesMasuk !== 'function'){
       d.web.bayar = true;
       d.web.bayar_at = new Date().toISOString();
