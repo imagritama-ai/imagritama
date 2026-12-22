@@ -5973,13 +5973,27 @@ function agenRunAll(ajukanSemua){
 
 const fmtJam=iso=>{if(!iso)return 'belum pernah';const d=new Date(iso);return fmtTgl(iso.slice(0,10))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 
+/* Agen harian server: laporan dihitung database tiap pagi, tanpa biaya AI */
+const AGH={at:0,d:null,err:''};
+function agenHarianMuat(){if(typeof ONLINE==='undefined'||!ONLINE||!OL.sess||OL.role!=='admin'||Date.now()-AGH.at<600000)return;AGH.at=Date.now();olRest('agen_laporan?select=tanggal,dibuat,isi&order=tanggal.desc&limit=1').then(r=>{AGH.d=(r||[])[0]||null;AGH.err='';if(location.hash==='#aicore'&&ui.ai&&(!ui.ai.tab||ui.ai.tab==='ruang'))refresh(false)}).catch(e=>{AGH.err=e.message||String(e)})}
+function agenHarianHTML(){
+  if(typeof OL==='undefined'||OL.role!=='admin')return '';setTimeout(agenHarianMuat,0);
+  const x=AGH.d;if(!x)return AGH.err?`<div class="card" style="margin-bottom:12px"><b>Agen harian</b><div class="small muted">Laporan belum bisa dimuat: ${esc(AGH.err)}</div></div>`:'';
+  const i=x.isi||{},a=i.angka||{},rp=v=>'Rp'+Math.round(+v||0).toLocaleString('id-ID'),on=Object.entries(a.per_saluran30||{}).filter(([k])=>!/offline/i.test(k)).reduce((t,[,v])=>t+(+v.rp||0),0),W=['#d6336c','#d93030','#d98a00','#5b6780'];
+  const k=(j,v,m)=>`<div style="flex:1;min-width:130px"><div class="small muted">${j}</div><b>${v}</b><div class="small muted">${m}</div></div>`;
+  return `<div class="card" style="margin-bottom:12px"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b>Yang perlu dikerjakan hari ini</b><span class="small muted">agen harian · ${esc(fmtJam(x.dibuat))} · dihitung dari data ERP dan chat, tanpa biaya AI</span></div>
+   <div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0">${k('Omzet 7 hari',rp(a.omzet7),'7 hari sebelumnya '+rp(a.omzet7_lalu))}${k('Laba kotor 30 hari',rp(a.laba30),'perkiraan dari HPP ERP')}${k('Biaya AI 30 hari',rp(a.ai30),+a.laba30>0?Math.round(a.ai30/a.laba30*100)+'% dari laba kotor':'belum tertutup laba')}${k('Penjualan online 30 hari',rp(on),'hanya yang sudah jadi faktur')}</div>
+   ${(i.tindakan||[]).map(t=>`<div style="border-left:4px solid ${W[t.p]||W[3]};padding:4px 10px;margin:6px 0"><b style="font-size:13px">${esc(t.judul)}</b><div class="small muted">${esc(t.dasar||'')}</div></div>`).join('')||'<div class="small muted">Tidak ada yang mendesak hari ini.</div>'}
+   ${(i.menunggu||[]).length?`<details style="margin-top:8px"><summary class="small">Lihat ${i.menunggu.length} pelanggan yang menunggu</summary>${i.menunggu.map(m=>`<div class="small" style="padding:3px 0">${esc(m.sejak)} · ${esc(m.siapa)}: ${esc(m.pesan||'(media)')}</div>`).join('')}</details>`:''}</div>`;
+}
+
 function aiRuangHTML(){
 
   const w=S.approval.filter(a=>a.status==='Menunggu'),run=S.agenRun||{},auto=!!S.settings.agenAuto;
 
   const tugas=S.tugas.filter(t=>!t.selesai&&t.agen);
 
-  return `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div style="flex:1;min-width:240px"><b>Tim Karyawan AI</b><div class="small muted">Karyawan AI memeriksa data toko lalu mengusulkan. Tidak ada tindakan berjalan sebelum Owner menyetujui.</div></div>
+  return agenHarianHTML()+`<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div style="flex:1;min-width:240px"><b>Tim Karyawan AI</b><div class="small muted">Karyawan AI memeriksa data toko lalu mengusulkan. Tidak ada tindakan berjalan sebelum Owner menyetujui.</div></div>
 
    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-chg="ai-auto" ${auto?'checked':''}><span class="small">Jalankan otomatis tiap hari <span class="muted">(saat aplikasi dibuka)</span></span></label>
 
