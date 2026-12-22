@@ -16731,7 +16731,7 @@ function olTampil(){
 
   olStatus('data dimuat');route();olStatus();
 
-  clearInterval(OL.poll);OL.poll=setInterval(olPoll,15000);
+  clearInterval(OL.poll);OL.poll=setInterval(olPoll,15000);if(!OL.visHemat){OL.visHemat=1;document.addEventListener('visibilitychange',()=>{if(!document.hidden)olPoll()})}
 
 }
 
@@ -16869,7 +16869,7 @@ function olDitolak2(msg){
 
 async function olPoll(){
 
-  if(!OL.sess||OL.busy||OL.sim)return;
+  if(!OL.sess||OL.busy||OL.sim||document.hidden)return; /* hemat kuota: tab tak terlihat tidak mengunduh */
 
   if(OL.offline){await olReconnect();return}
 
@@ -28584,7 +28584,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   function tandaNav(){const a=document.querySelector('.nav[data-nav="wainbox"] span');if(a)a.innerHTML='Inbox WhatsApp'+(W.unread?` <b class="wa-dot" title="Pesan baru">${W.unread}</b>`:'')+(W.pendingWeb?` <b class="wa-dot" style="background:#d97706" title="Sesi website menunggu admin">web ${W.pendingWeb}</b>`:'')}
   async function muatWebKpi(){
-    if(!okOnline())return;
+    if(!okOnline()||document.hidden)return;
     try{
       const r=await olRest('imagr_web_kpi?select=sesi_menunggu_admin_30hari');
       const n=Number(r&&r[0]&&r[0].sesi_menunggu_admin_30hari||0);
