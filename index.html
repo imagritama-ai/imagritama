@@ -31708,7 +31708,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
 
       const A=new Date(t0(from)).toISOString(),B=new Date(t0(addD(sp,1))).toISOString();
 
-      const [kel,mas,kon,pro,st,cfg]=await Promise.all([
+      const [kel,mas,kon,pro,st,cfg,cor]=await Promise.all([
 
         paged('wa_pesan?select=waktu,wa_id,sumber,status,oleh:raw->>oleh&arah=eq.keluar&waktu=gte.'+A+'&waktu=lt.'+B+'&order=waktu.asc'),
 
@@ -31720,7 +31720,8 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
 
         fnStatus().catch(e=>({error:e.message})),
 
-        olRest('ai_setelan?kunci=eq.utama&select=nilai').catch(()=>null)
+        olRest('ai_setelan?kunci=eq.utama&select=nilai').catch(()=>null),
+        olRest('imagr_corong_ai?select=*').catch(()=>null)
 
       ]);
 
@@ -31728,7 +31729,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
 
       rekam(st,set);
 
-      Z.d=hitung({dr,sp,pd,ps,kel,mas,kon,pro,st,set});Z.at=Date.now();
+      Z.d=hitung({dr,sp,pd,ps,kel,mas,kon,pro,st,set});Z.d.cor=cor||[];Z.at=Date.now();
 
     }catch(e){Z.err=e.message||String(e);Z.at=Date.now()}
 
@@ -31854,6 +31855,13 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
 
   }
 
+  /* Corong penjualan AI per minggu: bukti pertumbuhan, percakapan uji tidak dihitung */
+  function corong(D0){
+    const L=(D0.cor||[]).filter(x=>x.pesan_masuk>0||x.pesanan>0||x.biaya_ai>0).slice(-6);
+    if(!L.length)return '<div style="font-size:12px;color:#5b6780">Data corong muncul setelah ada percakapan pelanggan.</div>';
+    const ps=(a,b)=>b>0?Math.round(a/b*100)+'%':'–';
+    return `<div class="scroll"><table class="tbl" style="font-size:12px"><thead><tr><th>Minggu</th><th class="r">Pengunjung</th><th class="r">Jadi keranjang</th><th class="r">Pesanan</th><th class="r">Nilai</th><th class="r">Butuh tim</th><th class="r">Belum dibalas</th><th class="r">Produk dicari, tak ada</th><th class="r">Biaya AI</th></tr></thead><tbody>${L.slice().reverse().map(x=>{const bl=Math.max(0,x.perlu_tim-x.dibalas_tim);return `<tr><td>${fT(x.minggu)}</td><td class="r">${nf(x.pengunjung)}</td><td class="r">${nf(x.keranjang)} (${ps(x.keranjang,x.pengunjung)})</td><td class="r">${nf(x.pesanan)} (${ps(x.pesanan,x.pengunjung)})</td><td class="r">${rs(x.nilai_pesanan)}</td><td class="r">${nf(x.perlu_tim)}</td><td class="r" style="${bl?'color:#d93030;font-weight:700':''}">${nf(bl)}</td><td class="r">${nf(x.produk_dicari_tidak_ada)}</td><td class="r">${rs(x.biaya_ai)}</td></tr>`}).join('')}</tbody></table></div>`;
+  }
   function insights(D0,R){
 
     const L=[],N=D0.P.now;
@@ -32093,6 +32101,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
       <div class="c" style="--c:#e0832a;background:linear-gradient(180deg,#fff8ee,#fff)"><h4>Kontribusi Terhadap Database</h4>${db}</div></div>
 
     <div class="c" style="--c:#0b9aa8"><h4>Kinerja per platform<small>⭐ kontribusi terbaik · marketplace terisi otomatis setelah terhubung</small></h4>${tabel(D0)}</div>
+    <div class="c" style="--c:#1f5fd6"><h4>Corong penjualan AI per minggu<small>dari pengunjung sampai pesanan · percakapan uji tidak dihitung</small></h4>${corong(D0)}</div>
 
     <div class="g2">
 
