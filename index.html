@@ -28411,7 +28411,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   const percakapan=()=>{const g={};for(const r of W.rows){const k=r.wa_id;if(!k)continue;const c=g[k]||(g[k]={wa_id:k,nama:'',akhir:null,baru:0,n:0});c.n++;if(r.nama&&!c.nama)c.nama=r.nama;if(!c.akhir||r.waktu>c.akhir.waktu)c.akhir=r;if(r.arah==='masuk'&&r.status==='baru')c.baru++}
 
-    let a=Object.values(g).sort((x,y)=>(y.akhir.waktu||'').localeCompare(x.akhir.waktu||''));const q=W.q.trim().toLowerCase();
+    let a=Object.values(g).sort((x,y)=>((window.PVW?PVW.pin(y.wa_id)-PVW.pin(x.wa_id):0))||(y.akhir.waktu||'').localeCompare(x.akhir.waktu||''));const q=W.q.trim().toLowerCase();
 
     if(q)a=a.filter(c=>(c.nama||'').toLowerCase().includes(q)||c.wa_id.includes(q.replace(/^0/,'62'))||c.wa_id.includes(q));
 
@@ -28506,6 +28506,8 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   const KOLW='id,waktu,arah,wa_id,nama,tipe,teks,status,sumber,nomor_bisnis,oleh:raw->>oleh,mi:raw->image->>id,md:raw->document->>id,mn:raw->document->>filename,mv:raw->video->>id,ma:raw->audio->>id';
 
   function notif(rows){
+
+    try{if(window.PVW)PVW.cek(rows)}catch(e){}
 
     const baru=rows.filter(r=>r.arah==='masuk'&&r.status==='baru');
 
@@ -28626,7 +28628,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
     const bar=W.pilih?`<div class="wa-selbar"><span>${W.terpilih.size} dipilih</span><button type="button" class="btn sm" data-act="wa-sel-all">Pilih semua</button><button type="button" class="btn sm wa-del" data-act="wa-sel-hapus" ${W.terpilih.size?'':'disabled'}>🗑 Hapus</button><button type="button" class="btn sm ghost" data-act="wa-sel-mode">Batal</button></div>`:'';
 
-    return bar+a.map(c=>`<button class="wa-it${W.sel===c.wa_id&&!W.pilih?' on':''}${W.pilih&&W.terpilih.has(c.wa_id)?' pil':''}" data-act="${W.pilih?'wa-sel-tog':'wa-buka'}" data-id="${esc(c.wa_id)}"><span class="wa-av">${W.pilih?(W.terpilih.has(c.wa_id)?'✓':''):esc((c.nama||'?').trim().charAt(0).toUpperCase()||'?')}</span><span class="wa-mid"><b>${tandaK(c.wa_id)}${esc(c.nama||fmtNo(c.wa_id))}</b><small>${c.akhir.tipe==='catatan'||c.akhir.tipe==='handoff'?'📌 ':c.akhir.arah==='keluar'?'Anda: ':''}${esc(isiPesan(c.akhir).slice(0,60))}</small></span><span class="wa-rt"><small>${chipSrc(String(c.wa_id).startsWith('web-')?'web':c.akhir.sumber)} ${esc(jamW(c.akhir.waktu))}</small>${c.baru?`<b class="wa-dot">${c.baru}</b>`:''}</span></button>`).join('');
+    return bar+a.map(c=>`<button class="wa-it${window.PVW&&PVW.pin(c.wa_id)?' pv-pin':''}${W.sel===c.wa_id&&!W.pilih?' on':''}${W.pilih&&W.terpilih.has(c.wa_id)?' pil':''}" data-act="${W.pilih?'wa-sel-tog':'wa-buka'}" data-id="${esc(c.wa_id)}"><span class="wa-av">${W.pilih?(W.terpilih.has(c.wa_id)?'✓':''):esc((c.nama||'?').trim().charAt(0).toUpperCase()||'?')}</span><span class="wa-mid"><b>${tandaK(c.wa_id)}${esc(c.nama||fmtNo(c.wa_id))}</b><small>${c.akhir.tipe==='catatan'||c.akhir.tipe==='handoff'?'📌 ':c.akhir.arah==='keluar'?'Anda: ':''}${esc(isiPesan(c.akhir).slice(0,60))}</small>${window.PVW&&PVW.pin(c.wa_id)?'<span class="pv-lb">Pesanan via Website</span>':''}</span><span class="wa-rt"><small>${chipSrc(String(c.wa_id).startsWith('web-')?'web':c.akhir.sumber)} ${esc(jamW(c.akhir.waktu))}</small>${c.baru?`<b class="wa-dot">${c.baru}</b>`:''}</span></button>`).join('');
 
   }
 
@@ -28649,6 +28651,8 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
       const oleh=r.arah!=='keluar'?'':r.nomor_bisnis?(r.oleh?'IMAGRITAMA · '+r.oleh:'Admin (HP)'):'Asisten';
 
       const med=medHTML(r);const tks=!med?esc(isiPesan(r)):(/^(📷 Foto|🎬 Video|🎤 Pesan suara|📄 Dokumen|\[(image|video|audio|document)\])$/.test(isiPesan(r))||isiPesan(r)===r.mn)?'':esc(r.arah==='keluar'?isiPesan(r).replace(/^(📷 Foto|🎬 Video|📄 [^:]*)(: )?/,''):isiPesan(r));
+
+      const kp=r.arah==='masuk'&&window.PVW?PVW.kartu(r):'';if(kp)return sep+kp;
 
       return sep+`<div class="wa-b ${r.arah==='keluar'?'out':'in'}${oleh==='Asisten'?' bot':''}${med?' med':''}">${med}${tks}<small>${oleh?esc(oleh)+' · ':''}${esc(jamW(r.waktu).slice(-5))}${r.arah==='keluar'?' · '+esc(({sent:'terkirim',delivered:'sampai',read:'dibaca',failed:'gagal'})[r.status]||'terkirim'):''}</small></div>`}).join('');
 
@@ -29000,7 +29004,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   PAGES.wainbox=()=>({title:'Inbox WhatsApp',sub:'Pesan pelanggan ke WhatsApp Business 0812-6000-6124',
 
-    right:`<button class="btn" data-act="wa-bisu" style="background:#fff" title="Suara: lembut = pesan masuk · 3 bunyi = perlu admin · alarm = WARNING">${bisu()?'🔕':'🔔'}</button><button class="btn" data-act="wa-uji" style="background:#fff" title="Tes 3 suara notifikasi">🎵 Tes</button><button class="btn" data-act="wa-muat" style="background:#fff" title="Muat ulang pesan">⟳</button><button class="btn" data-act="wa-cache" style="background:#fff" title="Bersihkan cache Inbox (foto/dokumen yang sudah dibuka & data sementara) agar IMAGRITAMA lebih ringan">🧹</button>`,
+    right:`<button class="btn" data-act="wa-bisu" style="background:#fff" title="Suara: lembut = pesan masuk · 3 bunyi = perlu admin · alarm = WARNING">${bisu()?'🔕':'🔔'}</button><button class="btn" data-act="wa-uji" style="background:#fff" title="Tes 3 suara notifikasi">🎵 Tes</button><button class="btn" data-act="pv-suara" style="background:#fff" title="Pilih suara notifikasi Pesanan via Website">🎙️ Suara pesanan</button><button class="btn" data-act="wa-muat" style="background:#fff" title="Muat ulang pesan">⟳</button><button class="btn" data-act="wa-cache" style="background:#fff" title="Bersihkan cache Inbox (foto/dokumen yang sudah dibuka & data sementara) agar IMAGRITAMA lebih ringan">🧹</button>`,
 
     html:`<div class="wa-wrap card"><div class="wa-left"><div class="wa-srch"><input class="in" id="wa-q" placeholder="Cari nama / nomor…" value="${esc(W.q)}"><select class="in" id="wa-filter" data-chg="wa-f2" title="Saring percakapan">${filterHTML()}</select><button type="button" class="wa-ib" data-act="wa-sel-mode" title="Pilih percakapan untuk dihapus">☑</button></div><div class="wa-list" id="wa-list"></div><div class="small muted" id="wa-stat" style="padding:6px 2px"></div></div><div class="wa-right" id="wa-chat"></div></div>`,
 
@@ -29272,7 +29276,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
   setTimeout(()=>{try{muatWebKpi()}catch(e){}},5000);
   setInterval(()=>{try{muatWebKpi()}catch(e){}},60000);
 
-  window.WAINBOXAPI={muat,state:W};
+  window.WAINBOXAPI={muat,state:W,gambar};
 
 })();
 
@@ -29624,7 +29628,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
   function webCekStok(cart,pakai,kecuali){
 
-    const rsv={};(S.drafts||[]).forEach(d=>{if(d&&d.web&&d.id!==kecuali)(d.cart||[]).forEach(c=>{rsv[c.sku]=(rsv[c.sku]||0)+(+c.qty||0)})});
+    const rsv={};(S.drafts||[]).forEach(d=>{if(d&&d.web&&d.id!==kecuali&&!(d.web.putus&&d.web.putus.st==='tolak'))(d.cart||[]).forEach(c=>{rsv[c.sku]=(rsv[c.sku]||0)+(+c.qty||0)})});
 
     const butuh={};(cart||[]).forEach(c=>{butuh[c.sku]=(butuh[c.sku]||0)+(+c.qty||0)});
 
@@ -29736,13 +29740,15 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
         const cart=[],luar=[];
 
-        (r.items||[]).forEach(it=>{const s=skuKatalog(it.sku,it.harga);if(s&&+it.qty>0)cart.push({sku:s.sku,qty:+it.qty,harga:Math.round(+it.harga||+s.harga||0)});else luar.push((it.nama||it.sku||'?')+' x'+(it.qty||0))});
+        const viaWeb=/^WEB-\d{6}-[A-Z2-9]{6}$/.test(String(r.no)),bns=[],pkt=[];let ptg=0;
+
+        (r.items||[]).forEach(it=>{if(viaWeb&&it.jenis==='potongan'){ptg+=Math.max(0,Math.round(+it.nilai||0));return}if(viaWeb&&it.jenis==='paket'){pkt.push(it.data||{});return}if(viaWeb&&it.jenis==='bonus'){const g=it.sku?skuOf(it.sku):null;if(g&&+it.qty>0)cart.push({sku:g.sku,qty:+it.qty,harga:0,bonus:1});bns.push(it.nama||'Bonus');return}const s=skuKatalog(it.sku,it.harga);if(s&&+it.qty>0)cart.push({sku:s.sku,qty:+it.qty,harga:Math.round(+it.harga||+s.harga||0)});else luar.push((it.nama||it.sku||'?')+' x'+(it.qty||0))});
 
         const _t62=String(r.telp||'').replace(/[^0-9]/g,'').replace(/^0/,'62'),_m=(S.mitra||[]).find(x=>x&&x.jenis==='Pelanggan'&&x.telp&&String(x.telp).replace(/[^0-9]/g,'').replace(/^0/,'62')===_t62);
 
-        baru.push({id,tgl:fmtISO(new Date(r.waktu)),cart,dTipe:'Rp',dNilai:0,metode:'Transfer',mitra:_m?_m.id:'CUS-0001',
+        baru.push({id,tgl:fmtISO(new Date(r.waktu)),cart,dTipe:'Rp',dNilai:ptg,metode:'Transfer',mitra:_m?_m.id:'CUS-0001',
 
-          web:{id:r.no,no:r.no,nama:r.nama||'',telp:r.telp||'',alamat:r.alamat||'',metode:'WhatsApp',ongkir:0,total:Math.round(+r.total||0),status:'baru',catatan:r.catatan||'',luar,hadiah:[],hadiahRaw:[],paket:[]}});
+          web:{id:r.no,no:r.no,nama:r.nama||'',telp:r.telp||'',alamat:r.alamat||'',metode:'WhatsApp',ongkir:0,total:Math.round(+r.total||0),status:'baru',catatan:r.catatan||'',luar,hadiah:bns,hadiahRaw:[],paket:[],...(viaWeb?{via:'website',paketWeb:pkt}:{})}});
 
         ack.push(r.no);
 
@@ -32730,6 +32736,227 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
 </script>
 
 <script>
+/* ====== PESANAN VIA WEBSITE: kartu keranjang di Inbox, suara berulang, setujui / revisi / tolak ====== */
+(function(){
+  'use strict';
+  if(window.PVW)return;
+  var KODE=/\bWEB-\d{6}-[A-Z2-9]{6}\b/,ULANG=12000;
+  var suara=0,kunci='',nudge=0,ac=null,rv=null,sibuk=false,jeda=0;
+  function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+  function rp(n){n=Math.round(+n||0);return (n<0?'-':'')+'Rp'+String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g,'.')}
+  function drafts(){try{return (S.drafts||[]).filter(function(d){return d&&d.web&&d.web.via==='website'})}catch(e){return []}}
+  function cari(no){return drafts().find(function(d){return d.web.no===no})||null}
+  function jadi(no){try{return (S.docs||[]).find(function(d){return d&&(d.webId===no||(d.web&&d.web.no===no))})||null}catch(e){return null}}
+  function tunggu(){return drafts().filter(function(d){return !d.web.putus})}
+  function kodeDari(t){var m=KODE.exec(String(t||''));return m?m[0]:''}
+  function boleh(){try{return !OL.readonly&&['admin','kasir','manager'].indexOf(OL.role)>=0}catch(e){return false}}
+  function kali(d){return (d.cart||[]).filter(function(c){return +c.harga>0||!c.bonus})}
+  function sub(d){return kali(d).reduce(function(a,c){return a+(+c.harga||0)*(+c.qty||0)},0)}
+  function pot(d){return d.dTipe==='Rp'?(+d.dNilai||0):Math.round(sub(d)*(+d.dNilai||0)/100)}
+  function total(d){return Math.max(0,sub(d)-pot(d))+(+d.web.ongkir||0)}
+  function namaSku(k){var s=null;try{s=skuOf(k)}catch(e){}return s||{nama:k,sku:k}}
+  function foto(k){var s=namaSku(k),u='';try{u=imgOf(s.pid)}catch(e){}return u?'<img src="'+h(u)+'" alt="" loading="lazy">':'<span class="pv-nof">'+h((s.nama||'?').charAt(0))+'</span>'}
+  function cek(d){try{return WEBINT.webCekStok(d.cart||[],null,d.id)}catch(e){return d.web.cek||{ok:true,kurang:[]}}}
+
+  /* ---------- suara orang + lonceng ---------- */
+  /* Alat musik: [parsial, kuat, lama relatif], jenis gelombang, serangan (dtk), saringan (kali nada) */
+  var ALAT={lonceng:{p:[[1,1,1],[2,.45,.7],[2.76,.32,.5],[5.4,.16,.25]],a:.003},marimba:{p:[[1,1,1],[3.93,.28,.28],[9.2,.08,.1]],a:.002},kalimba:{p:[[1,1,1],[2.01,.22,.6],[5.95,.18,.14]],a:.002},
+    kristal:{p:[[1,.8,1],[2,.5,.9],[3,.25,.7],[4.2,.12,.4]],a:.004},harpa:{p:[[1,1,1],[2,.4,.6],[3,.2,.4],[4,.1,.25]],a:.003,w:'triangle'},piano:{p:[[1,1,1],[2,.5,.55],[3,.22,.35],[4,.12,.2]],a:.004},
+    lembut:{p:[[1,1,1],[1.005,.6,1],[2,.2,.8]],a:.06,w:'triangle'},digital:{p:[[1,.8,1],[2,.25,.5]],a:.004,w:'square',f:5},gong:{p:[[1,1,1],[1.48,.5,.8],[2.09,.4,.6],[2.9,.2,.4]],a:.006},gelembung:{p:[[1,1,1]],a:.006,s:1.7}};
+  /* Nada: alat, gema 0-1, keras, daftar [Hz, mulai, lama] */
+  var NADA={lonceng:['Lonceng toko','Hangat dan akrab','lonceng',.25,.8,[[784,0,.9],[1047,.17,.9],[1319,.34,1.3]]],
+    ceria:['Ceria','Riang dan cepat','marimba',.22,1,[[784,0,.4],[988,.11,.4],[1175,.22,.4],[1568,.33,.5],[1175,.5,.4],[1568,.61,.7]]],
+    kristal:['Kristal','Bening dan mewah','kristal',.4,.75,[[1319,0,1],[1976,.13,1.1],[2637,.26,1.5]]],
+    kasir:['Mesin kasir','Denting uang masuk','lonceng',.18,.75,[[2093,0,.25],[2637,.09,1.2],[3136,.1,1]]],
+    marimba:['Marimba','Santai dan modern','marimba',.25,1.05,[[523,0,.5],[659,.14,.5],[784,.28,.5],[1047,.42,.8]]],
+    kalimba:['Kalimba','Lembut khas Nusantara','kalimba',.32,1,[[880,0,.9],[1109,.16,.9],[1319,.32,.9],[1109,.52,.8],[1760,.68,1.3]]],
+    harpa:['Harpa','Mengalun naik','harpa',.38,.75,[[523,0,1],[659,.07,1],[784,.14,1],[1047,.21,1],[1319,.28,1.1],[1568,.35,1.5]]],
+    embun:['Embun pagi','Tetes air yang segar','gelembung',.42,1.9,[[620,0,.16],[830,.16,.16],[1100,.32,.2],[930,.62,.2]]],
+    fajar:['Fajar','Akor hangat dan tenang','lembut',.4,.62,[[392,0,1.5],[494,.08,1.5],[587,.16,1.5],[784,.24,1.7]]],
+    panen:['Panen raya','Meriah seperti menang','piano',.25,.68,[[523,0,.3],[523,.14,.3],[523,.28,.3],[784,.42,1],[1047,.42,1.1],[1319,.42,1.2]]],
+    kilau:['Kilau','Berkelip ke atas','kristal',.45,.8,[[1568,0,.5],[1865,.07,.5],[2093,.14,.5],[2489,.21,.6],[3136,.28,1.2]]],
+    piano:['Piano','Elegan dan jelas','piano',.28,.75,[[659,0,.7],[988,.18,.7],[1319,.36,1.4]]],
+    digital:['Digital','Gaya aplikasi masa kini','digital',.2,1.35,[[988,0,.1],[1319,.11,.1],[1976,.22,.35]]],
+    gong:['Gong lembut','Dalam dan berwibawa','gong',.35,1,[[196,0,2.4],[392,.02,1.6]]],
+    dua:['Ding dong','Bel pintu klasik','lonceng',.3,.85,[[1047,0,1],[831,.42,1.5]]],
+    tegas:['Tegas','Paling keras, untuk toko yang ramai','digital',.08,2.25,[[988,0,.16],[740,.19,.16],[988,.38,.16],[740,.57,.16],[1319,.76,.4]]]};
+  var gemaBuf=null;
+  function nadaKe(c,x){var L=ALAT[x[2]],keluar=c.createDynamicsCompressor(),kering=c.createGain(),basah=c.createGain(),g=c.createConvolver(),t0=c.currentTime+.02;
+    keluar.threshold.value=-10;keluar.ratio.value=6;kering.gain.value=x[4]*.34;basah.gain.value=x[4]*x[3]*.5;
+    if(!gemaBuf||gemaBuf.sampleRate!==c.sampleRate){var n=Math.round(c.sampleRate*1.1);gemaBuf=c.createBuffer(2,n,c.sampleRate);for(var k=0;k<2;k++){var y=gemaBuf.getChannelData(k);for(var i=0;i<n;i++)y[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}}
+    g.buffer=gemaBuf;var bus=c.createGain();bus.connect(kering);bus.connect(g);g.connect(basah);kering.connect(keluar);basah.connect(keluar);keluar.connect(c.destination);
+    x[5].forEach(function(q){var tuju=bus;if(L.f){var f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=Math.min(9000,q[0]*L.f);f.connect(bus);tuju=f}
+      L.p.forEach(function(p){if(q[0]*p[0]>14000)return;var o=c.createOscillator(),v=c.createGain(),t=t0+q[1],lama=Math.max(.05,q[2]*p[2]);o.type=L.w||'sine';o.frequency.setValueAtTime(q[0]*p[0],t);if(L.s)o.frequency.exponentialRampToValueAtTime(q[0]*L.s,t+q[2]*.8);v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(p[1],t+L.a);v.gain.exponentialRampToValueAtTime(.0001,t+L.a+lama);o.connect(v);v.connect(tuju);o.start(t);o.stop(t+L.a+lama+.05)})})}
+  function panjang(j){var x=NADA[j]||NADA.lonceng;return x[5].reduce(function(a,q){return Math.max(a,q[1]+Math.min(q[2],.45))},0)}
+  function nadaMain(j){try{lonceng0();nadaKe(ac,NADA[j]||NADA.lonceng)}catch(e){}}
+  /* jenis suara diingat di tiap perangkat; bawaan: nada saja */
+  var JK='imagritama.pvw.suara';
+  function jenis(){var v='';try{v=localStorage.getItem(JK)||''}catch(e){}return NADA[v]||v==='ucapan'||(v==='rekam'&&rekaman())?v:'lonceng'}
+  function pembuka(){var v='';try{v=localStorage.getItem(JK+'.nada')||''}catch(e){}return NADA[v]?v:'lonceng'}
+  function bunyikan(j){if(NADA[j])return nadaMain(j);var pb=pembuka(),dt=panjang(pb)+.12;nadaMain(pb);if(j==='rekam'&&rekaman())return void muatRek().then(function(b){putar(b,dt)}).catch(function(){setTimeout(ucapBrowser,dt*1000)});setTimeout(ucapBrowser,dt*1000)}
+  function pilihSuara(){try{var v=speechSynthesis.getVoices().filter(function(x){return /^(id|in)([-_]|$)/i.test(x.lang)||/indonesia/i.test(x.name)});
+    return v.find(function(x){return /gadis/i.test(x.name)})||v.find(function(x){return /natural|online|google|female|wanita/i.test(x.name)})||v[0]||null}catch(e){return null}}
+  /* rekaman suara asli (disimpan kecil di pengaturan) diputar lebih dulu; suara browser hanya cadangan */
+  var bufS=null,bufK='';
+  function rekaman(){try{return (S.settings&&S.settings.pvwSuara)||''}catch(e){return ''}}
+  async function muatRek(){var r=rekaman();if(!r)return null;if(bufS&&bufK===r)return bufS;lonceng0();var b=atob(r.split(',')[1]),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);bufS=await ac.decodeAudioData(u.buffer);bufK=r;return bufS}
+  function lonceng0(){var A=window.AudioContext||window.webkitAudioContext;if(!ac)ac=new A();if(ac.state==='suspended')ac.resume()}
+  function putar(buf,t){var n=ac.createBufferSource(),c=ac.createDynamicsCompressor(),g=ac.createGain();n.buffer=buf;c.threshold.value=-20;c.ratio.value=4;g.gain.value=1.25;n.connect(c);c.connect(g);g.connect(ac.destination);n.start(ac.currentTime+(t||0));return n}
+  function ucapBrowser(){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance('Pesanan via Website');u.lang='id-ID';var v=pilihSuara();if(v)u.voice=v;u.rate=.95;u.pitch=1.05;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+  function ucap(){bunyikan(jenis())}
+
+  /* ---------- rekam suara ---------- */
+  var rk=null;
+  /* buang hening di awal dan akhir, samakan kerasnya */
+  function rapikan(b){var x=b.getChannelData(0),sr=b.sampleRate,w=Math.round(sr*.02),pk=0,i;for(i=0;i<x.length;i++)pk=Math.max(pk,Math.abs(x[i]));if(pk<.02)throw new Error('Suara terlalu pelan. Dekatkan mikrofon lalu ulangi.');
+    var lv=pk*.08,m=-1,z=0;for(i=0;i+w<=x.length;i+=w){var r=0;for(var j=0;j<w;j++)r+=x[i+j]*x[i+j];if(Math.sqrt(r/w)>lv*.5){if(m<0)m=i;z=i+w}}if(m<0)throw new Error('Suara tidak terdengar. Coba lagi.');
+    m=Math.max(0,m-Math.round(sr*.06));z=Math.min(x.length,z+Math.round(sr*.12));if((z-m)/sr>6)throw new Error('Terlalu panjang. Cukup ucapkan "Pesanan via Website".');
+    var o=ac.createBuffer(1,z-m,sr),y=o.getChannelData(0),g=.92/pk,f=Math.round(sr*.015);for(i=0;i<y.length;i++)y[i]=x[m+i]*g*Math.min(1,i/f,(y.length-i)/f);return o}
+  /* simpan ulang sebagai opus kecil (sekitar 10 KB) */
+  function kecilkan(b){return new Promise(function(ok,no){var d=ac.createMediaStreamDestination(),n=ac.createBufferSource(),r,p=[];n.buffer=b;n.connect(d);r=new MediaRecorder(d.stream,{audioBitsPerSecond:32000});r.ondataavailable=function(e){if(e.data.size)p.push(e.data)};r.onstop=function(){var f=new FileReader();f.onload=function(){ok(f.result.replace(/^data:([^;,]+)[^,]*,/,'data:$1;base64,'))};f.onerror=no;f.readAsDataURL(new Blob(p,{type:r.mimeType}))};n.onended=function(){setTimeout(function(){r.stop()},120)};r.start();n.start()})}
+  async function olah(blob){lonceng0();var b=rapikan(await ac.decodeAudioData(await blob.arrayBuffer()));rk={buf:b,data:await kecilkan(b)};if(rk.data.length>120000)throw new Error('Rekaman terlalu besar');return rk}
+  function rkTeks(t,g){var e=document.getElementById('pv-rks');if(e){e.textContent=t;e.className='pv-rks'+(g?' g':'')}}
+  function rkSiap(){rkTeks('Rekaman siap. Dengarkan dulu, lalu simpan.');['pv-dgr','pv-smp'].forEach(function(a){var b=document.querySelector('#ov [data-act="'+a+'"]');if(b)b.disabled=false})}
+  function pilihHTML(){var j=jenis(),L=Object.keys(NADA).map(function(k){return [k,NADA[k][0],NADA[k][1]]});L.push(['ucapan','Ucapan dari browser','Nada pilihan Anda, lalu “Pesanan via Website”'],['rekam','Rekaman suara asli',rekaman()?'Nada pilihan Anda, lalu suara orang':'Belum ada rekaman, rekam dulu di bawah']);
+    var n=Object.keys(NADA).length;return L.map(function(x,i){var m=x[0]==='rekam'&&!rekaman();return (i===0?'<div class="pv-gr">':i===n?'</div><div class="lbl pv-sl">Dengan suara orang (tambahan)</div><div class="pv-gr">':'')+'<div class="pv-sr'+(j===x[0]?' on':'')+'"><label><input type="radio" name="pv-js" value="'+x[0]+'"'+(j===x[0]?' checked':'')+(m?' disabled':'')+'><span><b>'+x[1]+'</b><small>'+x[2]+'</small></span></label><button type="button" data-act="pv-coba" data-j="'+x[0]+'"'+(m?' disabled':'')+'>▶ Coba</button></div>'}).join('')+'</div>'}
+  ACT['pv-suara']=function(){rk=null;openModal('Suara pesanan website','<div class="lbl">Pilih suara untuk perangkat ini</div><div id="pv-pl">'+pilihHTML()+'</div><details class="pv-dt"><summary>Rekam suara asli (tambahan)</summary><p class="pv-rkp">Ucapkan dengan ceria dan jelas:</p><p class="pv-rkb">“Pesanan via Website!”</p><div class="pv-rkr"><button type="button" class="pv-b1" data-act="pv-rek">Mulai rekam</button><label class="pv-b2 pv-up">Pakai berkas suara<input type="file" id="pv-fs" accept="audio/*" hidden></label></div><div class="pv-rks" id="pv-rks" role="status">'+(rekaman()?'Sudah ada rekaman suara asli.':'Belum ada rekaman.')+'</div><div class="pv-rkr"><button type="button" class="pv-b2" data-act="pv-dgr" disabled>Dengarkan rekaman baru</button><button type="button" class="pv-b1" data-act="pv-smp" disabled>Simpan rekaman</button></div><div class="note">Rekam di ruangan sepi, mulut sekitar satu jengkal dari mikrofon. Hening di awal dan akhir dipotong otomatis.</div></details>',
+    '<button class="btn pri" data-act="close">Selesai</button>','md')};
+  ACT['pv-coba']=function(t){var j=t.dataset.j;bunyikan(j);if(j==='ucapan'&&!pilihSuara())toast('Suara bahasa Indonesia belum ada di browser ini. Pilih nada, atau pakai Google Chrome.',true)};
+  document.addEventListener('change',function(e){if(!e.target||e.target.name!=='pv-js')return;try{localStorage.setItem(JK,e.target.value);if(NADA[e.target.value])localStorage.setItem(JK+'.nada',e.target.value)}catch(x){}bunyikan(e.target.value);document.querySelectorAll('.pv-sr').forEach(function(x){x.classList.toggle('on',x.contains(e.target))})});
+  ACT['pv-rek']=async function(t){if(t._r){t._r.stop();return}
+    try{var s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}}),r=new MediaRecorder(s),p=[];
+      r.ondataavailable=function(e){if(e.data.size)p.push(e.data)};r.onstop=async function(){t._r=null;t.textContent='Rekam ulang';s.getTracks().forEach(function(x){x.stop()});try{rkTeks('Merapikan rekaman…');await olah(new Blob(p,{type:r.mimeType}));rkSiap()}catch(e){rkTeks(e.message,1)}};
+      r.start();t._r=r;t.textContent='Berhenti';rkTeks('Merekam… ucapkan sekarang');setTimeout(function(){if(t._r===r)r.stop()},5000)}
+    catch(e){rkTeks('Mikrofon belum diizinkan. Klik ikon gembok di alamat browser, lalu izinkan mikrofon.',1)}};
+  document.addEventListener('change',async function(e){if(!e.target||e.target.id!=='pv-fs'||!e.target.files[0])return;try{rkTeks('Merapikan rekaman…');await olah(e.target.files[0]);rkSiap()}catch(x){rkTeks(x.message&&x.message.length<90?x.message:'Berkas suara ini tidak bisa dibaca.',1)}});
+  ACT['pv-dgr']=function(){if(!rk)return;var pb=pembuka();nadaMain(pb);putar(rk.buf,panjang(pb)+.12)};
+  ACT['pv-smp']=function(){if(!rk)return;if(OL.role!=='admin')return toast('Suara hanya bisa diganti oleh admin',true);S.settings.pvwSuara=rk.data;if(commit()===false)return;try{localStorage.setItem(JK,'rekam')}catch(e){}var p=document.getElementById('pv-pl');if(p)p.innerHTML=pilihHTML();rkTeks('Rekaman tersimpan dan dipakai di perangkat ini.');toast('Rekaman tersimpan')};
+  try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){}}catch(e){}
+
+  /* ---------- pita di semua halaman ---------- */
+  function terbuka(p){try{return ui.page==='wainbox'&&p.length===1&&String(WAINBOXAPI.state.sel)===String(p[0].web.telp)}catch(e){return false}}
+  function pita(p){var b=document.getElementById('pv-pita');if(!p.length||document.getElementById('ov')||terbuka(p)){if(b)b.remove();return}
+    if(!b){b=document.createElement('div');b.id='pv-pita';b.setAttribute('role','alert');document.body.appendChild(b)}
+    var w=p[0].web,isi='<span class="pv-ik">🛒</span><div><b>'+(p.length>1?p.length+' Pesanan via Website':'Pesanan via Website')+'</b><small>'+h(w.nama||w.telp)+' · '+rp(total(p[0]))+(p.length>1?' · dan '+(p.length-1)+' lainnya':'')+'</small></div><button type="button" data-act="pv-buka" data-id="'+h(w.telp)+'">Buka pesanan</button>';
+    if(b.dataset.s!==isi){b.dataset.s=isi;b.innerHTML=isi}}
+  function detak(){
+    if(!siap())return;var p=tunggu(),k=p.map(function(d){return d.id}).sort().join('|');
+    if(k!==kunci){if(p.length&&k.split('|').some(function(x){return kunci.indexOf(x)<0})){suara=0;notif(p)}kunci=k;segarkan()}
+    pita(p);
+    var isi=document.querySelector('#ov [data-act="pv-ok"]');if(!isi)jeda=0;else if(!jeda)jeda=Date.now();
+    if(isi&&Date.now()-jeda<90000)return; /* admin sedang mengisi keputusan */
+    if(p.length&&Date.now()-suara>=ULANG&&aktifDisini()){suara=Date.now();ucap()}}
+  function siap(){try{return typeof S!=='undefined'&&!!S&&typeof OL!=='undefined'&&!!OL.sess&&!OL.sim&&['admin','kasir','manager'].indexOf(OL.role)>=0}catch(e){return false}}
+  /* bila ERP dibuka di beberapa tab pada satu komputer, hanya satu tab yang bersuara */
+  var ID=Math.random().toString(36).slice(2);
+  function aktifDisini(){try{var x=JSON.parse(localStorage.getItem('imagritama.pvw.tab')||'null'),n=Date.now();if(!x||x.id===ID||n-x.t>ULANG+8000){localStorage.setItem('imagritama.pvw.tab',JSON.stringify({id:ID,t:n}));return true}return false}catch(e){return true}}
+  function notif(p){try{if('Notification' in window&&Notification.permission==='granted'){var w=p[p.length-1].web,n=new Notification('Pesanan via Website',{body:(w.nama||w.telp)+' · '+rp(total(p[p.length-1])),tag:'pvw-'+w.no,requireInteraction:true});n.onclick=function(){try{window.focus();buka(w.telp);n.close()}catch(e){}}}}catch(e){}}
+  function segarkan(){try{if(ui.page==='wainbox'&&window.WAINBOXAPI)WAINBOXAPI.gambar()}catch(e){}}
+  function buka(wa){try{if(ui.page!=='wainbox')go('wainbox')}catch(e){try{ui.page='wainbox';render()}catch(_){}}setTimeout(function(){try{ACT['wa-buka']({dataset:{id:wa}})}catch(e){}},350)}
+  ACT['pv-buka']=function(t){buka(t.dataset.id)};
+
+  /* ---------- kartu pesanan ---------- */
+  var LBL={setuju:['ok','Disetujui'],revisi:['rev','Direvisi, menunggu pelanggan'],tolak:['tol','Ditolak']};
+  function tabel(d,c){var kur={};(c.kurang||[]).forEach(function(k){kur[k.sku]=k});
+    return '<table class="pv-t"><thead><tr><th colspan="2">Produk</th><th>Jumlah</th><th>Harga</th><th>Subtotal</th></tr></thead><tbody>'+(d.cart||[]).map(function(x){var s=namaSku(x.sku),k=kur[x.sku],b=x.bonus||!(+x.harga>0);
+      return '<tr><td class="pv-f">'+foto(x.sku)+'</td><td class="pv-n"><b>'+h(s.nama)+'</b><span class="'+(k?'pv-kur':'pv-ada')+'">'+(k?(k.ada>0?'Stok kurang: ada '+k.ada+' dari '+k.butuh:'Stok kosong'):'Stok cukup')+'</span></td><td class="pv-q">'+h(x.qty)+'</td><td class="pv-h">'+(b?'Bonus':rp(x.harga))+'</td><td class="pv-s">'+(b?'Gratis':rp(x.harga*x.qty))+'</td></tr>'}).join('')+
+      (d.web.luar||[]).map(function(x){return '<tr><td class="pv-f"><span class="pv-nof">?</span></td><td class="pv-n" colspan="4"><b>'+h(x)+'</b><span class="pv-kur">Belum dikenali di data barang</span></td></tr>'}).join('')+'</tbody></table>'}
+  function kartuDraft(d){var w=d.web,c=cek(d),p=w.putus,l=p&&LBL[p.st],n=(d.cart||[]).filter(function(x){return !x.bonus}).reduce(function(a,x){return a+(+x.qty||0)},0);
+    var teks=((d.cart||[]).some(function(x){return x.bonus})?[]:(w.hadiah||[])).map(function(x){return '<div class="pv-bn">🎁 '+h(x)+'</div>'}).join('');
+    return '<div class="pv-k'+(p?'':' pv-baru')+'"><div class="pv-hd"><div><b>Pesanan via Website</b><small>'+h(w.no)+'</small></div><span class="pv-st '+(l?l[0]:'br')+'">'+(l?l[1]:'Menunggu konfirmasi')+'</span></div>'+tabel(d,c)+teks+
+      '<div class="pv-jm">'+(pot(d)?'<div><span>Potongan</span><span>'+rp(-pot(d))+'</span></div>':'')+(w.ongkir?'<div><span>Ongkir</span><span>'+rp(w.ongkir)+'</span></div>':'')+'<div class="pv-tt"><span>Total '+n+' barang'+(w.ongkir?'':'<small>Belum termasuk ongkir</small>')+'</span><b>'+rp(total(d))+'</b></div></div>'+
+      (p&&p.ket?'<div class="pv-kt">Keterangan: '+h(p.ket)+'</div>':'')+(p?'<div class="pv-ol">'+l[1].split(',')[0]+' oleh '+h(p.oleh||'-')+' · '+h(jam(p.waktu))+'</div>':'')+
+      (boleh()?aksi(d,p):'')+'</div>'}
+  function aksi(d,p){var i='data-id="'+h(d.id)+'"',st=p&&p.st;
+    if(st==='tolak')return '<div class="pv-ak"><button type="button" class="pv-b2" data-act="pv-setuju" '+i+'>Batalkan penolakan dan setujui</button></div>';
+    if(st==='setuju')return '<div class="pv-ak">'+(d.web.bayar?'<span class="pv-ada">Pembayaran sudah diterima</span>':'<button type="button" class="pv-b1" data-act="web-bayar" '+i+'>Pembayaran diterima</button>')+'<button type="button" class="pv-b2" data-act="pv-revisi" '+i+'>Revisi</button><button type="button" class="pv-b3" data-act="pv-tolak" '+i+'>Batalkan</button></div>';
+    return '<div class="pv-ak"><button type="button" class="pv-b1" data-act="pv-setuju" '+i+'>Setujui</button><button type="button" class="pv-b2" data-act="pv-revisi" '+i+'>Revisi</button><button type="button" class="pv-b3" data-act="pv-tolak" '+i+'>Tolak</button></div>'}
+  function jam(x){try{return new Date(x).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+  function kartu(r){var no=r&&r.tipe==='text'?kodeDari(r.teks):'';if(!no||String(r.wa_id).indexOf('web-')===0)return '';
+    var d=cari(no);if(d&&String(d.web.telp)===String(r.wa_id))return kartuDraft(d);
+    var j=jadi(no);if(j)return '<div class="pv-k"><div class="pv-hd"><div><b>Pesanan via Website</b><small>'+h(no)+'</small></div><span class="pv-st ok">Sudah menjadi transaksi '+h(j.no)+'</span></div></div>';
+    if(Date.now()-new Date(r.waktu).getTime()<864e5)minta();return ''}
+  function minta(){if(Date.now()-nudge<6000)return;nudge=Date.now();try{WEBINT.waPesanan(false).then(function(n){if(n>0){detak();segarkan()}})}catch(e){}}
+
+  /* ---------- keputusan ---------- */
+  function ambil(id){return drafts().find(function(d){return d.id===id})}
+  function daftar(d){var n=0;return (d.cart||[]).map(function(x){var s=namaSku(x.sku),b=x.bonus||!(+x.harga>0);n++;return n+'. '+s.nama+'\n    '+(b?x.qty+' × Gratis (bonus)':x.qty+' × '+rp(x.harga)+' = '+rp(x.qty*x.harga))}).join('\n')}
+  function rinci(d,ong){return daftar(d)+'\n\nSubtotal: '+rp(sub(d))+(pot(d)?'\nPotongan: '+rp(-pot(d)):'')+(ong>0?'\nOngkir: '+rp(ong):'')+'\n*Total: '+rp(Math.max(0,sub(d)-pot(d))+(ong||0))+'*'+(ong>0?'':'\nBelum termasuk ongkir.')}
+  function pesanSetuju(d,ong,byr,ket){return '✅ *Pesanan disetujui*\n'+d.web.no+'\n\n'+rinci(d,ong)+(byr?'\n\n*Cara pembayaran*\n'+byr:'')+(ket?'\n\n'+ket:'')+(d.web.alamat?'':'\n\nMohon kirim nama penerima dan alamat lengkap di chat ini. Kalau diambil di toko, cukup balas *ambil di toko*.')}
+  function pesanRevisi(d,ket){return '✏️ *Pesanan direvisi*\n'+d.web.no+(ket?'\n\n'+ket:'')+'\n\n'+rinci(d,+d.web.ongkir||0)+'\n\nBalas *SETUJU* kalau sudah sesuai, atau tulis perubahan yang diinginkan.'}
+  function pesanTolak(d,als,ket){return 'Mohon maaf, pesanan *'+d.web.no+'* belum bisa kami proses.\nAlasan: '+als+(ket?'\n\n'+ket:'')+'\n\nKalau berkenan, kami bantu carikan produk pengganti.'}
+  function pratinjau(t){return '<label class="lbl">Pesan yang diterima pelanggan</label><pre class="pv-pr" id="pv-pr">'+h(t)+'</pre>'}
+  function isian(i){var e=document.getElementById(i);return e?String(e.value||'').trim():''}
+  function angka(i){return Math.max(0,parseInt(isian(i).replace(/\D/g,''),10)||0)}
+  function caraBayar(){try{return (S.settings&&S.settings.pvwBayar)||''}catch(e){return ''}}
+  ACT['pv-setuju']=function(t){var d=ambil(t.dataset.id);if(!d)return;var c=cek(d),k=(c.kurang||[]).length||(d.web.luar||[]).length;
+    openModal('Setujui pesanan',(k?'<div class="pv-aw">Ada produk yang stoknya kurang atau belum dikenali. Pakai Revisi, atau setujui kalau pemasok sudah pasti siap.</div>':'')+
+      '<div class="field"><label class="lbl" for="pv-ong">Ongkir (Rp), kosongkan kalau belum tahu</label><input class="in" id="pv-ong" inputmode="numeric" value="'+(d.web.ongkir||'')+'"></div><div class="field"><label class="lbl" for="pv-byr">Cara pembayaran (diingat untuk pesanan berikutnya)</label><textarea class="in" id="pv-byr" rows="3" placeholder="Contoh: transfer ke rekening toko, QRIS, atau bayar di toko">'+h(caraBayar())+'</textarea></div><div class="field"><label class="lbl" for="pv-ket">Keterangan tambahan</label><textarea class="in" id="pv-ket" rows="2" placeholder="Contoh: stok tersedia, dikirim besok pagi"></textarea></div>'+pratinjau(pesanSetuju(d,+d.web.ongkir||0,caraBayar(),'')),
+      '<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="pv-ok" data-m="setuju" data-id="'+h(d.id)+'">Setujui dan kirim</button>','md')};
+  var ALS=['Stok sedang kosong','Produk sudah tidak dijual','Lokasi di luar jangkauan pengiriman','Pesanan ganda','Lainnya'];
+  ACT['pv-tolak']=function(t){var d=ambil(t.dataset.id);if(!d)return;
+    openModal('Tolak pesanan','<div class="field"><label class="lbl" for="pv-als">Alasan</label><select class="in" id="pv-als">'+ALS.map(function(a){return '<option>'+a+'</option>'}).join('')+'</select></div><div class="field"><label class="lbl" for="pv-ket">Keterangan untuk pelanggan</label><textarea class="in" id="pv-ket" rows="3" placeholder="Contoh: stok datang lagi hari Jumat"></textarea></div>'+pratinjau(pesanTolak(d,ALS[0],'')),
+      '<button class="btn" data-act="close">Batal</button><button class="btn danger" data-act="pv-ok" data-m="tolak" data-id="'+h(d.id)+'">Tolak dan kirim</button>','md')};
+  function katalog(){try{return WEBINT.webKatalog()}catch(e){return []}}
+  function hargaKat(x){var p=x.promo&&+x.promo.harga;return Math.round(p>0?p:+x.harga||0)}
+  function salin(d,cart,bonus){return Object.assign({},d,{cart:cart.filter(function(c){return +c.qty>0&&(!c.bonus||bonus)}),web:Object.assign({},d.web)})}
+  function rvIsi(){var d=ambil(rv.id);if(!d)return '';
+    return '<div class="scroll"><table class="pv-t pv-e"><tbody>'+rv.cart.map(function(c,i){var s=namaSku(c.sku);return '<tr'+(+c.qty>0?'':' class="pv-ha"')+'><td class="pv-f">'+foto(c.sku)+'</td><td class="pv-n"><b>'+h(s.nama)+'</b><span>'+(c.bonus?'Bonus':rp(c.harga))+'</span></td><td class="pv-q"><div class="pv-stp"><button type="button" data-act="pv-n" data-i="'+i+'" data-v="-1" aria-label="Kurangi">−</button><input inputmode="numeric" data-pvq="'+i+'" value="'+h(c.qty)+'" aria-label="Jumlah"><button type="button" data-act="pv-n" data-i="'+i+'" data-v="1" aria-label="Tambah">+</button></div></td><td class="pv-s">'+(c.bonus?'Gratis':rp(c.harga*c.qty))+'</td></tr>'}).join('')+'</tbody></table></div>'}
+  function rvGambar(){var e=document.getElementById('pv-rv');if(e)e.innerHTML=rvIsi();prevUlang()}
+  ACT['pv-revisi']=function(t){try{speechSynthesis.cancel()}catch(e){}var d=ambil(t.dataset.id);if(!d)return;rv={id:d.id,cart:(d.cart||[]).map(function(c){return Object.assign({},c)}),awal:sub(d)};
+    var ada=(d.cart||[]).some(function(c){return c.bonus})||(d.web.hadiah||[]).length;
+    openModal('Revisi pesanan','<div id="pv-rv">'+rvIsi()+'</div><div class="pv-tb"><input class="in" id="pv-add" list="pv-dl" placeholder="Tambah atau ganti produk: ketik namanya" aria-label="Tambah produk"><datalist id="pv-dl">'+katalog().map(function(x){return '<option value="'+h(x.nama+' ['+x.sku+']')+'">'+rp(hargaKat(x))+'</option>'}).join('')+'</datalist><button type="button" class="btn" data-act="pv-add">Tambah</button></div>'+(ada?'<label class="pv-ck"><input type="checkbox" id="pv-bns" checked> Bonus tetap diberikan</label>':'')+'<div class="field"><label class="lbl" for="pv-ket">Keterangan untuk pelanggan</label><textarea class="in" id="pv-ket" rows="2" placeholder="Contoh: stok Lindomin 400 ml tinggal 3"></textarea></div>'+pratinjau(pesanRevisi(d,'')),
+      '<button class="btn" data-act="close">Batal</button><button class="btn pri" data-act="pv-ok" data-m="revisi" data-id="'+h(d.id)+'">Simpan dan kirim revisi</button>','md')};
+  ACT['pv-n']=function(t){if(!rv)return;var c=rv.cart[+t.dataset.i];if(!c)return;c.qty=Math.max(0,(+c.qty||0)+(+t.dataset.v));rvGambar()};
+  ACT['pv-add']=function(){var v=isian('pv-add'),m=/\[([^\]]+)\]$/.exec(v),x=katalog().find(function(k){return m?k.sku===m[1]:v&&String(k.nama).toLowerCase()===v.toLowerCase()});if(!x)return toast('Pilih produk dari daftar yang muncul',true);
+    var a=rv.cart.find(function(c){return c.sku===x.sku&&!c.bonus});if(a)a.qty=(+a.qty||0)+1;else rv.cart.push({sku:x.sku,qty:1,harga:hargaKat(x)});document.getElementById('pv-add').value='';rvGambar()};
+  function bonusOk(){var b=document.getElementById('pv-bns');return b?b.checked:true}
+  function rvDraft(d){var x=salin(d,rv.cart,bonusOk());if(!bonusOk()){x.web.hadiah=[];x.web.hadiahRaw=[];x.web.paket=[];x.dNilai=0}return x}
+  function prevUlang(){var b=document.querySelector('#mfoot [data-act="pv-ok"]'),p=document.getElementById('pv-pr');if(!b||!p)return;var d=ambil(b.dataset.id);if(!d)return;var m=b.dataset.m,k=isian('pv-ket');
+    p.textContent=m==='setuju'?pesanSetuju(d,angka('pv-ong'),isian('pv-byr'),k):m==='tolak'?pesanTolak(d,isian('pv-als'),k):pesanRevisi(rvDraft(d),k)}
+  document.addEventListener('input',function(e){var t=e.target;if(!t||!t.closest||!t.closest('#ov'))return;if(t.dataset&&t.dataset.pvq!==undefined&&rv){var c=rv.cart[+t.dataset.pvq];if(c)c.qty=Math.min(9999,parseInt(String(t.value).replace(/\D/g,''),10)||0);prevUlang();return}if(/^pv-/.test(t.id||''))prevUlang()});
+  document.addEventListener('change',function(e){var t=e.target;if(!t||!t.closest||!t.closest('#ov'))return;if(t.dataset&&t.dataset.pvq!==undefined)rvGambar();else if(t.id==='pv-als'||t.id==='pv-bns')prevUlang()});
+  async function kirimWA(wa,teks){var tok=await olToken(),r=await fetch(SB_CFG.url+'/functions/v1/wa-kirim',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_CFG.key,Authorization:'Bearer '+tok},body:JSON.stringify({to:wa,teks:teks})}),j=await r.json().catch(function(){return {}});if(!r.ok||!j.ok)throw new Error(j.error||('kode '+r.status))}
+  ACT['pv-ok']=async function(t){var d=ambil(t.dataset.id),m=t.dataset.m;if(!d||sibuk)return;if(!boleh())return toast('Akun ini tidak bisa memutuskan pesanan',true);
+    var ket=isian('pv-ket'),ong=angka('pv-ong'),byr=isian('pv-byr'),als=isian('pv-als'),baru=m==='revisi'?rvDraft(d):null,teks;
+    if(m==='setuju'){if(!byr)return toast('Isi cara pembayaran dulu supaya pelanggan tahu cara membayar',true);teks=pesanSetuju(d,ong,byr,ket)}
+    else if(m==='tolak'){if(als==='Lainnya'&&!ket)return toast('Tulis alasan penolakan di kolom keterangan',true);teks=pesanTolak(d,als==='Lainnya'?ket:als,als==='Lainnya'?'':ket)}
+    else{if(!baru.cart.some(function(c){return +c.harga>0}))return toast('Pesanan kosong. Pakai Tolak kalau tidak bisa dipenuhi.',true);teks=pesanRevisi(baru,ket)}
+    sibuk=true;t.disabled=true;var lama=t.textContent;t.textContent='Mengirim…';
+    try{await kirimWA(d.web.telp,teks)}catch(e){sibuk=false;t.disabled=false;t.textContent=lama;return toast('Belum terkirim, keputusan tidak disimpan: '+e.message,true)}
+    d=ambil(d.id)||d;
+    if(m==='setuju'){d.web.ongkir=ong;if(S.settings)S.settings.pvwBayar=byr}
+    if(m==='revisi'){d.cart=baru.cart;d.dNilai=baru.dNilai;d.web.hadiah=baru.web.hadiah;d.web.hadiahRaw=baru.web.hadiahRaw;d.web.paket=baru.web.paket}
+    d.web.total=total(d);d.web.cek=cek(d);d.web.putus={st:m,oleh:OL.nama||OL.role||'',waktu:new Date().toISOString(),ket:m==='tolak'?[als,ket].filter(Boolean).join('. '):ket};
+    try{AUD('WhatsApp','Pesanan '+d.web.no+' '+({setuju:'disetujui',revisi:'direvisi',tolak:'ditolak'})[m]+(d.web.putus.ket?': '+d.web.putus.ket:''),d.id)}catch(e){}
+    var ok=commit()!==false;sibuk=false;
+    try{await olRest('pesanan_web?no=eq.'+encodeURIComponent(d.web.no),{method:'PATCH',body:JSON.stringify({status:({setuju:'Disetujui',revisi:'Revisi',tolak:'Ditolak'})[m]})})}catch(e){}
+    closeModal();rv=null;try{speechSynthesis.cancel()}catch(e){}detak();segarkan();
+    toast(ok?'Pesanan '+({setuju:'disetujui',revisi:'direvisi',tolak:'ditolak'})[m]+' dan pelanggan sudah diberi tahu':'Pesan terkirim, tetapi data terkunci. Muat ulang ERP lalu periksa kartu.',!ok)};
+
+  /* ---------- gaya ---------- */
+  var st=document.createElement('style');st.textContent=
+  '.pv-k{align-self:flex-start;width:min(620px,96%);background:#fff;border:1px solid #d9e1ee;border-radius:14px;color:#14213a;font-size:14px;box-shadow:0 2px 8px rgba(16,32,64,.08);overflow:hidden;flex:none}.pv-k.pv-baru{border-color:#1b5fd9;box-shadow:0 0 0 3px rgba(27,95,217,.16)}'+
+  '.pv-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:#f3f7ff;border-bottom:1px solid #e4e9f1}.pv-hd b{display:block;font-size:15px}.pv-hd small{color:#5b6b82;font-size:12px}'+
+  '.pv-st{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}.pv-st.br{background:#ffc82e;color:#3d2c00}.pv-st.ok{background:#d9f3e4;color:#0f5c33}.pv-st.rev{background:#e3edff;color:#134aad}.pv-st.tol{background:#fde4e1;color:#a3211a}'+
+  '.pv-t{width:100%;border-collapse:collapse}.pv-t th{font-size:12px;font-weight:600;color:#5b6b82;text-align:right;padding:8px 6px;border-bottom:1px solid #e4e9f1}.pv-t th:first-child{text-align:left;padding-left:14px}.pv-t th:last-child,.pv-t td:last-child{padding-right:14px}.pv-t td{padding:9px 6px;border-bottom:1px solid #eef1f6;vertical-align:middle;text-align:right;font-variant-numeric:tabular-nums}.pv-t td.pv-f{width:66px;padding-left:14px;text-align:left}.pv-t td.pv-n{text-align:left}.pv-t img,.pv-nof{width:48px;height:48px;object-fit:contain;border:1px solid #e4e9f1;border-radius:9px;background:#fff;display:grid;place-items:center;font-weight:700;color:#8796ad}'+
+  '.pv-n b{display:block;font-weight:600;line-height:1.3}.pv-n span{font-size:12.5px;color:#5b6b82}.pv-n .pv-ada,.pv-ada{color:#12703f}.pv-n .pv-kur{color:#b3261e;font-weight:600}.pv-q{font-weight:700;font-size:15px}.pv-h{white-space:nowrap;color:#5b6b82}.pv-s{white-space:nowrap;font-weight:700}'+
+  '.pv-bn{margin:8px 14px 0;padding:7px 11px;border-radius:9px;background:#effaf3;color:#14532d;font-weight:600;font-size:13px}.pv-jm{padding:10px 14px}.pv-jm>div{display:flex;justify-content:space-between;color:#5b6b82}.pv-jm .pv-tt{align-items:flex-end;color:#14213a;font-weight:600;margin-top:2px}.pv-tt small{display:block;font-weight:400;font-size:12px;color:#5b6b82}.pv-tt b{font-size:20px;line-height:1.1}'+
+  '.pv-kt,.pv-ol{padding:0 14px 8px;font-size:13px}.pv-ol{color:#5b6b82;font-size:12px}.pv-ak{display:flex;gap:8px;padding:10px 14px 13px;border-top:1px solid #e4e9f1;align-items:center;flex-wrap:wrap}.pv-ak button{flex:1 1 auto;min-height:42px;border-radius:10px;font:600 14px/1 inherit;font-family:inherit;cursor:pointer;border:1.5px solid transparent;padding:0 14px}.pv-b1{background:#1b5fd9;color:#fff}.pv-b1:hover{background:#154db3}.pv-b2{background:#fff;color:#134aad;border-color:#b9cdf0!important}.pv-b3{background:#fff;color:#b3261e;border-color:#efc3be!important}'+
+  '#pv-pita{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9000;width:min(560px,94vw);display:flex;align-items:center;gap:12px;padding:11px 12px 11px 16px;border-radius:14px;background:#0b2a5b;color:#fff;box-shadow:0 12px 34px rgba(8,20,48,.4);border:2px solid #ffc82e}#pv-pita .pv-ik{font-size:24px}#pv-pita>div{flex:1;min-width:0}#pv-pita b{display:block;font-size:15px}#pv-pita small{font-size:13px;opacity:.9}#pv-pita button{border:0;border-radius:10px;min-height:42px;padding:0 16px;background:#ffc82e;color:#1d1600;font-weight:700;font-family:inherit;font-size:14px;cursor:pointer;white-space:nowrap}'+
+  '.wa-it.pv-pin{background:#fff6d9;box-shadow:inset 4px 0 0 #f0a800}.pv-lb{display:inline-block;background:#f0a800;color:#2b1f00;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:99px;margin-top:2px}'+
+  '.pv-pr{white-space:pre-wrap;overflow-wrap:anywhere;background:#e7f7ee;border:1px solid #c5e6d3;border-radius:10px;padding:10px 12px;margin:4px 0 0;font:13.5px/1.45 inherit;font-family:inherit;max-height:240px;overflow:auto;color:#14213a}.pv-aw{background:#fff4e0;border:1px solid #f2cf95;color:#6d4300;border-radius:10px;padding:9px 12px;margin-bottom:10px}.pv-tb{display:flex;gap:8px;margin:10px 0}.pv-tb input{flex:1;min-width:0}.pv-ck{display:flex;gap:8px;align-items:center;margin:0 0 10px;font-weight:600}.pv-ha{opacity:.45}.pv-stp{display:inline-flex;align-items:center;border:1.5px solid #cdd6e4;border-radius:10px}.pv-stp button{width:36px;height:36px;border:0;background:none;font-size:19px;color:#1b5fd9;cursor:pointer}.pv-stp input{width:44px;border:0;text-align:center;font:700 15px inherit;font-family:inherit;outline:0;background:none}'+
+  '.pv-sr{display:flex;align-items:center;gap:10px;border:1.5px solid #dbe3ef;border-radius:11px;padding:0 10px 0 12px;min-width:0}.pv-gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.pv-sl{margin:14px 0 6px}.pv-sr.on{border-color:#1b5fd9;background:#f2f7ff}.pv-sr label{flex:1;display:flex;align-items:center;gap:11px;min-height:52px;cursor:pointer}.pv-sr input{width:18px;height:18px;margin:0;flex:none;accent-color:#1b5fd9}.pv-sr b{display:block;font-size:14px}.pv-sr small{color:#5b6b82;font-size:12.5px}.pv-sr button{min-height:36px;border:1.5px solid #b9cdf0;border-radius:9px;background:#fff;color:#134aad;font-weight:600;font-family:inherit;font-size:13px;padding:0 12px;cursor:pointer}.pv-sr button:disabled{opacity:.45;cursor:default}.pv-dt{margin-top:12px;border-top:1px solid #e4e9f1;padding-top:10px}.pv-dt summary{cursor:pointer;font-weight:600;color:#134aad;padding:6px 0}'+
+  '.pv-rkp{margin:0 0 6px}.pv-rkb{margin:0 0 14px;font-size:22px;font-weight:700;color:#134aad}.pv-rkr{display:flex;gap:8px;flex-wrap:wrap}.pv-rkr>*{flex:1 1 150px;min-height:44px;border-radius:10px;font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer;border:1.5px solid transparent;display:flex;align-items:center;justify-content:center;padding:0 14px}.pv-rks{margin:12px 0;font-weight:600;color:#12703f}.pv-rks.g{color:#b3261e}'+
+  '@media(max-width:640px){.pv-t th:nth-child(3),.pv-t .pv-h{display:none}.pv-t th:nth-child(2){display:table-cell}.pv-k{width:100%}.pv-t td.pv-f{width:50px;padding-left:10px}.pv-t img,.pv-nof{width:38px;height:38px}.pv-t th:first-child{padding-left:10px}#pv-pita{bottom:74px}}';
+  document.head.appendChild(st);
+  window.PVW={kartu:kartu,nada:NADA,nadaKe:nadaKe,pin:function(wa){return tunggu().some(function(d){return String(d.web.telp)===String(wa)})?1:0},kode:kodeDari,tunggu:tunggu,detak:detak,ucap:ucap,suara:pilihSuara,
+    cek:function(rows){if((rows||[]).some(function(r){var k=r.arah==='masuk'&&r.tipe==='text'&&Date.now()-new Date(r.waktu).getTime()<864e5&&kodeDari(r.teks);return k&&!cari(k)&&!jadi(k)}))minta()}};
+  setInterval(detak,2000);setTimeout(detak,3000);
+  setInterval(function(){try{if(siap())WEBINT.waPesanan(false).then(function(n){if(n>0)detak()})}catch(e){}},20000);
+})();
+</script>
+<script>
 /* ====== ALARM PEMBAYARAN ONLINE: notifikasi berulang & konfirmasi owner ====== */
 (function(){
   'use strict';
@@ -32759,6 +32986,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
     return drafts().filter(function(d){
       if(!d || !d.web) return false;
       if(d.web.bayar) return false;
+      if(d.web.via === 'website') return false; /* ditangani kartu Pesanan via Website */
       if(d.web.tahap !== 'Menunggu pembayaran') return false;
       return !LUNAS(d.web.status);
     });
