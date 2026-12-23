@@ -29440,7 +29440,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
         const pa=typeof promoAktif==='function'&&promoAktif(s,'web')&&(typeof promoSisa!=='function'||promoSisa(s)>0);
 
-        return {sku:i.sku,pid:i.pid,nama:i.nama,kategori:i.kategori,sub:s.sub||'',kemasan:i.kemasan,harga:i.harga,harga_promo:pa?Math.round(+s.promo.harga):null,promo_selesai:pa&&s.promo.selesai?s.promo.selesai:null,stok:i.stok,ada_foto:!!(i.pid&&imgOf(i.pid)),urut:ix}});
+        return {sku:i.sku,pid:i.pid,nama:i.nama,kategori:i.kategori,sub:s.sub||'',kemasan:i.kemasan,harga:i.harga,harga_promo:pa?Math.round(i.promo&&+i.promo.harga>0?+i.promo.harga:+s.promo.harga):null,promo_selesai:pa&&s.promo.selesai?s.promo.selesai:null,stok:i.stok,ada_foto:!!(i.pid&&imgOf(i.pid)),urut:ix}});
 
       const n=await olRest('rpc/publish_katalog',{method:'POST',body:JSON.stringify({items,fotos:null})});
 
