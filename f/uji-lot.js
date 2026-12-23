@@ -26,7 +26,7 @@ function lotCard(){
 const _stok0=PAGES.stok;
 PAGES.stok=()=>{const p=_stok0();p.html=lotCard()+p.html;return p};
 const _dashLot=PAGES.dashboard;
-PAGES.dashboard=()=>{const p=_dashLot.apply(this,arguments);try{
+PAGES.dashboard=()=>{const p=_dashLot();try{
   if(lotOwner()){const R=lotRingkas(),W=R.ex.concat(R.d90,R.d180);if(W.length)p.html=`<div class="card" style="margin-bottom:12px;border-left:4px solid ${R.ex.length?'#d92d20':'#f79009'}"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Peringatan kedaluwarsa</b><span class="small muted">🔒 Hanya owner/admin</span><button class="btn sm" style="margin-left:auto" data-act="lot-kelola">Atur kebijakan</button></div>${W.slice(0,5).map(x=>{const st=lotStat(x.exp);return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">${badge(st[0],st[1])}<span>${esc(lotNama(x))}</span><span class="small muted">${fmtTgl(x.exp)} · ${st[2]<0?'lewat '+num(-st[2])+' hari':num(st[2])+' hari lagi'}${x.kb?' · '+esc(x.kb):' · belum ada kebijakan'}</span></div>`}).join('')}${W.length>5?`<div class="small muted" style="margin-top:8px">dan ${W.length-5} lainnya</div>`:''}</div>`+p.html}
 }catch(e){}return p};
 function lotBody(){
