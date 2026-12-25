@@ -80,7 +80,7 @@ const SB_CFG={url:'https://grwvnujssvmnxponmpre.supabase.co',key:'sb_publishable
         +'<tr><td>Tanggal</td><td>'+escP(tglP(r.tgl))+'</td></tr>';
       if(r.pelanggan)rows+='<tr><td>Pelanggan</td><td>'+escP(r.pelanggan)+'</td></tr>';
       if(r.items_count!=null)rows+='<tr><td>Jumlah barang</td><td>'+escP(r.items_count)+' jenis</td></tr>';
-      rows+='<tr><td>Total di database</td><td>'+escP(rpP(r.total))+'</td></tr>';
+      rows+='<tr><td>Total barang di database (belum termasuk ongkir)</td><td>'+escP(rpP(r.total))+'</td></tr>';
       var itemTbl='';
       if(Array.isArray(r.items)&&r.items.length){
         var itemRows=r.items.map(function(it){
@@ -89,7 +89,7 @@ const SB_CFG={url:'https://grwvnujssvmnxponmpre.supabase.co',key:'sb_publishable
         itemTbl='<table class="pv-items"><thead><tr><th>Barang</th><th>Qty</th><th>Harga</th><th>Subtotal</th></tr></thead><tbody>'+itemRows+'</tbody></table>';
       }
       info='<table class="pv-tbl"><tbody>'+rows
-        +'</tbody></table>'+itemTbl+'<div class="pv-note">Cocokkan data di atas dengan struk yang Anda pegang. Nomor, tanggal, dan total harus sama.</div>';
+        +'</tbody></table>'+itemTbl+'<div class="pv-note">Cocokkan data di atas dengan struk yang Anda pegang. Nomor, tanggal, dan total barang harus sama. Kalau struk memuat ongkos kirim, total struk = total barang + ongkir.</div>';
     }
     return '<div class="pv-res" style="background:'+bg+';border-color:'+warna+'55"><h2 style="color:'+warna+'">'+ikon+' '+escP(judul)+'</h2><div>'+escP(pesan)+'</div>'+info+'</div>';
   }
