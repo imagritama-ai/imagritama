@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261225-tempo12"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261225-tempo13"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 
 @media (max-width:600px){
 
@@ -3923,7 +3923,7 @@ function gridHTML(){
 
     const q=D.inv[s.sku].qty,st=stockStatus(s),g=grpOf(s.kategori),inCart=P().cart.find(c=>c.sku===s.sku);
 
-    return `<div class="pc"><span class="gb g-${g==='Plant Health'?'Plant':g}">${esc(g)}</span><div class="pi">${canImg()&&s.pid?`<button class="pcam" data-act="foto-pick" data-pid="${esc(s.pid)}" title="Pasang / ganti foto produk" aria-label="Pasang foto ${esc(s.nama)}">${ic('cam')}</button>`:''}${imgOf(s.pid)?`<img src="${imgOf(s.pid)}" alt="${esc(s.nama)}" loading="lazy">`:skuIcon(s.kategori)}</div><div class="nm" title="${esc(s.nama)}">${esc(s.nama)}</div><div class="sk">SKU: ${esc(s.sku)}</div><div class="pr">${rp(s.harga)} <small>/ ${satuan(s)}</small></div><div class="st ${st.t==='Menipis'?'low':q<=0?'out':''}"><span>${ic('box')} Stok: ${num(q)}</span><button class="add" data-act="pos-add" data-sku="${esc(s.sku)}" aria-label="Tambah ${esc(s.nama)} ke keranjang" ${q<=0?'disabled':''}>${inCart?'<b style="font-size:12px">'+inCart.qty+'</b>':ic('plus')}</button></div></div>`;
+    return `<div class="pc"><span class="gb g-${g==='Plant Health'?'Plant':g}">${esc(g)}</span><div class="pi">${canImg()&&s.pid?`<button class="pcam" data-act="foto-pick" data-pid="${esc(s.pid)}" title="Pasang / ganti foto produk" aria-label="Pasang foto ${esc(s.nama)}">${ic('cam')}</button>`:''}${imgOf(s.pid)?`<img src="${imgOf(s.pid)}" alt="${esc(s.nama)}" loading="lazy">`:skuIcon(s.kategori)}</div><div class="nm" title="${esc(s.nama)}">${esc(s.nama)}</div><div class="sk">SKU: ${esc(s.sku)}</div><div class="pr">${typeof hargaKat==='function'?hargaKat(s):rp(s.harga)} <small>/ ${satuan(s)}</small></div><div class="st ${st.t==='Menipis'?'low':q<=0?'out':''}"><span>${ic('box')} Stok: ${num(q)}</span><button class="add" data-act="pos-add" data-sku="${esc(s.sku)}" aria-label="Tambah ${esc(s.nama)} ke keranjang" ${q<=0?'disabled':''}>${inCart?'<b style="font-size:12px">'+inCart.qty+'</b>':ic('plus')}</button></div></div>`;
 
   }).join('')+(l.length>shown.length?`<div style="grid-column:1/-1;text-align:center"><button class="btn sm" data-act="pos-more">Tampilkan lebih banyak (${l.length-shown.length})</button></div>`:'');
 
@@ -13603,7 +13603,7 @@ T(()=>{
 
       const q=D.inv[s.sku].qty,st=stockStatus(s),g=grpOf(s.kategori),inC=P().cart.find(c=>c.sku===s.sku),im=imgOf(s.pid);
 
-      return `<div class="pl${q<=0?' hab':''}" data-act="${q>0?'pos-add':'noop'}" data-sku="${esc(s.sku)}"><div class="plimg">${im?`<img src="${im}" alt="${esc(s.nama)}" loading="lazy">`:skuIcon(s.kategori)}</div><div class="plnm"><b title="${esc(s.nama)}">${esc(s.nama)}</b><small>${esc(s.sku)} · ${esc(g)}</small></div><div class="plpr">${rp(s.harga)}<small>/ ${satuan(s)}</small></div><div class="plst ${st.t==='Menipis'?'low':q<=0?'out':''}">Stok ${num(q)}</div><button class="add" data-act="pos-add" data-sku="${esc(s.sku)}" aria-label="Tambah ${esc(s.nama)} ke keranjang" ${q<=0?'disabled':''}>${inC?'<b style="font-size:12px">'+inC.qty+'</b>':ic('plus')}</button></div>`;
+      return `<div class="pl${q<=0?' hab':''}" data-act="${q>0?'pos-add':'noop'}" data-sku="${esc(s.sku)}"><div class="plimg">${im?`<img src="${im}" alt="${esc(s.nama)}" loading="lazy">`:skuIcon(s.kategori)}</div><div class="plnm"><b title="${esc(s.nama)}">${esc(s.nama)}</b><small>${esc(s.sku)} · ${esc(g)}</small></div><div class="plpr">${typeof hargaKat==='function'?hargaKat(s):rp(s.harga)}<small>/ ${satuan(s)}</small></div><div class="plst ${st.t==='Menipis'?'low':q<=0?'out':''}">Stok ${num(q)}</div><button class="add" data-act="pos-add" data-sku="${esc(s.sku)}" aria-label="Tambah ${esc(s.nama)} ke keranjang" ${q<=0?'disabled':''}>${inC?'<b style="font-size:12px">'+inC.qty+'</b>':ic('plus')}</button></div>`;
 
     }).join('')+(l.length>shown.length?`<div style="text-align:center;padding:8px"><button class="btn sm" data-act="pos-more">Tampilkan lebih banyak (${l.length-shown.length})</button></div>`:'')+'</div>';
 
@@ -29518,7 +29518,7 @@ ${S.docs.some(x=>x.no===d.no)&&D.doc[d.no]?jejakPosting(d.no):''}`}
 
     const p=P(),notes=[];if(window.pkRestore)pkRestore(p);
 
-    (p.cart||[]).forEach(c=>{if(c.hadiah||c.paketW)return;const s=skuOf(c.sku);if(!s)return;const pr=s.promo;if(c.hm)return;
+    (p.cart||[]).forEach(c=>{if(c.hadiah||c.paketW)return;const s=skuOf(c.sku);if(!s)return;const pr=s.promo;if(c.hm||c.np)return;
 
       const KP=typeof kanalPos==='function'?kanalPos():'toko';if(promoAktif(s,KP)){const sisa=promoSisa(s);
 
@@ -33917,6 +33917,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
    '.kf-pay .line{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:13.5px}',
    '.kf-pay .line.big{font-size:16px;font-weight:800;border-top:1px dashed #c7d3ea;margin-top:4px;padding-top:6px}',
    '.kf-nrm{display:block;margin:2px 0 0 auto;border:0;background:transparent;color:#1d4ed8;font-size:11px;font-weight:600;padding:2px 0;cursor:pointer;white-space:nowrap}',
+   '.kf-prm{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:2px}.kf-prm .kf-nrm{margin:0}.kt-promo,.kt-nego{display:inline-block;font-size:10.5px;font-weight:700;line-height:1.5;padding:0 6px;border-radius:99px;background:#fff1d6;color:#92400e;white-space:nowrap}.kt-nego{background:#e6eefc;color:#1d4ed8}.kt-lama{font-weight:400;font-size:11px;color:#667085}@media(max-width:760px){.kt-b{display:block;margin:2px 0}}',
    '.kf-ok{color:#15803d}.kf-bad{color:#b91c1c}'
   ].join('\n');document.head.appendChild(css);
 
@@ -33965,14 +33966,31 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   /* --- harga nego hanya untuk transaksi ini: satu ketukan mengembalikan ke harga normal jenis pelanggan --- */
   function normalNya(c){var s=skuOf(c.sku);if(!s||!(+s.harga>0)||c.hadiah||c.paketW)return 0;
     var m=mitraOf(P().mitra);return lpTier(s,P().tier||(m&&m.tingkat)||'umum')}
+  /* promo yang sedang berlaku untuk satu produk di saluran kasir yang dipilih (0 = tidak ada) */
+  function promoNya(s,qty){try{if(!s||!s.promo||typeof promoAktif!=='function')return 0;
+    return promoAktif(s,typeof kanalPos==='function'?kanalPos():'toko')&&promoSisa(s)>=(qty||1)?+s.promo.harga:0}catch(e){return 0}}
+  /* daftar produk memakai harga yang sama dengan yang akan masuk keranjang */
+  window.hargaKat=function(s){var h=promoNya(s,1);return h?rp(h)+' <span class="kt-b"><s class="kt-lama">'+num(s.harga)+'</s> <span class="kt-promo">Promo</span></span>':rp(s.harga)};
   var _cart=cartHTML;
   cartHTML=function(){
     var h=_cart.apply(this,arguments);
     return T(function(){return h.replace(/<input class="[^"]*\bpin\b[^"]*"[^>]*data-chg="pos-price"[^>]*data-i="(\d+)"[^>]*>/g,function(m,i){
-      var c=P().cart[+i];if(!c||!c.hm)return m;var n=normalNya(c);if(!(n>0)||Math.round(c.harga)===Math.round(n))return m;
-      return m+'<button type="button" class="kf-nrm" data-act="pos-normal" data-i="'+i+'" title="Kembalikan ke harga normal">↺ Normal '+num(n)+'</button>'})})||h;
+      var c=P().cart[+i];if(!c||c.paket)return m;var n=normalNya(c);if(!(n>0))return m;
+      var tb=function(act,j,t){return '<button type="button" class="kf-nrm" data-act="'+act+'" data-i="'+i+'" title="'+j+'">'+t+'</button>'};
+      if(c.promo)return m+'<span class="kf-prm"><span class="kt-promo">Promo</span>'+tb('pos-normal','Pakai harga normal untuk transaksi ini saja','↺ Normal '+num(n))+'</span>';
+      if(c.hm&&Math.round(c.harga)!==Math.round(n))return m+'<span class="kf-prm"><span class="kt-nego">Nego</span>'+tb('pos-normal','Kembalikan ke harga normal','↺ Normal '+num(n))+'</span>';
+      var ph=(c.np||c.hm)?promoNya(skuOf(c.sku),+c.qty||1):0;
+      return ph?m+tb('pos-promo','Pakai harga promo lagi','Pakai promo '+num(ph)):m})})||h;
   };
-  ACT['pos-normal']=function(t){var c=P().cart[+t.dataset.i];if(!c)return;var n=normalNya(c);if(!(n>0))return;c.harga=n;c.hm=0;c.promo=0;rCart()};
+  ACT['pos-normal']=function(t){var c=P().cart[+t.dataset.i];if(!c)return;var n=normalNya(c);if(!(n>0))return;c.harga=n;c.hm=0;c.promo=0;c.np=1;rCart()};
+  ACT['pos-promo']=function(t){var c=P().cart[+t.dataset.i];if(!c)return;var h=promoNya(skuOf(c.sku),+c.qty||1);if(!h)return;c.harga=h;c.hm=0;c.np=0;c.promo=1;rCart()};
+  /* harga nego milik satu pelanggan: pindah dari pelanggan bernama ke pelanggan lain = kembali normal */
+  var _mit=ACT['pos-mitra'];
+  if(_mit)ACT['pos-mitra']=function(t){
+    var a=P().mitra,r=_mit.apply(this,arguments),b=P().mitra,n=0;
+    if(a&&a!=='CUS-0001'&&b!==a){P().cart.forEach(function(c){if(!c.hm&&!c.np)return;var h=normalNya(c);if(!(h>0))return;c.harga=h;c.hm=0;c.np=0;c.promo=0;n++});
+      if(n){rCart();toast('Pelanggan diganti: '+n+' harga nego kembali ke harga normal')}}
+    return r};
   /* --- isian wajib diperiksa SEBELUM pratinjau, supaya kasir tidak mengira pesanan sudah tersimpan --- */
   function kurang(p,t,m){
     if(m==='Tempo'){
