@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261225-tempo13"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261225-tempo14"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 
 @media (max-width:600px){
 
@@ -18069,7 +18069,10 @@ function mobScanBtn(){
 
 }
 
-ACT['mob-bayar']=()=>{const c=$('#cartcol');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})};
+ACT['mob-bayar']=()=>{const w=$('#cartwrap'),c=$('#cartcol');if(w&&getComputedStyle(w).position==='fixed'&&ACT['pos-sheet'])return ACT['pos-sheet']();if(c)c.scrollIntoView({behavior:'smooth',block:'start'})};
+
+/* keranjang dikosongkan (transaksi berhasil / draf disimpan): lembar keranjang di HP ikut tertutup */
+{const _rcSheet=resetCart;resetCart=function(){const r=_rcSheet.apply(this,arguments);try{if(document.body.classList.contains('sheet-on')&&ACT['pos-sheet-tutup'])ACT['pos-sheet-tutup']()}catch(e){}return r}}
 
 ACT['mob-kat']=()=>{const c=$('#pos-q');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})};
 
