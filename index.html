@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261225-tempo8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261225-tempo9"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 
 @media (max-width:600px){
 
@@ -33968,6 +33968,79 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   boot();
 })();
 </script>
+<script id="cari-produk">
+/* Daftar saran produk untuk semua kolom "Ketik untuk mencari": cukup sebagian nama, urutan kata bebas, SKU, barcode, atau kategori */
+(function(){
+  var nm=function(x){return String(x==null?'':x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()};
+  window.cariSku=function(q,maks,tanpaJasa){
+    var raw=String(q||'').trim(),k=nm(raw);if(!k)return [];
+    var kata=k.split(' '),L=S.sku.slice();
+    if(!tanpaJasa&&Array.isArray(S.jasa))S.jasa.forEach(function(j){if(j.aktif!==false)L.push({sku:j.id,nama:j.nama,harga:j.harga,kategori:'Jasa',jasa:true})});
+    var out=[];
+    L.forEach(function(s){
+      var n=nm(s.nama),semua=n+' '+nm(s.sku)+' '+nm(s.kategori)+' '+String(s.barcode||''),rapat=semua.replace(/ /g,'');
+      if(!kata.every(function(w){return semua.indexOf(w)>=0})&&rapat.indexOf(k.replace(/ /g,''))<0)return;
+      out.push([n.indexOf(k)===0?0:(' '+n).indexOf(' '+k)>=0?1:kata.every(function(w){return n.indexOf(w)>=0})?2:3,n,s]);
+    });
+    out.sort(function(a,b){return a[0]-b[0]||(a[1]<b[1]?-1:a[1]>b[1]?1:0)});
+    return out.slice(0,maks||60).map(function(x){return x[2]});
+  };
+  var css=document.createElement('style');
+  css.textContent='#crp{position:fixed;z-index:500;background:#fff;color:#13223f;border:1px solid #c9d6ee;border-radius:10px;box-shadow:0 14px 34px rgba(15,35,80,.25);overflow:auto;overscroll-behavior:contain;padding:4px}#crp .o{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13.5px;line-height:1.3}#crp .o.on,#crp .o:hover{background:#e6efff}#crp .o small{display:block;color:#64728c;font-size:11.5px}#crp .o .k{text-align:right;white-space:nowrap}#crp .n{padding:10px;font-size:13px;color:#64728c}';
+  document.head.appendChild(css);
+  var box=null,el=null,L=[],at=0;
+  var nf=function(e){return !!(e&&e.closest&&e.closest('#nf-items'))};
+  var beli=function(e){return nf(e)&&NF&&!NF.jual};
+  function tutup(){if(box){box.remove();box=null}el=null;L=[]}
+  function letak(){
+    if(!box||!el)return;if(!el.isConnected)return tutup();
+    var r=el.getBoundingClientRect(),w=Math.min(innerWidth-16,Math.max(r.width,340)),bawah=innerHeight-r.bottom-10,atas=r.top-10,naik=bawah<180&&atas>bawah;
+    box.style.width=w+'px';box.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';box.style.maxHeight=Math.max(120,Math.min(320,naik?atas:bawah))+'px';
+    if(naik){box.style.top='auto';box.style.bottom=(innerHeight-r.top+4)+'px'}else{box.style.bottom='auto';box.style.top=(r.bottom+4)+'px'}
+  }
+  function gambar(e){
+    var q=e.value.trim();if(!q||parseSku(q)&&q.indexOf(' — ')>0)return tutup();
+    el=e;L=window.cariSku(q,60,beli(e));at=0;
+    if(!box){box=document.createElement('div');box.id='crp';box.setAttribute('role','listbox');document.body.appendChild(box);
+      box.addEventListener('mousedown',function(v){v.preventDefault()});
+      box.addEventListener('click',function(v){var o=v.target.closest('.o');if(o)pilih(L[+o.dataset.n])})}
+    var b=beli(e)&&(typeof finOK!=='function'||finOK());
+    box.innerHTML=L.length?L.map(function(s,i){var d=D.inv[s.sku]||{};
+      return '<div class="o'+(i?'':' on')+'" role="option" data-n="'+i+'"><span><b>'+esc(s.nama)+'</b><small>'+esc(s.sku)+' · '+esc(s.kategori||'')+'</small></span><span class="k">'+(b?rp(Math.round(d.avg||s.hpp0||0))+'<small>harga modal · stok '+num(d.qty||0)+'</small>':rp(s.harga)+'<small>'+(s.jasa?'tanpa stok':'stok '+num(d.qty||0))+'</small>')+'</span></div>'}).join('')
+      :'<div class="n">Tidak ada produk yang cocok dengan "'+esc(q)+'".</div>';
+    box.scrollTop=0;letak();
+  }
+  function pilih(s){
+    if(!s||!el)return;var e=el,i=e.dataset.i,di=nf(e);tutup();
+    e.value=s.sku+' — '+s.nama;e.dispatchEvent(new Event('change',{bubbles:true}));
+    if(di)setTimeout(function(){var q=document.querySelector('#nf-items [data-chg="nf-qty"][data-i="'+i+'"]');if(q&&NF&&NF.items[+i]&&NF.items[+i].sku){q.focus();try{q.select()}catch(x){}}},30);
+  }
+  var kena=function(e){return e&&e.matches&&e.matches('input[list="skulist"],input[data-crp]')&&!e.disabled&&!e.readOnly};
+  document.addEventListener('focusin',function(v){var e=v.target;if(!kena(e))return;
+    /* saran bawaan browser dimatikan supaya tidak muncul dua daftar */
+    e.dataset.crp='1';e.removeAttribute('list');e.setAttribute('autocomplete','off');if(e.value){e.dataset.crs='1';try{e.select()}catch(x){}}});
+  document.addEventListener('click',function(v){var e=v.target;if(kena(e)&&e.dataset.crs){delete e.dataset.crs;setTimeout(function(){try{e.select()}catch(x){}},0)}});
+  document.addEventListener('input',function(v){if(kena(v.target))gambar(v.target)});
+  document.addEventListener('focusout',function(v){if(v.target===el)setTimeout(function(){if(document.activeElement!==el)tutup()},120)});
+  document.addEventListener('keydown',function(v){
+    if(!box||v.target!==el)return;
+    if(v.key==='ArrowDown'||v.key==='ArrowUp'){if(!L.length)return;v.preventDefault();at=(at+(v.key==='ArrowDown'?1:-1)+L.length)%L.length;
+      [].forEach.call(box.children,function(o,i){o.classList.toggle('on',i===at)});box.children[at].scrollIntoView({block:'nearest'})}
+    else if(v.key==='Enter'&&L.length){v.preventDefault();v.stopPropagation();pilih(L[at])}
+    else if(v.key==='Escape'){v.preventDefault();v.stopPropagation();tutup()}
+  },true);
+  addEventListener('scroll',function(v){if(box&&v.target!==box)letak()},true);addEventListener('resize',letak);
+  /* teks belum lengkap: satu hasil dipilih otomatis, beberapa hasil diminta memilih; tulisan tidak dihapus */
+  var _s=ACT['nf-sku'];
+  ACT['nf-sku']=function(t){
+    var q=(t.value||'').trim();
+    if(q&&!parseSku(q)){var c=window.cariSku(q,60,NF&&!NF.jual);
+      if(c.length===1)t.value=c[0].sku+' — '+c[0].nama;
+      else if(c.length>1){NF.items[+t.dataset.i].sku='';return toast('Ada '+c.length+(c.length===60?'+':'')+' produk cocok dengan "'+q+'". Pilih dari daftar.',true)}}
+    return _s.apply(this,arguments);
+  };
+})();
+</script>
 <script id="faktur-draft">
 (function(){
   var KEY='imagr_nf_drafts_v1',BACK=null,CUR=null,INT=false;
@@ -33979,7 +34052,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
     items:NF.items.filter(function(i){return i.sku}).map(function(i){return {sku:i.sku,qty:i.qty,harga:i.harga}}),pend:pendAll()}}
   function pendAll(){
     var a=(NF&&NF.pend||[]).slice();
-    T(function(){document.querySelectorAll('#nf-items [data-chg="nf-sku"]').forEach(function(e){var x=(e.value||'').trim();if(x.length>=2&&!parseSku(x)&&a.indexOf(x)<0)a.push(x)})});
+    T(function(){document.querySelectorAll('#nf-items [data-chg="nf-sku"]').forEach(function(e){var x=(e.value||'').trim();if(x.length>=2&&!parseSku(x)&&!(window.cariSku&&cariSku(x,1,!NF.jual).length)&&a.indexOf(x)<0)a.push(x)})});
     return a;
   }
   function has(d){return d.items.length||d.pend.length}
