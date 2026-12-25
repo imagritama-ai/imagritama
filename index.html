@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261220-foto3"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="imagritama-build" content="20261225-tempo2"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1b44"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="IMAGRITAMA"><meta name="format-detection" content="telephone=no"><style>
 
 @media (max-width:600px){
 
@@ -3345,11 +3345,11 @@ function wGrid(B){
 
     const tools=ui.wedit?`<div class="wtool"><b>${esc(WBY[id].t)}</b><span class="sp"></span><button data-act="w-up" data-w="${id}" ${i===0?'disabled':''} title="Naikkan">↑</button><button data-act="w-down" data-w="${id}" ${i===ids.length-1?'disabled':''} title="Turunkan">↓</button><button data-act="w-size" data-w="${id}" title="Ubah lebar (${Math.round(wSz(id)/12*100)}%)">⇔</button><button data-act="w-del" data-w="${id}" title="Hapus dari dashboard">✕</button></div>`:'';
 
-    return `<div class="wg${ui.wedit?' edit':''}" style="grid-column:span ${wSz(id)}" data-wid="${id}">${tools}${h}</div>`;
+    return `<div class="wg${ui.wedit?' edit':''}" style="grid-column:span ${wSz(id)}" data-wid="${id}">${tools}${h}</div>`+(id==='insight'?lotDash():'');
 
   }).join('');
 
-  return `${bar}${add}<div class="wgrid">${cells||'<div class="card empty" style="grid-column:1/-1">Belum ada widget. Klik “Atur Widget” untuk menambahkan.</div>'}</div>`;
+  return `${bar}${add}<div class="wgrid">${(cells&&!ids.includes('insight')?cells+lotDash():cells)||'<div class="card empty" style="grid-column:1/-1">Belum ada widget. Klik “Atur Widget” untuk menambahkan.</div>'}</div>`;
 
 }
 
@@ -8098,10 +8098,14 @@ function lotCard(){
 }
 const _stok0=PAGES.stok;
 PAGES.stok=()=>{const p=_stok0();p.html=lotCard()+p.html;return p};
-const _dashLot=PAGES.dashboard;
-PAGES.dashboard=()=>{const p=_dashLot();try{
-  if(lotOwner()){const R=lotRingkas(),W=R.ex.concat(R.d90,R.d180);if(W.length)p.html=`<div class="card" style="margin-bottom:12px;border-left:4px solid ${R.ex.length?'#d92d20':'#f79009'}"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Peringatan kedaluwarsa</b><span class="small muted">🔒 Hanya owner/admin</span><button class="btn sm" style="margin-left:auto" data-act="lot-kelola">Atur kebijakan</button></div>${W.slice(0,5).map(x=>{const st=lotStat(x.exp);return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">${badge(st[0],st[1])}<span>${esc(lotNama(x))}</span><span class="small muted">${fmtTgl(x.exp)} · ${st[2]<0?'lewat '+num(-st[2])+' hari':num(st[2])+' hari lagi'}${x.kb?' · '+esc(x.kb):' · belum ada kebijakan'}</span></div>`}).join('')}${W.length>5?`<div class="small muted" style="margin-top:8px">dan ${W.length-5} lainnya</div>`:''}</div>`+p.html}
-}catch(e){}return p};
+/* Dashboard: kartu "Peringatan Penting" tepat di bawah Wawasan Penting (dipanggil dari wGrid; hanya owner/admin) */
+function lotDash(){try{
+  if(!lotOwner())return '';const R=lotRingkas(),W=R.ex.concat(R.d90,R.d180);if(!W.length)return '';
+  const can=canLot(),n=W.filter(x=>!x.kb).length;
+  return `<div class="wg lotw" style="grid-column:span 12"><div class="card wcard" style="border-left:4px solid ${R.ex.length?'#d92d20':'#f79009'}"><div class="wh"><h3>Peringatan Penting</h3><span class="lotw-r">${R.ex.length?badge('bad',R.ex.length+' kedaluwarsa'):''}${R.d90.length?badge('warn',R.d90.length+' ≤ 90 hari'):''}${R.d180.length?badge('info',R.d180.length+' ≤ 180 hari'):''}${n?`<span class="small muted">${n} belum ada kebijakan</span>`:''}<button class="btn sm" data-act="lot-kelola">${W.length>6?'Lihat semua ('+W.length+')':'Kelola'}</button></span></div>
+  <div class="lotw-g">${W.slice(0,6).map(x=>{const st=lotStat(x.exp);return `<div class="lotw-i ${st[0]}"><div class="lotw-n"><b title="${esc(lotNama(x))}">${esc(lotNama(x))}</b><span class="small muted">${fmtTgl(x.exp)} · <b class="${st[0]}">${st[2]<0?'lewat '+num(-st[2])+' hari':st[2]===0?'hari ini':num(st[2])+' hari lagi'}</b> · sisa ${num(x.rem)}</span></div>${can?`<select class="in sm" data-chg="lot-kb" data-id="${esc(x.id)}" aria-label="Kebijakan untuk ${esc(lotNama(x))}">${LOT_KB.map(k=>`<option value="${esc(k)}"${k===x.kb?' selected':''}>${esc(k||'Pilih kebijakan')}</option>`).join('')}</select>`:`<span class="small">${esc(x.kb||'Belum ada kebijakan')}</span>`}</div>`}).join('')}</div></div></div>`;
+}catch(e){return ''}}
+(function(){const c=document.createElement('style');c.id='lotw-css';c.textContent='.lotw .wh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.lotw-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}.lotw-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:8px;margin-top:8px}.lotw-i{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line,#dbe3f2);border-left:3px solid #1763e0;border-radius:9px;padding:6px 10px;min-width:0}.lotw-i.bad{border-left-color:#d92d20}.lotw-i.warn{border-left-color:#f79009}.lotw-n{min-width:0;flex:1}.lotw-n>b{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.lotw-n b.bad{color:#b42318}.lotw-n b.warn{color:#b54708}#view .lotw-i select{width:168px!important;max-width:46%;flex:none;font-size:12.5px}';document.head.appendChild(c)})();
 function lotBody(){
   const A=lotAlloc(),can=canLot(),B=lotBelum();
   return `${can?`${skuDatalist()}<div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><div class="field" style="flex:2;min-width:200px"><label class="lbl" for="lt-sku">Produk (ketik nama atau SKU)</label><input class="in" id="lt-sku" list="skulist" placeholder="Ketik untuk mencari…"></div><div class="field"><label class="lbl" for="lt-exp">Kedaluwarsa</label><input class="in" id="lt-exp" type="date"></div><div class="field" style="min-width:90px"><label class="lbl" for="lt-qty">Jumlah</label><input class="in" id="lt-qty" type="number" min="1" placeholder="0"></div><div class="field" style="min-width:110px"><label class="lbl" for="lt-lot">No. batch (boleh kosong)</label><input class="in" id="lt-lot" placeholder="mis. A123"></div><div class="field"><label class="lbl" for="lt-prod">Produksi (boleh kosong)</label><input class="in" id="lt-prod" type="date"></div><button class="btn pri" data-act="lot-add">Tambah</button></div>`:'<div class="note">Peran ini hanya bisa melihat.</div>'}
@@ -10714,7 +10718,7 @@ body #cartcol .cart td:nth-child(1),body #cartcol .cart th:nth-child(1){width:24
 
   /* Owner: harga efektif per produk bisa diketik langsung; harga di keranjang disesuaikan (memperhitungkan diskon faktur) */
 
-  ACT['ls-pos-eff']=t=>{try{const E=lpEval(),x=E.L[+t.dataset.i];if(!x||!(E.f>0))return;const v=+(String(t.value).replace(/\D/g,''))||0;x.c.harga=Math.max(0,Math.ceil(v/E.f-1e-9));rCart()}catch(e){}};
+  ACT['ls-pos-eff']=t=>{try{const E=lpEval(),x=E.L[+t.dataset.i];if(!x||!(E.f>0))return;const v=+(String(t.value).replace(/\D/g,''))||0;x.c.hm=1;x.c.promo=0;x.c.harga=Math.max(0,Math.ceil(v/E.f-1e-9));rCart()}catch(e){}};
 
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){const x=document.querySelector('body>#stpop .stx');if(x)x.click()}});
 
@@ -23650,7 +23654,7 @@ ACT['ls-pos-target']=t=>{
 
   const E=lpEval(),x=E.L[+t.dataset.i];if(!x||!(x.hpp>0)||!(E.f>0))return;const tg=x.hpp/(1-(+E.cfg.target||0)/100);
 
-  x.c.harga=Math.ceil(tg/E.f);rCart();
+  x.c.hm=1;x.c.promo=0;x.c.harga=Math.ceil(tg/E.f);rCart();
 
 };
 
@@ -33587,7 +33591,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
     v.querySelectorAll('.row').forEach(function(row){
       if(row.dataset.fx)return;
       var fields=Array.prototype.filter.call(row.children,function(c){return c.classList&&c.classList.contains('field')&&c.querySelector('select,input,.in')});
-      if(fields.length<3||row.closest('.modal,#ov'))return;
+      if(fields.length<3||row.closest('.modal,#ov,#cartcol'))return; /* isian pembayaran kasir bukan filter: jangan disembunyikan */
       row.dataset.fx='1';var key=p+'#'+(idx++);
       var search=fields.filter(function(f){var i=f.querySelector('input');return i&&(!i.type||/^(text|search)$/.test(i.type))&&!i.list})[0]||null;
       var rest=fields.filter(function(f){return f!==search});
@@ -33743,6 +33747,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
    '.kf-pay{margin-top:10px;border:1px solid #dbe4f3;border-radius:12px;padding:8px 12px;background:#f7faff}',
    '.kf-pay .line{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:13.5px}',
    '.kf-pay .line.big{font-size:16px;font-weight:800;border-top:1px dashed #c7d3ea;margin-top:4px;padding-top:6px}',
+   '.kf-nrm{display:block;margin:2px 0 0 auto;border:0;background:transparent;color:#1d4ed8;font-size:11px;font-weight:600;padding:2px 0;cursor:pointer;white-space:nowrap}',
    '.kf-ok{color:#15803d}.kf-bad{color:#b91c1c}'
   ].join('\n');document.head.appendChild(css);
 
@@ -33788,6 +33793,35 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   function movePv(){var h=document.querySelector('#view .cathead'),pv=document.getElementById('pvtog');if(h&&pv&&pv.parentNode!==h)h.appendChild(pv)}
   function run(){T(modeMenu);T(movePv);T(labelTrx);T(fixUndef)}
 
+  /* --- harga nego hanya untuk transaksi ini: satu ketukan mengembalikan ke harga normal jenis pelanggan --- */
+  function normalNya(c){var s=skuOf(c.sku);if(!s||!(+s.harga>0)||c.hadiah||c.paketW)return 0;
+    var m=mitraOf(P().mitra);return lpTier(s,P().tier||(m&&m.tingkat)||'umum')}
+  var _cart=cartHTML;
+  cartHTML=function(){
+    var h=_cart.apply(this,arguments);
+    return T(function(){return h.replace(/<input class="[^"]*\bpin\b[^"]*"[^>]*data-chg="pos-price"[^>]*data-i="(\d+)"[^>]*>/g,function(m,i){
+      var c=P().cart[+i];if(!c||!c.hm)return m;var n=normalNya(c);if(!(n>0)||Math.round(c.harga)===Math.round(n))return m;
+      return m+'<button type="button" class="kf-nrm" data-act="pos-normal" data-i="'+i+'" title="Kembalikan ke harga normal">↺ Normal '+num(n)+'</button>'})})||h;
+  };
+  ACT['pos-normal']=function(t){var c=P().cart[+t.dataset.i];if(!c)return;var n=normalNya(c);if(!(n>0))return;c.harga=n;c.hm=0;c.promo=0;rCart()};
+  /* --- isian wajib diperiksa SEBELUM pratinjau, supaya kasir tidak mengira pesanan sudah tersimpan --- */
+  function kurang(p,t,m){
+    if(m==='Tempo'){
+      if(!p.mitra||p.mitra==='CUS-0001')return ['pos-mitra','Tempo: pilih nama pelanggan terdaftar dulu. Pelanggan baru ditambah di menu Pelanggan & Pemasok.'];
+      if(!p.jt||p.jt<todayISO())return ['pos-jt','Tempo: isi tanggal jatuh tempo, paling cepat hari ini.'];
+      if((+p.dp||0)>t.total)return ['pos-dp','Tempo: DP melebihi total belanja.'];
+    }
+    if(['Transfer','QRIS','Debit'].indexOf(m)>=0){
+      if(!String(p.ref||'').trim())return ['pos-ref','Isi referensi pembayaran '+m+' dulu.'];
+      if(!p.verif)return ['pos-ref','Centang verifikasi manual pembayaran dulu.'];
+    }
+    return null;
+  }
+  function tandai(id,msg){
+    toast(msg,true);
+    var e=document.getElementById(id);if(!e)return;
+    e.classList.add('err');try{e.scrollIntoView({block:'center'});e.focus()}catch(x){}
+  }
   /* --- pratinjau lengkap sebelum transaksi --- */
   var orig=ACT['pos-proses'];
   ACT['pos-proses']=function(){
@@ -33795,6 +33829,7 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
     if(KF){return orig.apply(self,args)}
     var p=P();if(!p.cart.length)return toast('Keranjang masih kosong',true);
     var t=posCalc(),metode=p.metode||'Tunai',pay='';
+    var kr=kurang(p,t,metode);if(kr)return tandai(kr[0],kr[1]);
     var dt=+p.diterima||0,ok=true;
     if(metode==='Tunai'){
       if(p.diterima===''||p.diterima==null){pay='<div class="line"><span>Uang diterima</span><b>Pas (belum diisi)</b></div><div class="line big"><span>Kembalian</span><span class="kf-ok">'+rp(0)+'</span></div>'}
@@ -33811,8 +33846,14 @@ ${adm?`<div class="row" style="align-items:flex-end;margin-top:8px"><div class="
   };
   ACT['pos-konf-batal']=function(){closeModal()};
   ACT['pos-konf-ok']=function(){
+    var n0=S.docs.length,gagal='';
     closeModal();KF=true;
-    try{ACT['pos-proses']()}finally{KF=false}
+    try{ACT['pos-proses']()}catch(e){gagal=String(e&&e.message||e);try{console.error('pos-konf-ok',e)}catch(_){}}finally{KF=false}
+    /* belum tersimpan dan tidak sedang menunggu izin harga: beri tahu dengan jelas, jangan hanya pesan 3 detik */
+    if(S.docs.length<=n0&&!document.querySelector('#ov,#hj-ov')){
+      var x=document.getElementById('toast'),al=gagal||(x&&!x.hidden&&x.className==='err'?x.textContent:'');
+      openModal('Transaksi BELUM tersimpan','<p><b>'+esc(al||'Transaksi ditolak sistem.')+'</b></p><p>Isi keranjang masih ada. Perbaiki, lalu tekan Transaksi lagi. Transaksi baru tersimpan setelah struk bernomor muncul.</p>','<button class="btn pri" data-act="close">Kembali ke keranjang</button>','sm');
+    }
   };
 
   function boot(){var v=document.getElementById('view');if(!v){setTimeout(boot,300);return}
